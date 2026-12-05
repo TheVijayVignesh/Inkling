@@ -1,0 +1,7 @@
+[package]
+name = "inventory"
+version = "0.1.0"
+edition = "2024"
+description = "Read stock records from a CSV file and print a report"
+
+[dependencies]

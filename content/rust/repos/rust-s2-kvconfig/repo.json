@@ -1,0 +1,46 @@
+{
+  "id": "rust-s2-kvconfig",
+  "language": "rust",
+  "sizeTier": "small",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "sample.conf"
+      ],
+      "output": "[global]\nname = demo\n\n[logging]\nfile = \nlevel = info\n\n[server]\ncolor = \nhost = 127.0.0.1\nmotd = Hello = World\nport = 8080"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "shared.conf"
+      ],
+      "exit": 1,
+      "stderr": "kvconfig: line 7: duplicate key 'host' in [admin]"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- sample.conf",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "[global]\nname = demo\n\n[logging]\nfile = \nlevel = info\n\n[server]\ncolor = \nhost = 127.0.0.1\nmotd = Hello = World\nport = 8080\n"
+    },
+    {
+      "command": "cargo run -- shared.conf",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 1,
+      "stderr": "kvconfig: line 7: duplicate key 'host' in [admin]\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/kvconfig)\n\nrunning 5 tests\ntest tests::errors_name_the_line ... ok\ntest tests::full_line_and_inline_comments_are_dropped ... ok\ntest tests::render_lists_sections_in_order ... ok\ntest tests::sections_group_keys ... ok\ntest tests::value_keeps_later_equals_signs_and_may_be_empty ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

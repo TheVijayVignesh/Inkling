@@ -1,0 +1,14 @@
+{
+  "language": "rust",
+  "concepts": [
+    { "id": "rust-fx-values", "language": "rust", "title": "Fixture values", "prerequisites": [], "stage": 1 },
+    { "id": "rust-fx-moves", "language": "rust", "title": "Fixture moves", "prerequisites": ["rust-fx-values"], "stage": 1 }
+  ],
+  "lessons": [
+    { "id": "rust-lesson-fx-values", "conceptId": "rust-fx-values", "mentalModel": "placeholder", "snippet": "fn main() {\n    let x = 3;\n    let y = 4;\n    println!(\"{}\", x + y);\n}\n", "gotcha": "placeholder", "questionIds": [] },
+    { "id": "rust-lesson-fx-moves", "conceptId": "rust-fx-moves", "mentalModel": "placeholder", "snippet": "fn main() {\n    let s = String::from(\"a\");\n    let t = s;\n    println!(\"{t}\");\n}\n", "gotcha": "placeholder", "questionIds": [] }
+  ],
+  "questions": [],
+  "issues": [],
+  "repoIds": []
+}

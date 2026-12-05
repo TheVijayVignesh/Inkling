@@ -1,0 +1,381 @@
+{
+  "toolchain": "rustc 1.97.1 (edition 2024)",
+  "keys": {
+    "rust-s1-assoc-types-a": {
+      "code": "ca09cc723de6",
+      "output": "3 8\n"
+    },
+    "rust-s1-assoc-types-d": {
+      "code": "5a6f6e1be01f",
+      "output": "tom TOM\n"
+    },
+    "rust-s1-async-a": {
+      "code": "914a041aabb6",
+      "output": "25\n"
+    },
+    "rust-s1-async-d": {
+      "code": "657ccbd9dc95",
+      "output": "9 after 5 polls\n"
+    },
+    "rust-s1-borrowing-a": {
+      "code": "7e1f3f169c38",
+      "output": "15\n"
+    },
+    "rust-s1-borrowing-d": {
+      "code": "32f5802dfef3",
+      "output": "4 4 crab\n"
+    },
+    "rust-s1-borrowing-h": {
+      "code": "80e08ddba950",
+      "output": "3 1\n"
+    },
+    "rust-s1-box-rc-a": {
+      "code": "56dc325bdc79",
+      "output": "2\n1\n"
+    },
+    "rust-s1-box-rc-d": {
+      "code": "d71520723ca6",
+      "output": "Some(5)\nNone\n"
+    },
+    "rust-s1-box-rc-h": {
+      "code": "f1844f0ddf14",
+      "output": "2 2\n"
+    },
+    "rust-s1-clone-copy-a": {
+      "code": "ec628f00be16",
+      "output": "5 1\n"
+    },
+    "rust-s1-clone-copy-d": {
+      "code": "df6358fef9cf",
+      "output": "2 4\n"
+    },
+    "rust-s1-closures-a": {
+      "code": "050176bea8c5",
+      "output": "12 30\n"
+    },
+    "rust-s1-closures-d": {
+      "code": "00b2c5902424",
+      "output": "11 21\n1\n"
+    },
+    "rust-s1-collections-a": {
+      "code": "008bef89678f",
+      "output": "[4, 2, 4, 2]\n[2, 4]\n"
+    },
+    "rust-s1-collections-d": {
+      "code": "2c506aeb417a",
+      "output": "{\"x\": 3, \"y\": 2, \"z\": 1}\n"
+    },
+    "rust-s1-collections-intro-a": {
+      "code": "2a2421c658d9",
+      "output": "10 30\n3\n"
+    },
+    "rust-s1-collections-intro-d": {
+      "code": "e3ac320a3fd2",
+      "output": "Some(9)\nNone\n3\n"
+    },
+    "rust-s1-compiler-errors-a": {
+      "code": "5389dd3c241f",
+      "output": "10\n"
+    },
+    "rust-s1-compiler-errors-d": {
+      "code": "37a633e8b021",
+      "output": "7\n"
+    },
+    "rust-s1-conditionals-a": {
+      "code": "1afedbdcba22",
+      "output": "false\ntrue\n"
+    },
+    "rust-s1-conditionals-c": {
+      "code": "b851fd8770ad",
+      "output": "B\n"
+    },
+    "rust-s1-drop-raii-a": {
+      "code": "cbebba11d110",
+      "output": "end\ndrop c\ndrop b\ndrop a\n"
+    },
+    "rust-s1-drop-raii-d": {
+      "code": "7e5f56ffc864",
+      "output": "first second []\n"
+    },
+    "rust-s1-enums-match-a": {
+      "code": "5b46ad632a22",
+      "output": "1 30 5\n"
+    },
+    "rust-s1-enums-match-d": {
+      "code": "0fb655bd4a71",
+      "output": "say hi\nother\n"
+    },
+    "rust-s1-error-design-a": {
+      "code": "c4bda1a39694",
+      "output": "too low / 9 is too high\n"
+    },
+    "rust-s1-error-design-d": {
+      "code": "9b6ce6911dbe",
+      "output": "40 70\n"
+    },
+    "rust-s1-error-design-h": {
+      "code": "50f7a7064d8e",
+      "output": "layer 1 <- layer 2 <- layer 3\n"
+    },
+    "rust-s1-functions-a": {
+      "code": "086d3ee0f032",
+      "output": "14\n"
+    },
+    "rust-s1-functions-c": {
+      "code": "0642580f4de8",
+      "output": "-1 50\n"
+    },
+    "rust-s1-functions-g": {
+      "code": "7a38b0b65900",
+      "output": "one\ntwo\n5 ()\n"
+    },
+    "rust-s1-generics-a": {
+      "code": "0e4cb3ca30c3",
+      "output": "2 1 y x\n"
+    },
+    "rust-s1-generics-d": {
+      "code": "486e96325d8c",
+      "output": "8 pear 2.5\n"
+    },
+    "rust-s1-hello-a": {
+      "code": "7c1fa521d8bb",
+      "output": "a\n6\nb 6\n"
+    },
+    "rust-s1-input-a": {
+      "code": "6f902413eb12",
+      "output": "13\n"
+    },
+    "rust-s1-input-g": {
+      "code": "807f6f7a5355",
+      "output": "12\n"
+    },
+    "rust-s1-interior-mutability-a": {
+      "code": "206b72eaecf6",
+      "output": "12\n"
+    },
+    "rust-s1-interior-mutability-d": {
+      "code": "ae2f37f790e8",
+      "output": "15 2\n"
+    },
+    "rust-s1-iterator-patterns-a": {
+      "code": "45f2edfaa827",
+      "output": "[4, 7] 2\n"
+    },
+    "rust-s1-iterator-patterns-d": {
+      "code": "ad8c4cc0bd4e",
+      "output": "[11, 22] [1, 2, 3, 10, 20]\n"
+    },
+    "rust-s1-iterator-patterns-g": {
+      "code": "9d0481d4a409",
+      "output": "[2, 6]\n"
+    },
+    "rust-s1-iterator-patterns-h": {
+      "code": "bfd8ac70c8c2",
+      "output": "[8, 9, 7] 3 9 [4, 2]\n"
+    },
+    "rust-s1-iterators-a": {
+      "code": "ab97759ac893",
+      "output": "Some(6) None 2\n"
+    },
+    "rust-s1-iterators-d": {
+      "code": "df623a32ff9e",
+      "output": "[2, 4, 6] 12\n"
+    },
+    "rust-s1-lifetimes-a": {
+      "code": "09bf24082ffa",
+      "output": "hello abc\n"
+    },
+    "rust-s1-lifetimes-d": {
+      "code": "221a38cde1b3",
+      "output": "stacean\n"
+    },
+    "rust-s1-lifetimes-deep-a": {
+      "code": "98f1e2a8bb87",
+      "output": "[42]\n"
+    },
+    "rust-s1-lifetimes-deep-d": {
+      "code": "d9bafa3d12bd",
+      "output": "[0, 1, 2]\n"
+    },
+    "rust-s1-lifetimes-deep-h": {
+      "code": "69f8ef802cbb",
+      "output": "12\n"
+    },
+    "rust-s1-loops-a": {
+      "code": "09f4cf56f308",
+      "output": "0\n2\n4\n"
+    },
+    "rust-s1-loops-c": {
+      "code": "c0dddb114758",
+      "output": "1\n3\n5\n"
+    },
+    "rust-s1-loops-g": {
+      "code": "c0d960e48f0c",
+      "output": "2 2\n"
+    },
+    "rust-s1-macros-a": {
+      "code": "5843a51299af",
+      "output": "6 0\n"
+    },
+    "rust-s1-macros-d": {
+      "code": "a1d51824ae46",
+      "output": "inner 100\nouter 7\n"
+    },
+    "rust-s1-modules-cargo-a": {
+      "code": "751851a49e53",
+      "output": "11\n"
+    },
+    "rust-s1-modules-cargo-d": {
+      "code": "4e4c3927c601",
+      "output": "12\n"
+    },
+    "rust-s1-numbers-a": {
+      "code": "e8c5c468b388",
+      "output": "3\n2\n2.5\n"
+    },
+    "rust-s1-numbers-f": {
+      "code": "b468d31a84de",
+      "output": "3\n45\n3.5\n"
+    },
+    "rust-s1-option-a": {
+      "code": "ddea56964b58",
+      "output": "Some(3) None\n3 7\n"
+    },
+    "rust-s1-option-d": {
+      "code": "e1753bf536e4",
+      "output": "Some(5) None\n11\n"
+    },
+    "rust-s1-ownership-a": {
+      "code": "76b2faa43f6b",
+      "output": "7 7 x x\n"
+    },
+    "rust-s1-patterns-a": {
+      "code": "ca36c305f569",
+      "output": "6 medium\n"
+    },
+    "rust-s1-patterns-d": {
+      "code": "5428181144e5",
+      "output": "none pair 3 4..6 one 9\n"
+    },
+    "rust-s1-performance-a": {
+      "code": "034095b7d04f",
+      "output": "2 8\ntrue\n"
+    },
+    "rust-s1-performance-d": {
+      "code": "547931c7836b",
+      "output": "0 true\n1 true\n"
+    },
+    "rust-s1-result-a": {
+      "code": "2369f016b2d2",
+      "output": "ok 8\nerr negative\n"
+    },
+    "rust-s1-result-d": {
+      "code": "aac41cff20f9",
+      "output": "Ok(10) Err(\"bad\")\n"
+    },
+    "rust-s1-send-sync-a": {
+      "code": "ab070a2ad892",
+      "output": "8\n8\n1\n"
+    },
+    "rust-s1-send-sync-d": {
+      "code": "9f7c8fe15eae",
+      "output": "Ok(1) Err(5) 5\n"
+    },
+    "rust-s1-slices-a": {
+      "code": "1e5a990687d7",
+      "output": "[2, 3, 4, 5] [1, 2]\n"
+    },
+    "rust-s1-slices-d": {
+      "code": "93a40e34fcd2",
+      "output": "[4] [5, 6, 7] Some(5)\n"
+    },
+    "rust-s1-std-traits-a": {
+      "code": "5e7d4f47c50b",
+      "output": "false true Score { points: 0, bonus: 0 }\n"
+    },
+    "rust-s1-std-traits-d": {
+      "code": "1960c610952e",
+      "output": "2000 3000 true\n"
+    },
+    "rust-s1-strings-a": {
+      "code": "4b28fcb092e8",
+      "output": "abcde-5\n"
+    },
+    "rust-s1-strings-d": {
+      "code": "971ee720b1f4",
+      "output": "0a 1ñ 3b 4\n"
+    },
+    "rust-s1-structs-a": {
+      "code": "fc32e418cefb",
+      "output": "3 16\n"
+    },
+    "rust-s1-structs-d": {
+      "code": "18767bcef1be",
+      "output": "20 false 12\n"
+    },
+    "rust-s1-sync-a": {
+      "code": "f606526e2efa",
+      "output": "6 1\n"
+    },
+    "rust-s1-sync-d": {
+      "code": "ad5c33689760",
+      "output": "24\n"
+    },
+    "rust-s1-sync-h": {
+      "code": "415b918571e1",
+      "output": "3 false\n3 true\nfalse\n"
+    },
+    "rust-s1-testing-a": {
+      "code": "feaaf1eefefe",
+      "output": "all good 3\n"
+    },
+    "rust-s1-text-intro-a": {
+      "code": "038929ba0a0f",
+      "output": "[   7]\n[9.9]\n\"a\"\n"
+    },
+    "rust-s1-text-intro-d": {
+      "code": "a34345089de1",
+      "output": "ab-ab 5\n"
+    },
+    "rust-s1-threads-a": {
+      "code": "80e11470429c",
+      "output": "5 20\n"
+    },
+    "rust-s1-threads-d": {
+      "code": "5661bab58219",
+      "output": "6 3\n"
+    },
+    "rust-s1-trait-objects-a": {
+      "code": "81d2345ea3af",
+      "output": "3 10\n"
+    },
+    "rust-s1-trait-objects-d": {
+      "code": "2953f9f54a1c",
+      "output": "hi a\nyo\n"
+    },
+    "rust-s1-traits-a": {
+      "code": "3b495882b210",
+      "output": "3 sides / a square\n"
+    },
+    "rust-s1-traits-d": {
+      "code": "d63304d95505",
+      "output": "Woof Woof / Meow Meow\n"
+    },
+    "rust-s1-unsafe-ub-a": {
+      "code": "62a6122c77ac",
+      "output": "15\n"
+    },
+    "rust-s1-unsafe-ub-d": {
+      "code": "35cfcb0643b8",
+      "output": "20 30\n"
+    },
+    "rust-s1-variables-a": {
+      "code": "a65e369392f9",
+      "output": "6\n"
+    },
+    "rust-s1-variables-d": {
+      "code": "1254369b3c49",
+      "output": "11\n1\n"
+    }
+  }
+}

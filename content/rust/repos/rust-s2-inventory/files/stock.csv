@@ -1,0 +1,10 @@
+sku,name,category,qty,price_cents
+T-100,Anvil,tools,4,12000
+T-101,hammer,tools,12,1850
+T-102,Wrench set,tools,7,4500
+T-103,Drill press,tools,1,48000
+H-200,bolt M8,hardware,500,25
+H-201,Cable ties,hardware,90,199
+H-202,nut M8,hardware,450,18
+P-300,Paint 5L,paint,3,3200
+P-301,brush,paint,25,450

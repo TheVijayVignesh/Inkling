@@ -1,0 +1,49 @@
+{
+  "id": "rust-s2-todo",
+  "language": "rust",
+  "sizeTier": "small",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "list",
+        "--all"
+      ],
+      "output": "[x]  1  Order flour\n[ ]  3  Bake bread\n[ ]  4  Call the bank"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "add",
+        "Buy",
+        "oat",
+        "milk"
+      ],
+      "output": "added 4: Buyoatmilk"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- list --all",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "[x]  1  Order flour\n[ ]  3  Bake bread\n[ ]  4  Call the bank\n"
+    },
+    {
+      "command": "cargo run -- add Buy oat milk",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "added 4: Buyoatmilk\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/todo)\n\nrunning 5 tests\ntest tests::done_and_remove_find_items_by_id ... ok\ntest tests::file_round_trip ... ok\ntest tests::list_hides_done_items_unless_asked ... ok\ntest tests::new_items_follow_the_list ... ok\ntest tests::parses_commands ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

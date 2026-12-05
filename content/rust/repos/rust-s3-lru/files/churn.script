@@ -1,0 +1,8 @@
+# A cache of two entries under a steady stream of new keys.
+capacity 2
+put a 1
+put b 2
+put c 3
+put d 4
+put e 5
+show

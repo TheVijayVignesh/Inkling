@@ -1,0 +1,8 @@
+[package]
+name = "calc-cli"
+version = "0.1.0"
+edition = "2024"
+description = "Command-line front end for calc-core"
+
+[dependencies]
+calc-core = { path = "../calc-core" }

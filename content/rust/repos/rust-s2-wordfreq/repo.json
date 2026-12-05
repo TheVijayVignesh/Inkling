@@ -1,0 +1,53 @@
+{
+  "id": "rust-s2-wordfreq",
+  "language": "rust",
+  "sizeTier": "small",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "--top",
+        "8"
+      ],
+      "stdin": "The baker said the éclair was the best thing in the shop.\n\"Don't tell the baker,\" said Mia, \"but the Éclair is stale.\"\nStale? The baker's éclair is never stale, said the baker.\nBest-before dates are only a guide; the shop sells out by noon!\nÉclair, ÉCLAIR, éclair: one pastry, said the baker, three spellings.\n",
+      "output": "10  the\n 4  baker\n 4  said\n 3  stale\n 3  Éclair\n 3  éclair\n 2  is\n 2  shop\n55 words, 32 distinct"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "--top",
+        "6",
+        "--min",
+        "3"
+      ],
+      "stdin": "The baker said the éclair was the best thing in the shop.\n\"Don't tell the baker,\" said Mia, \"but the Éclair is stale.\"\nStale? The baker's éclair is never stale, said the baker.\nBest-before dates are only a guide; the shop sells out by noon!\nÉclair, ÉCLAIR, éclair: one pastry, said the baker, three spellings.\n",
+      "output": "10  the\n 4  baker\n 4  said\n55 words, 32 distinct"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- --top 8",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdin": "The baker said the éclair was the best thing in the shop.\n\"Don't tell the baker,\" said Mia, \"but the Éclair is stale.\"\nStale? The baker's éclair is never stale, said the baker.\nBest-before dates are only a guide; the shop sells out by noon!\nÉclair, ÉCLAIR, éclair: one pastry, said the baker, three spellings.\n",
+      "stdout": "10  the\n 4  baker\n 4  said\n 3  stale\n 3  Éclair\n 3  éclair\n 2  is\n 2  shop\n55 words, 32 distinct\n"
+    },
+    {
+      "command": "cargo run -- --top 6 --min 3",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdin": "The baker said the éclair was the best thing in the shop.\n\"Don't tell the baker,\" said Mia, \"but the Éclair is stale.\"\nStale? The baker's éclair is never stale, said the baker.\nBest-before dates are only a guide; the shop sells out by noon!\nÉclair, ÉCLAIR, éclair: one pastry, said the baker, three spellings.\n",
+      "stdout": "10  the\n 4  baker\n 4  said\n55 words, 32 distinct\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/wordfreq)\n\nrunning 5 tests\ntest tests::counts_repeated_words ... ok\ntest tests::normalize_trims_punctuation_and_folds_ascii_case ... ok\ntest tests::parses_flags ... ok\ntest tests::ties_are_ordered_alphabetically ... ok\ntest tests::top_limits_the_rows ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

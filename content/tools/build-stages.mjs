@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds Stage 2 and Stage 3 of a track from hand-written sources and verifies every key by execution.
 //
-//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp|py|react> [--only <repoId>] [--dry-run] [--planned-concepts]
+//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp|py|react|rust> [--only <repoId>] [--dry-run] [--planned-concepts]
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage<N>/<name>.mjs, each `export default { id, stage, sizeTier, symbols?, setup?,
@@ -48,6 +48,15 @@
 // react spec of verify.mjs run against all repo files (`files` overlays/adds files such as a harness `__check__.jsx`, `entry`
 // names what to render). ordered_trace takes `verify.trace` { entry, actions?, probes: [{ file, from, to }] } as for svelte, where
 // each probe's `to` logs `@@trace <name>` (console.log), and the steps must first run in the answer's order after the actions.
+// rust: a repo is a Cargo project (Cargo.toml at the root of files/, path dependencies only: builds are offline) and its source
+// may give `runs: [{ mode?: 'run' | 'test', args?, stdin?, bin?, example?, profile?, exit?, output?, allowWarnings? }]` (default
+// [{ mode: 'run' }]; content/tools/rustbuild.mjs). Each run is made with the pinned native toolchain (rustrun.mjs) and must give its
+// exit (default 0) warning-free; the results are written to repo.json as `recorded` (the Study's console shows them: Rust does not
+// run in the browser). Symbols come from scripts/rs-index.mjs. A check spec is a rustrun spec over the repo starting from the first
+// run (`files` overlays/adds files: a probe `src/bin/probe.rs` or a test; mode, args, stdin, bin, example, profile replace the
+// run's; expectations output, error, panic, exit, stderr, warnings as in verify.mjs). ordered_trace takes `verify.trace` { files?,
+// mode?, args?, stdin?, probes: [{ file, from, to }] } where each probe adds `println!("@@trace name");` (for a test run, use
+// `mode: 'test'`, whose output also lands on stdout). predict_output over a repo is not supported.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,12 +64,14 @@ import { check, codeOf, outcomeOf, replaceLine } from './verify.mjs';
 import { instrument, isSubsequence, jsSymbols, splitTrace } from './jsindex.mjs';
 import { stopCluster } from './sqlrun.mjs';
 import { briefingProblems } from './briefing.mjs';
-import { TRACKS, isNative, isPython, isReact, usageTracks } from './tracks.mjs';
+import { TRACKS, isNative, isPython, isReact, isRust, usageTracks } from './tracks.mjs';
 import { buildContentIndex } from '../../scripts/content-index.mjs';
 import { stopC, toolchain } from './crun.mjs';
 import { stopPy, toolchain as pyToolchain } from './pyrun.mjs';
 import { buildProblems, specWithBuild } from './nativebuild.mjs';
 import { runProblems, specWithRun } from './pybuild.mjs';
+import { stopRust, toolchain as rustToolchain } from './rustrun.mjs';
+import { expectOf, recordedOf, runsOf, runsProblems, specWithRuns } from './rustbuild.mjs';
 
 const root = process.env.INKLING_CONTENT_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -92,6 +103,8 @@ if (planned) {
 const native = isNative(track);
 const py = isPython(track);
 const react = isReact(track);
+const rs = isRust(track);
+if (rs && !rustToolchain.ok) (console.error(`rust: ${rustToolchain.problem}`), process.exit(2));
 const problems = [];
 const warnings = [];
 const report = [];
@@ -150,9 +163,14 @@ for (const src of sources) {
     hand.push(s);
   }
   let baseBroken = false;
-  if (native || py || react) {
-    // C, C++, Python and React: the generated index (scripts/c-index.mjs, scripts/py-index.mjs: the rules the app uses) plus the hand-listed extras.
-    if (py)
+  if (native || py || react || rs) {
+    // C, C++, Python, React and Rust: the generated index (scripts/c-index.mjs, py-index.mjs, rs-index.mjs, content-index.mjs: the rules the app uses) plus the hand-listed extras.
+    if (rs)
+      for (const e of runsProblems(track, src.runs, files)) {
+        problem(at0, e);
+        baseBroken = true;
+      }
+    else if (py)
       for (const e of runProblems(track, src.run, files)) {
         problem(at0, e);
         baseBroken = true;
@@ -185,6 +203,18 @@ for (const src of sources) {
       else report.push({ id: at0, type: 'repo', method: 'execution (React, jsdom)', detail: `renders ${src.mount.entry} without errors or warnings` });
     }
   }
+  const recorded = [];
+  if (rs && !problems.some((p) => p.startsWith(at0 + ':'))) {
+    // Every declared run is made as a learner would make it in the crate's folder, and recorded for the console.
+    for (const [i, run] of runsOf(src.runs).entries()) {
+      const r = await check(track, specWithRuns(run, files, expectOf(run)));
+      if (r.got.native) recorded.push(recordedOf(run, r.got.native));
+      if (!r.ok) {
+        problem(at0, `runs[${i}] (${recordedOf(run, r.got.native ?? {}).command}) does not give what it declares: ${r.why}`);
+        if (i === 0) baseBroken = true;
+      } else report.push({ id: at0, type: 'repo', method: 'execution (rustc, native)', detail: `\`${recordedOf(run, r.got.native).command}\` exits ${r.got.native.exitCode}` });
+    }
+  }
   const setup = (src.setup ?? []).map((f) => files[f] ?? (problem(at0, `setup file ${f} missing`), '')).join('\n');
 
   /** A check spec against (possibly patched) repo files. */
@@ -192,6 +222,7 @@ for (const src of sources) {
     if (track === 'js') return { files: repoFiles, ...spec };
     if (native) return specWithBuild(track, src.build, repoFiles, spec);
     if (py) return specWithRun(src.run, repoFiles, spec);
+    if (rs) return specWithRuns(runsOf(src.runs)[0], repoFiles, spec);
     if (track === 'sql') {
       const setupText = (src.setup ?? []).map((f) => repoFiles[f] ?? '').join('\n');
       return { ...spec, setup: [setupText, spec.setup ?? ''].join('\n'), sql: spec.sql ?? repoFiles[spec.run] };
@@ -244,7 +275,7 @@ for (const src of sources) {
     const run = async (label, spec, want = true) => {
       const r = await check(track, spec);
       if (r.ok !== want) problem(at, want ? `${label}: ${r.why}` : `${label}: the original code already passes the check`);
-      else if (!want && native && r.got.native?.compileErrors.length && !('error' in spec)) problem(at, `${label}: the original does not compile (${r.why}); the check must fail on behaviour, not on a build error`);
+      else if (!want && (native || rs) && r.got.native?.compileErrors.length && !('error' in spec)) problem(at, `${label}: the original does not compile (${r.why}); the check must fail on behaviour, not on a build error`);
       return r;
     };
     if (q.type === 'predict_output') {
@@ -315,7 +346,7 @@ for (const src of sources) {
         const order = [...new Set(marks.filter((f) => k.steps.some((s) => s.file === f)))];
         if (order.join(' > ') !== k.steps.map((s) => s.file).join(' > ')) problem(at, `steps differ from the run: ${order.join(' > ') || '(no marks)'} (all: ${marks.join(' > ')})`);
         detail = `steps follow the probed run (${marks.length} marks after the action)`;
-      } else if ((native || py) && v.trace) {
+      } else if ((native || py || rs) && v.trace) {
         // Probes print "@@trace <name>" where each step's code runs; the steps must first run in exactly the answer's order.
         const patched = { ...files };
         for (const pr of v.trace.probes ?? []) {
@@ -324,8 +355,8 @@ for (const src of sources) {
           patched[pr.file] = text.replace(pr.from, pr.to);
         }
         const traceSpec = { ...(v.trace.entries && { entries: v.trace.entries }), ...(v.trace.entry && { entry: v.trace.entry }), ...(v.trace.files && { files: v.trace.files }), ...(v.trace.args && { args: v.trace.args }), ...(v.trace.stdin !== undefined && { stdin: v.trace.stdin }), exit: v.trace.exit ?? 0, allowWarnings: true };
-        const r = await check(track, py ? specWithRun(src.run, patched, traceSpec) : specWithBuild(track, src.build, patched, traceSpec));
-        if (!r.got.native || r.got.native.compileErrors?.length || (py && !r.ok)) problem(at, `trace run did not ${py ? 'run' : 'build'}: ${r.why}`);
+        const r = await check(track, rs ? specWithRuns(runsOf(src.runs)[0], patched, { ...traceSpec, ...(v.trace.mode && { mode: v.trace.mode }), ...(v.trace.exit === undefined && v.trace.mode === 'test' && { exit: 0 }) }) : py ? specWithRun(src.run, patched, traceSpec) : specWithBuild(track, src.build, patched, traceSpec));
+        if (!r.got.native || r.got.native.compileErrors?.length || ((py || rs) && !r.ok)) problem(at, `trace run did not ${py || rs ? 'run' : 'build'}: ${r.why}`);
         else {
           const marks = r.got.native.stdout.split('\n').map((l) => /^@@trace (.+)$/.exec(l.trim())?.[1]).filter(Boolean);
           const order = [...new Set(marks.filter((m) => k.steps.some((s) => (s.name ?? s.file) === m)))];
@@ -346,7 +377,7 @@ for (const src of sources) {
         method = 'reasoning';
         detail = 'see reasoning';
         reasoning.push({ id, text: v.reasoning });
-      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : track === 'svelte' || react || native || py ? 'verify.trace (probed run) or verify.reasoning required' : 'verify.flow required');
+      } else problem(at, track === 'js' ? 'verify.driver (instrumented run) required' : track === 'svelte' || react || native || py || rs ? 'verify.trace (probed run) or verify.reasoning required' : 'verify.flow required');
     } else if (q.type === 'free_text') {
       method = 'rubric evidence';
       detail = `${q.rubric.length} points, each cited`;
@@ -371,13 +402,14 @@ for (const src of sources) {
   }
   repoJson.push({
     path: join(root, track, 'repos', src.id, 'repo.json'),
-    data: { id: src.id, language: track, sizeTier: src.sizeTier, ...(native && { build: src.build }), ...(py && { run: src.run }), ...(src.summaryRubric && { summaryRubric: src.summaryRubric }), ...(src.origin && { origin: src.origin }), symbols: native || py ? hand : symbols },
+    data: { id: src.id, language: track, sizeTier: src.sizeTier, ...(native && { build: src.build }), ...(py && { run: src.run }), ...(rs && { runs: runsOf(src.runs), recorded }), ...(src.summaryRubric && { summaryRubric: src.summaryRubric }), ...(src.origin && { origin: src.origin }), symbols: native || py || rs ? hand : symbols },
   });
 }
 
 stopCluster();
 if (native) await stopC();
 if (py) await stopPy();
+if (rs) await stopRust();
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const p of problems) console.log(`FAIL  ${p}`);
 const n = built[2].length + built[3].length;
@@ -403,7 +435,7 @@ const md = [
   `# ${track}: Stage 2–3 verification`,
   '',
   `Generated by \`node content/tools/build-stages.mjs ${track}\` from \`content/${track}/src/stage2|stage3/*.mjs\`; the build fails on any mismatch.`,
-  ...(native ? ['', `Execution engine: ${toolchain.label} (wasm32, the learner's runner).`] : py ? ['', `Execution engine: ${pyToolchain.label} (the learner's runtime).`] : []),
+  ...(native ? ['', `Execution engine: ${toolchain.label} (wasm32, the learner's runner).`] : py ? ['', `Execution engine: ${pyToolchain.label} (the learner's runtime).`] : rs ? ['', `Execution engine: ${rustToolchain.label}, native and sandboxed; every repo run is recorded in repo.json for the console.`] : []),
   '',
   '| Question | Type | Verified by | Result |',
   '|---|---|---|---|',

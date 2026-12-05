@@ -1,0 +1,7 @@
+[package]
+name = "mdlite"
+version = "0.1.0"
+edition = "2024"
+description = "A small Markdown to HTML renderer"
+
+[dependencies]

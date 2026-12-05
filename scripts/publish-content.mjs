@@ -24,7 +24,14 @@
 // React (react): like Svelte, with the symbol index for .jsx/.tsx from scripts/content-index.mjs (TypeScript's parser in TSX mode).
 // No `transpiled` files: the browser transforms .ts/.tsx itself with sucrase. predict_output keys stay null (the browser renders
 // the component and grades against its console output, as for JS).
-//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py|react>      (pnpm content:publish publishes all seven)
+//   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py|react|rust>      (pnpm content:publish publishes all eight)
+//
+// Rust (rust): the same, with
+//   repo.recorded        [{ command, toolchain, exit, stdin?, stdout?, stderr?, compiler?, diagnostics? }] copied from repo.json: the
+//                        runs build-stages / build-bosses made with cargo (natively, offline); the console shows them; required
+//   expectedOutput       as above, from content/rust/src/keys.json (filled by build-stage1.mjs rust); Rust never runs in the
+//                        browser, so this recorded output is what the question is graded against
+//   symbolIndex          from scripts/rs-index.mjs (the Lezer Rust grammar) through buildContentIndex
 // INKLING_CONTENT_ROOT=<dir> reads <dir>/<track>/ and INKLING_PUBLIC_ROOT=<dir> writes <dir>/content/<track>/ (tests).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -32,7 +39,7 @@ import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { buildSymbolIndex } from './js-index.mjs';
 import { buildContentIndex, innermostAt } from './content-index.mjs';
-import { TRACKS, hasRuntime, isNative, isPython, usageTracks } from '../content/tools/tracks.mjs';
+import { TRACKS, hasRuntime, isNative, isPython, isRust, usageTracks } from '../content/tools/tracks.mjs';
 
 const track = process.argv[2];
 if (!TRACKS.includes(track)) {
@@ -41,6 +48,7 @@ if (!TRACKS.includes(track)) {
 }
 const native = isNative(track);
 const py = isPython(track);
+const rs = isRust(track);
 const src = process.env.INKLING_CONTENT_ROOT ? join(process.env.INKLING_CONTENT_ROOT, track) : join('content', track);
 const out = join(process.env.INKLING_PUBLIC_ROOT ?? 'public', 'content', track);
 const pack = JSON.parse(readFileSync(join(src, 'pack.json'), 'utf8'));
@@ -51,7 +59,7 @@ if (!pack.concepts.length && !pack.repoIds.length) {
   process.exit(0);
 }
 
-// C, C++ and Python: the filled predict_output outputs become Question.expectedOutput (the pack on disk keeps answerKey null).
+// C, C++, Python and Rust: the filled predict_output outputs become Question.expectedOutput (the pack on disk keeps answerKey null).
 if (hasRuntime(track)) {
   const keysPath = join(src, 'src', 'keys.json');
   const keys = existsSync(keysPath) ? JSON.parse(readFileSync(keysPath, 'utf8')).keys ?? {} : {};
@@ -99,8 +107,10 @@ for (const id of pack.repoIds) {
     ...(meta.summaryRubric && { summaryRubric: meta.summaryRubric }),
     ...(native && meta.build && { build: meta.build }),
     ...(py && meta.run && { run: meta.run }),
+    ...(rs && meta.recorded && { recorded: meta.recorded }),
   };
   if (native && !meta.build) problems.push(`${id}: repo.json has no build { entries, std?, defines?, library? } (re-run build-stages / build-bosses)`);
+  if (rs && !(Array.isArray(meta.recorded) && meta.recorded.length)) problems.push(`${id}: repo.json has no recorded runs (re-run build-stages / build-bosses rust)`);
   if (py && !meta.run) problems.push(`${id}: repo.json has no run { entry, args? } (re-run build-stages / build-bosses)`);
   if (py && meta.run && !(typeof meta.run.entry === 'string' && meta.run.entry.endsWith('.py') && typeof files[meta.run.entry] === 'string')) problems.push(`${id}: run.entry ${meta.run.entry} is not a .py file of the repo`);
   if (native && meta.build) for (const e of meta.build.entries ?? []) if (typeof files[e] !== 'string') problems.push(`${id}: build entry ${e} is not a repo file`);

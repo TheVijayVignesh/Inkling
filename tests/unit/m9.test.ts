@@ -24,13 +24,14 @@ describe('tracks', () => {
     expect(trackOf(undefined)).toBe('js');
   });
 
-  it('routes c- and cpp- ids to the native tracks; "cpu-" and "rust-" are not tracks', () => {
+  it('routes c- and cpp- ids to the native tracks; "cpu-" and "rs-" are not tracks', () => {
     expect(trackOf('c-s1-pointers-a')).toBe('c');
     expect(trackOf('c-lesson-pointers')).toBe('c');
     expect(trackOf('cpp-s1-raii-b')).toBe('cpp');
     expect(trackOf('cpp-boss-fmt-12')).toBe('cpp');
     expect(trackOf('cpu-scheduler')).toBe('js');
-    expect(trackOf('rust-s1-a')).toBe('js');
+    expect(trackOf('rs-s1-a')).toBe('js');
+    expect(trackOf('rust-s1-a')).toBe('rust');
   });
 
   it('routes py- ids to Python; "pyx-" and "python-" are not tracks', () => {

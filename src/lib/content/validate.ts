@@ -75,6 +75,21 @@ function checkRun(r: unknown, at: string, out: string[]) {
   if (!isObj(r) || !isStr(r.std) || !(r.exit === null || Number.isInteger(r.exit)) || (r.stdout !== undefined && !isStr(r.stdout)) || (r.stderr !== undefined && !isStr(r.stderr))) return void out.push(`${at}: { std, exit (number | null), stdout?, stderr? }`);
   if (r.diagnostics !== undefined && !(Array.isArray(r.diagnostics) && r.diagnostics.every((d) => isObj(d) && Number.isInteger(d.line) && isStr(d.severity) && isStr(d.message))))
     out.push(`${at}.diagnostics: { line, col, severity, message }[]`);
+  if (r.compiler !== undefined && !isStr(r.compiler)) out.push(`${at}.compiler: string`);
+}
+
+/** `repo.recorded` (Rust): the runs the content build made of the repo with cargo, at least one. */
+function checkRecorded(r: unknown, language: unknown, out: string[]) {
+  const at = 'repo.recorded';
+  if (language !== 'rust') return void out.push(`${at}: only Rust repos have recorded runs`);
+  if (!Array.isArray(r) || !r.length) return void out.push(`${at}: a non-empty array of runs`);
+  r.forEach((x, i) => {
+    const o = (k: string) => !isObj(x) || x[k] === undefined || isStr(x[k]);
+    if (!isObj(x) || !isStr(x.command) || !isStr(x.toolchain) || !(x.exit === null || Number.isInteger(x.exit)) || !['stdin', 'stdout', 'stderr', 'compiler'].every(o))
+      return void out.push(`${at}[${i}]: { command, toolchain, exit (number | null), stdin?, stdout?, stderr?, compiler? }`);
+    if (x.diagnostics !== undefined && !(Array.isArray(x.diagnostics) && x.diagnostics.every((d) => isObj(d) && isStr(d.file) && Number.isInteger(d.line) && isStr(d.severity) && isStr(d.message))))
+      out.push(`${at}[${i}].diagnostics: { file, line, col, severity, message, code? }[]`);
+  });
 }
 
 /** `repo.build` (C and C++): entries that are source files of the repo, a standard of the repo's language, macros, data files. */
@@ -407,6 +422,7 @@ export function validateRepo(raw: unknown, expectedId?: string): Repo {
     out.push('repo.transpiled: Record<path, string>');
   if (raw.build !== undefined) checkBuild(raw.build, raw.language, files, out);
   if (raw.run !== undefined) checkRepoRun(raw.run, raw.language, files, out);
+  if (raw.recorded !== undefined) checkRecorded(raw.recorded, raw.language, out);
   if (out.length) throw new ContentError(out);
   return raw as unknown as Repo;
 }

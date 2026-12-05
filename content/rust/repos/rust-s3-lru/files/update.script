@@ -1,0 +1,7 @@
+# Updating a key that is already there must not push anything out.
+capacity 2
+put a 1
+put b 2
+put b 3
+show
+get a

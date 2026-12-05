@@ -1,0 +1,45 @@
+{
+  "id": "rust-s2-inventory",
+  "language": "rust",
+  "sizeTier": "small",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "stock.csv"
+      ],
+      "output": "== hardware ==\nH-201  Cable ties      90 x     1.99 =     179.10\nH-200  bolt M8        500 x     0.25 =     125.00\nH-202  nut M8         450 x     0.18 =      81.00\n                                subtotal 385.10\n== paint ==\nP-300  Paint 5L         3 x    32.00 =      96.00\nP-301  brush           25 x     4.50 =     112.50\n                                subtotal 208.50\n== tools ==\nT-100  Anvil            4 x   120.00 =     480.00\nT-103  Drill press      1 x   480.00 =     480.00\nT-102  Wrench set       7 x    45.00 =     315.00\nT-101  hammer          12 x    18.50 =     222.00\n                               subtotal 1497.00\nTotal: 2090.60 in 9 items\nLow stock (under 5): Anvil (4), Drill press (1), Paint 5L (3)\nMost valuable: Drill press (480.00)"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "big.csv"
+      ],
+      "panic": "attempt to multiply with overflow"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- stock.csv",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "== hardware ==\nH-201  Cable ties      90 x     1.99 =     179.10\nH-200  bolt M8        500 x     0.25 =     125.00\nH-202  nut M8         450 x     0.18 =      81.00\n                                subtotal 385.10\n== paint ==\nP-300  Paint 5L         3 x    32.00 =      96.00\nP-301  brush           25 x     4.50 =     112.50\n                                subtotal 208.50\n== tools ==\nT-100  Anvil            4 x   120.00 =     480.00\nT-103  Drill press      1 x   480.00 =     480.00\nT-102  Wrench set       7 x    45.00 =     315.00\nT-101  hammer          12 x    18.50 =     222.00\n                               subtotal 1497.00\nTotal: 2090.60 in 9 items\nLow stock (under 5): Anvil (4), Drill press (1), Paint 5L (3)\nMost valuable: Drill press (480.00)\n"
+    },
+    {
+      "command": "cargo run -- big.csv",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 101,
+      "stderr": "\nthread 'main' panicked at src/main.rs:28:19:\nattempt to multiply with overflow\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/inventory)\n\nrunning 5 tests\ntest tests::money_has_two_decimals ... ok\ntest tests::options_accept_flags_in_any_order ... ok\ntest tests::parses_lines_and_reports_the_line_number ... ok\ntest tests::sorts_by_quantity_and_by_value ... ok\ntest tests::value_is_quantity_times_price ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

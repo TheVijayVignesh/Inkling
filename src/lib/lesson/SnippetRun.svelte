@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Run it" for Svelte and SQL lessons (M9); C, C++ and Python lessons delegate to NativeRun / PyRun. SQL: the snippet runs in a fresh PostgreSQL database and each statement's
+  // "Run it" for Svelte and SQL lessons (M9); C, C++ and Python lessons delegate to NativeRun / PyRun, Rust to RustRun (the recorded run). SQL: the snippet runs in a fresh PostgreSQL database and each statement's
   // result shows. Svelte: the snippet is mounted live (a child component the lesson doesn't show becomes a labelled
   // placeholder). SvelteKit snippets (route and server files) only run inside a SvelteKit app, so they say so and
   // count as run. React: the snippet is rendered live in the same kind of sandboxed frame (src/lib/runner/react.ts), a child
@@ -11,9 +11,10 @@
   import { compileApp, mountApp, svelteRuntime, SvelteCompileError, type MountHandle } from '../runner/svelte';
   import type { RunLine } from '../runner/sandbox';
   import { compileReactApp, mountReactApp, reactRuntime, ReactCompileError, type ReactMountHandle } from '../runner/react';
-  import { isNative, isPython, isReact, type BuildRun, type Language } from '../types';
+  import { isNative, isPython, isReact, isRust, type BuildRun, type Language } from '../types';
   import NativeRun from './NativeRun.svelte';
   import PyRun from './PyRun.svelte';
+  import RustRun from './RustRun.svelte';
 
   let {
     language,
@@ -116,6 +117,8 @@
   <NativeRun {language} {snippet} {onran} {stdin} {build} {online} />
 {:else if python}
   <PyRun {snippet} {onran} {stdin} {build} {online} />
+{:else if isRust(language)}
+  <RustRun {onran} {build} {online} />
 {:else}
   <div><InkButton onclick={run} disabled={busy}>{busy ? 'Running…' : language === 'svelte' || react ? 'Render the snippet' : 'Run the snippet'}</InkButton></div>
   {#if language === 'sql' && sqlRun}

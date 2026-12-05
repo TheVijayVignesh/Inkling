@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds Stage 1 of a track from hand-written sources and verifies every answer key by execution.
 //
-//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp|py|react>      verify all groups, write pack.json + report
+//   node content/tools/build-stage1.mjs <js|svelte|sql|c|cpp|py|react|rust>      verify all groups, write pack.json + report
 //   node content/tools/build-stage1.mjs <track> --only <group> [--dry-run]  verify one group file, write nothing
 //   node content/tools/build-stage1.mjs <track> --dry-run                   verify all groups, write nothing
 //   node content/tools/build-stage1.mjs <c|cpp|py> --reverify               recompute every filled predict-output key on the WASM engine
@@ -22,6 +22,11 @@
 // error or a React warning unless its `verify` says so (`verify: { texts, output, error, warns, allowWarnings, actions, files }`,
 // see verify.mjs). predict_output states its key in `verify.output` (the console.log lines), like JS, and is graded in the app
 // by a real run in the learner's browser.
+// rust: every code example is compiled and run with the pinned native rustc (content/tools/rustrun.mjs; Rust does not run in the
+// browser, so the app shows these recorded runs): warning-free unless the spec says otherwise, exit 0 and silent on stderr unless
+// it says `panic`, `exit` or `stderr`; a step meant not to compile says expectCompileError: { code: 'E0382', line? } and its
+// recorded run keeps rustc's rendered messages. A predict_output question carries `verify: {}`; the build compiles it once, runs it
+// three times (HashMap order is seeded per process), requires identical output and records it in content/rust/src/keys.json.
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage1/<group>.mjs, each `export default [{ concept, lesson?, questions: [4–8] }]`.
@@ -38,11 +43,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, codeLines, codeOf, fillBlanks, replaceLine, withCode } from './verify.mjs';
 import { DEFAULT_STD, docsCheck, formatDiagnostic, runStable, stdFromSource, stopC, toolchain } from './crun.mjs';
 import { prewarm as prewarmPy, runStable as runStablePy, stopPy, toolchain as pyToolchain } from './pyrun.mjs';
+import { runStable as runStableRust, stopRust, toolchain as rustToolchain } from './rustrun.mjs';
 import { runSql, stopCluster } from './sqlrun.mjs';
 import { runSnippet } from './jsrun.mjs';
 import { recordTrace } from './trace.mjs';
 import { CHECK_KEYS, checkCountProblem } from './checkcap.mjs';
-import { FENCE, REACT_FENCES, STAGE1_TRACKS, TRACKS, codeLineLimit, hasRuntime, isNative, isPython, isReact, usageTracks } from './tracks.mjs';
+import { FENCE, REACT_FENCES, STAGE1_TRACKS, TRACKS, codeLineLimit, hasRuntime, isNative, isPython, isReact, isRust, usageTracks } from './tracks.mjs';
 import { outcomeOf } from './verify.mjs';
 import { toolchain as reactToolchain } from './reactrun.mjs';
 
@@ -59,14 +65,19 @@ if (!STAGE1_TRACKS.includes(track)) {
   process.exit(2);
 }
 if ((reverify || refill) && !hasRuntime(track)) {
-  console.error('--reverify and --refill are for the c, cpp and py tracks (filled predict-output keys)');
+  console.error('--reverify and --refill are for the c, cpp, py and rust tracks (filled predict-output keys)');
   process.exit(2);
 }
 // `native`: the track runs code on a downloadable runtime (c, cpp: clang; py: Pyodide), so keys are filled by real runs and every example runs.
 const native = hasRuntime(track);
 const py = isPython(track);
 const react = isReact(track);
-const tool = py ? pyToolchain : toolchain;
+const rs = isRust(track);
+const tool = py ? pyToolchain : rs ? rustToolchain : toolchain;
+if (rs && !rustToolchain.ok) {
+  console.error(`rust: ${rustToolchain.problem}`);
+  process.exit(2);
+}
 if (py) prewarmPy();
 const LINE_CAP = codeLineLimit(track);
 const t0 = Date.now();
@@ -232,12 +243,36 @@ function pyLint(q, at) {
   }
 }
 
+// rust: accepted answers must not be compiler message text (the wording changes between rustc versions); error codes (E0382),
+// line numbers and lint names are stable and fine.
+const RUSTC_WORDING = /^(?:error|warning)(?:\[E\d{4}\])?:|\bcannot (?:borrow|move|assign)\b|\bborrow of moved value\b|\bdoes not live long enough\b|\bmismatched types\b|\bpanicked at\b/i;
+const RUST_NONDETERMINISTIC = /\b(?:std::time|Instant::now|SystemTime|thread_rng|rand::|RandomState|std::env::(?:var|vars|args)|env::var|process::id)\b|\{:p\}|\{:#p\}|as \*const|addr_of!/;
+/** rust: fence tag, compiler wording in short answers, blank-marker collisions, nondeterminism and stdin in predict code. */
+function rustLint(q, at) {
+  const prompt = q.prompt ?? '';
+  for (const m of prompt.matchAll(/```([^\n]*)\n/g))
+    if (m[1] !== '' && m[1] !== FENCE[track]) problem(at, `fence tag \`${m[1]}\`: write \`\`\`${FENCE[track]} (never \`\`\`rs)`);
+  if (q.type === 'short_answer' && (q.answerKey?.accept ?? []).some((a) => RUSTC_WORDING.test(a)))
+    problem(at, 'accepted answers must not be compiler or panic message text (the wording differs between rustc versions): ask for the error code (E0382), a line, a lint name, or use mcq');
+  const code = codeOf(prompt) ?? '';
+  if (q.type === 'fill_blank' && /\w_{3,}|_{3,}\w/.test(code)) problem(at, 'an identifier with 3+ underscores touches a blank marker (___): rename it');
+  if (q.type === 'predict_output') {
+    if (/\bstdin\s*\(|\bread_line\b|\bio::stdin\b/.test(code)) problem(at, 'predict_output code must not read stdin (lessons run without input)');
+    const bad = RUST_NONDETERMINISTIC.exec(code);
+    if (bad) problem(at, `predict_output code must be deterministic: no ${bad[0]} (time, randomness, the environment and addresses change between runs)`);
+    if (/\bHash(?:Map|Set)\b/.test(code) && /\bfor\b[^\n]*\bin\b|\.(?:iter|keys|values|into_iter|drain)\s*\(|\{:\??#?\?\}/.test(code))
+      warnings.push(`${at}: predict_output iterates or prints a HashMap/HashSet: its order changes from run to run (fine only if it sorts, uses a BTreeMap, or looks up single keys)`);
+    if (/\bthread::spawn\b|\bthread::scope\b/.test(code)) warnings.push(`${at}: predict_output starts threads: the printed order must not depend on scheduling (join before printing, or send results through a channel in a fixed order)`);
+  }
+}
+
 function lint(e, q, lesson, at) {
   if (!KEYS.includes(q.key)) problem(at, `key must be one of ${KEYS.join(', ')}`);
   if (!EDITOR_FREE.includes(q.type)) problem(at, `type ${q.type} is not allowed in Stage 1`);
   if (q.type === 'predict_output' && !native && track !== 'js' && !react) problem(at, `predict_output needs a runner (${track} has none in the app)`);
   if (react) reactLint(q, at);
   else if (py) pyLint(q, at);
+  else if (rs) rustLint(q, at);
   else if (native) nativeLint(q, at);
   if (typeof q.prompt !== 'string' || q.prompt.trim().length < 10) problem(at, 'prompt missing');
   for (const re of BANNED) if (re.test(q.prompt ?? '') || (q.choices ?? []).some((c) => re.test(c))) problem(at, `banned wording ${re}`);
@@ -295,6 +330,18 @@ function lint(e, q, lesson, at) {
 // ---- c / cpp: what the run produced, stored for the lesson "Run" UI; text that states output ----
 /** { std, exit, stdout?, diagnostics? }: the run's standard, exit code, stdout (cut at 2000 chars), and compile diagnostics (kept when the step is meant not to compile). */
 function runInfo(n) {
+  if (rs) {
+    const cut = (s) => (s.length > 4000 ? s.slice(0, 4000) : s);
+    const diag = [...n.compileErrors, ...n.warnings].map((d) => ({ line: d.line, col: d.col, severity: d.severity, message: d.message, ...(d.code ? { code: d.code } : {}) }));
+    return {
+      std: rustToolchain.label,
+      exit: n.exitCode,
+      ...(n.stdout ? { stdout: cut(n.stdout) } : {}),
+      ...(n.stderr ? { stderr: cut(n.stderr) } : {}),
+      ...(diag.length ? { diagnostics: diag } : {}),
+      ...(n.diagnosticsText ? { compiler: cut(n.diagnosticsText) } : {}),
+    };
+  }
   if (py) return { std: `python${pyToolchain.python.split('.').slice(0, 2).join('.')}`, exit: n.exitCode, ...(n.stdout ? { stdout: n.stdout.length > 2000 ? n.stdout.slice(0, 2000) : n.stdout } : {}), ...(n.stderr ? { stderr: n.stderr.length > 2000 ? n.stderr.slice(0, 2000) : n.stderr } : {}) };
   const diag = [...n.compileErrors, ...n.warnings].map((d) => ({ line: d.line, col: d.col, severity: d.severity, message: d.message }));
   return {
@@ -316,7 +363,7 @@ function statesOutput(at, text, n, spec) {
 }
 
 // ---- verification ----
-const EXEC = py ? 'execution (Pyodide)' : native ? 'execution (wasm32)' : react ? 'execution (React, jsdom)' : 'execution';
+const EXEC = py ? 'execution (Pyodide)' : rs ? 'execution (rustc, native)' : native ? 'execution (wasm32)' : react ? 'execution (React, jsdom)' : 'execution';
 function countRun(r) {
   const n = r?.got?.native;
   if (!n) return;
@@ -341,19 +388,19 @@ async function fillOrCheckKey(q, v, code, at) {
   const { code: _c, ...rest } = v;
   const spec = { ...Object.fromEntries(Object.entries(rest).filter(([k]) => !['output', 'reasoning'].includes(k))), code };
   if (spec.stdin !== undefined) problem(at, 'predict_output must not use stdin (lessons run without input)');
-  const std = py ? 'python' : (stdFromSource(code) ?? DEFAULT_STD[track]);
-  const stable = await (py ? runStablePy : runStable)({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
+  const std = py ? 'python' : rs ? 'rust' : (stdFromSource(code) ?? DEFAULT_STD[track]);
+  const stable = await (py ? runStablePy : rs ? runStableRust : runStable)({ ...spec, lang: track }, { fresh: process.env.INKLING_C_FRESH === '1' });
   countRun({ got: { native: stable.first } });
   if (stable.second) countRun({ got: { native: stable.second } });
   const first = await check(track, { ...spec, ...(typeof v.output === 'string' ? { output: v.output } : { exit: 0 }) });
   if (!first.ok) return problem(at, `predicted output: ${first.why}`);
-  if (!stable.stable) return problem(at, `predicted output is not stable between two runs (${JSON.stringify(stable.first.stdout)} vs ${JSON.stringify(stable.second.stdout)}): nondeterministic${py ? ' (the order of a set of strings, hash(), id(), time, random?)' : ' or stdin-dependent'}`);
+  if (!stable.stable) return problem(at, `predicted output is not stable between two runs (${JSON.stringify(stable.first.stdout)} vs ${JSON.stringify(stable.second.stdout)}): nondeterministic${py ? ' (the order of a set of strings, hash(), id(), time, random?)' : rs ? ' (HashMap/HashSet order, threads, time?)' : ' or stdin-dependent'}`);
   const out = stable.first.stdout;
   if (out.trim() === '') return problem(at, 'the program prints nothing: nothing to predict');
   if (typeof v.output === 'string') return { method: EXEC, detail: 'output matches the run (stated in the source)' };
   const sha = shaOf(code, std, JSON.stringify(spec.defines ?? []), JSON.stringify(spec.flags ?? []));
   const old = storedKeys[q.id];
-  filledKeys[q.id] = py ? { code: sha, output: out } : { code: sha, std, output: out };
+  filledKeys[q.id] = py || rs ? { code: sha, output: out } : { code: sha, std, output: out };
   if (old && old.code === sha && old.output !== out) {
     keyDiffs.push({ id: q.id, was: old.output, now: out });
     if (!refill) return problem(at, `the filled key changed with the same code: stored ${JSON.stringify(old.output)}, the run now prints ${JSON.stringify(out)} (the toolchain changed? --refill accepts it)`);
@@ -399,7 +446,8 @@ async function verify(q, lesson, at) {
     if (intended === undefined) return problem(at, 'verify.intended required');
     if (!q.answerKey.lines.includes(fix.line)) problem(at, `answerKey.lines must include the fixed line ${fix.line}`);
     const expect = typeof intended === 'string' ? { output: intended } : intended;
-    await run('original code', withCode(track, { ...ctx, ...expect, ...(native ? { allowWarnings: true } : {}) }, code), false);
+    // Rust: a warning (a Clippy lint) is a legitimate fault, so the faulty original keeps the strict warning check.
+    await run('original code', withCode(track, { ...ctx, ...expect, ...(native && !rs ? { allowWarnings: true } : {}) }, code), false);
     await run(`fixed line ${fix.line}`, withCode(track, { ...ctx, ...expect }, replaceLine(code, fix.line, fix.text)));
     return { method: EXEC, detail: `faulty ≠ intended; line ${fix.line} fixed = intended` };
   }
@@ -434,7 +482,7 @@ async function verify(q, lesson, at) {
     const spec = { ...Object.fromEntries(Object.entries(defaults).filter(([, x]) => x !== undefined)), ...c };
     if ((track === 'svelte' || react) && c.files && v.files) spec.files = { ...v.files, ...c.files };
     const r = await run(`check ${i + 1}`, spec);
-    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
+    outs.push(...['output', 'text', 'html', 'error', 'logs'].filter((k) => k in c).map((k) => String(c[k]?.type ?? c[k]?.code ?? c[k]?.contains ?? c[k])), ...(c.texts ?? []));
   }
   if (q.type === 'short_answer' && checks.length) {
     // Loose on purpose (a review signal, not a proof): an accepted answer appears as a token in some check's result.
@@ -768,6 +816,7 @@ for (const e of entries) for (const q of e.questions ?? []) if (q.type === 'mcq'
 
 stopCluster();
 if (py) await stopPy();
+else if (rs) await stopRust();
 else if (native) await stopC();
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const p of problems) console.log(`FAIL  ${p}`);
@@ -812,8 +861,10 @@ const md = [
         '',
         py
           ? `Execution engine: ${tool.label}, the runtime the learner's browser runs (emscripten, no threads). Predict-output keys are filled by`
-          : `Execution engine: ${tool.label}, the toolchain the learner's browser runs (wasm32: \`sizeof(long)\` is 4). Predict-output keys are filled by`,
-        `${py ? 'running the program in fresh instances under three hash seeds' : 'running the program twice'} (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (${unverified.length}).`,
+          : rs
+            ? `Execution engine: ${tool.label}, native (${rustToolchain.host}), sandboxed; the app shows these recorded runs. Predict-output keys are filled by`
+            : `Execution engine: ${tool.label}, the toolchain the learner's browser runs (wasm32: \`sizeof(long)\` is 4). Predict-output keys are filled by`,
+        `${py ? 'running the program in fresh instances under three hash seeds' : rs ? 'compiling once and running the program three times' : 'running the program twice'} (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (${unverified.length}).`,
       ]
     : []),
   '',

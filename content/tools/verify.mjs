@@ -30,6 +30,15 @@
 //           with that uncaught exception (exit 1 unless `exit` says otherwise); exit defaults to 0; stderr = a substring of stderr;
 //           stderr output nobody asked for (a warning, a stray print to stderr) fails the check unless allowWarnings;
 //           { engine: 'docs', docs: 'https://…', claim } is not run (docs-verified, listed in UNVERIFIED.json)
+//   rust    { code | files (+ entry?), mode?: 'run' | 'test', profile?: 'debug' | 'release', lints?: 'clippy', stdin?, args?, runFiles?,
+//             output?, error?, panic?, exit?, stderr?, warnings?, allowWarnings? }   compiled and run natively at build time with the
+//           pinned rustc (content/tools/rustrun.mjs); a `files` map with a Cargo.toml is a cargo project (offline, no registry);
+//           output = stdout, exact apart from trailing newlines; contains = a substring of stdout (a cargo test transcript); error = true | 'E0382' | 'substring' | { code?, line?, file?, contains? }:
+//           it must NOT compile and some error must match every field given; panic = true | 'substring' | { contains?, line? }: the
+//           program must panic (exit 101 unless `exit` says otherwise); exit defaults to 0; stderr = a substring of stderr;
+//           warnings = ['unused_variables', 'clippy::needless_range_loop', 'E…']: each must be among the warnings (implies
+//           allowWarnings); any other warning fails the check unless allowWarnings; stderr nobody asked for fails it too;
+//           { engine: 'docs', docs: 'https://…', claim } is not run (docs-verified, listed in UNVERIFIED.json)
 // Expectation keys present in a spec are all compared; at least one is required.
 import { runDriver, runSnippet, normalizeOutput } from './jsrun.mjs';
 import { cleanHtml, mountRun, runModule, ssr } from './svelterun.mjs';
@@ -38,17 +47,18 @@ import { formatDiagnostic, runC } from './crun.mjs';
 import { runPy } from './pyrun.mjs';
 import { mountRun as reactMount, ssr as reactSsr, cleanHtml as reactHtml } from './reactrun.mjs';
 import { typeErrors } from './reacttypes.mjs';
-import { isNative, isPython, isReact } from './tracks.mjs';
+import { formatDiagnostic as formatRust, runRust } from './rustrun.mjs';
+import { isNative, isPython, isReact, isRust } from './tracks.mjs';
 
 /** The first fenced code block of a prompt, exactly as the app's validator reads it. */
 export const codeOf = (prompt) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 export const codeLines = (code) => code.replace(/\n$/, '').split('\n');
 
-const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], react: ['texts', 'text', 'html', 'output', 'logs', 'error', 'warns', 'types'] };
+const EXPECT = { js: ['output'], svelte: ['texts', 'text', 'html', 'logs', 'output', 'error'], sql: ['output', 'error'], c: ['output', 'error', 'exit', 'stderr', 'trap'], cpp: ['output', 'error', 'exit', 'stderr', 'trap'], py: ['output', 'error', 'exit', 'stderr'], react: ['texts', 'text', 'html', 'output', 'logs', 'error', 'warns', 'types'], rust: ['output', 'contains', 'error', 'panic', 'exit', 'stderr', 'warnings'] };
 
 /** Puts question code into a check spec: the snippet (js), the entry component or module (svelte), the query (sql). */
 export function withCode(track, spec, code) {
-  if (track === 'js' || isNative(track) || isPython(track)) return { ...spec, code };
+  if (track === 'js' || isNative(track) || isPython(track) || isRust(track)) return { ...spec, code };
   if (track === 'sql') return { ...spec, sql: code };
   if (spec.as === 'module') return { ...spec, module: code };
   const name = spec.as ?? spec.entry ?? (isReact(track) ? 'App.jsx' : 'App.svelte');
@@ -71,6 +81,11 @@ export async function outcomeOf(track, spec) {
       r = { engine: 'pyodide', stdout: '', stderr: '', exitCode: null, timedOut: false, crashed: e instanceof Error ? e.message : String(e), ms: { load: 0, run: 0 } }; // a spec that names no entry file
     }
     return { native: r, output: r.stdout, stderr: r.stderr, exit: r.exitCode };
+  }
+  if (isRust(track)) {
+    if (spec.engine === 'docs') return { docs: true };
+    const r = await runRust(spec, { fresh: process.env.INKLING_C_FRESH === '1' });
+    return { native: r, output: r.stdout, stderr: r.stderr, exit: r.exitCode, error: r.compileErrors[0], warnings: r.warnings };
   }
   if (track === 'js') {
     if (spec.driver !== undefined) return { output: await runDriver(spec.files ?? {}, spec.driver) };
@@ -115,6 +130,7 @@ export function mismatch(track, spec, got) {
   if (isNative(track)) return nativeMismatch(track, spec, got);
   if (isPython(track)) return pyMismatch(spec, got);
   if (isReact(track)) return reactMismatch(spec, got);
+  if (isRust(track)) return rustMismatch(spec, got);
   const keys = EXPECT[track].filter((k) => k in spec);
   if (!keys.length) return `no expectation (one of ${EXPECT[track].join(', ')})`;
   if (track !== 'js' && got.error && !('error' in spec)) return `unexpected error: ${got.error}`;
@@ -239,6 +255,49 @@ function reactMismatch(spec, got) {
       return `${k} ${JSON.stringify(normalizeOutput(String(have ?? '')))} ≠ ${JSON.stringify(normalizeOutput(String(want)))}`;
     }
   }
+  return null;
+}
+
+/** rust: compile errors, warnings, panic, exit, stdout, stderr (see the header). */
+function rustMismatch(spec, got) {
+  if (got.docs) return null;
+  const keys = EXPECT.rust.filter((k) => k in spec);
+  if (!keys.length) return `no expectation (one of ${EXPECT.rust.join(', ')})`;
+  const r = got.native;
+  const list = (ds) => ds.slice(0, 3).map(formatRust).join(' | ');
+  if (r.compileTimedOut) return 'the compile timed out';
+  if ('error' in spec) {
+    if (!r.compileErrors.length) return `expected a compile error, but it compiled${r.exitCode !== null ? ` (and exited ${r.exitCode})` : ''}`;
+    const want = spec.error === true ? {} : typeof spec.error === 'string' ? (/^E\d{4}$/.test(spec.error) ? { code: spec.error } : { contains: spec.error }) : spec.error;
+    const fits = (e) =>
+      (want.code === undefined || e.code === want.code) &&
+      (want.line === undefined || e.line === want.line) &&
+      (want.file === undefined || e.file === want.file) &&
+      (want.contains === undefined || e.message.toLowerCase().includes(String(want.contains).toLowerCase()));
+    if (!r.compileErrors.some(fits)) return `no compile error matches ${JSON.stringify(want)}; rustc said: ${list(r.compileErrors)}`;
+    return null; // a program that must not compile has nothing else to compare
+  }
+  if (r.compileErrors.length) return `does not compile: ${list(r.compileErrors)}`;
+  if (r.timedOut) return `timed out after ${(r.ms.run / 1000).toFixed(1)} s`;
+  if (r.truncated) return 'the output is longer than the runner keeps (64 KB)';
+  const wanted = spec.warnings ?? [];
+  for (const w of wanted) if (!r.warnings.some((d) => d.lint === w || d.code === w)) return `expected the warning ${w}; rustc warned: ${list(r.warnings) || 'nothing'}`;
+  const extra = r.warnings.filter((d) => !wanted.includes(d.lint) && !wanted.includes(d.code));
+  if (extra.length && !spec.allowWarnings && !wanted.length) return `compiles with warnings: ${list(extra)} (fix the code, or say warnings: [...] / allowWarnings: true)`;
+  const brief = (s) => JSON.stringify(s.length > 160 ? s.slice(0, 157) + '…' : s);
+  if ('panic' in spec) {
+    if (!r.panic) return `expected a panic, the program ended with exit ${r.exitCode}${r.stderr ? ` and stderr ${brief(r.stderr)}` : ''}`;
+    const want = spec.panic === true ? {} : typeof spec.panic === 'string' ? { contains: spec.panic } : spec.panic;
+    if (want.contains !== undefined && !r.panic.message.includes(want.contains)) return `panic message ${brief(r.panic.message)} lacks ${brief(want.contains)}`;
+    if (want.line !== undefined && r.panic.line !== want.line) return `panicked on line ${r.panic.line}, expected line ${want.line}`;
+  } else if (r.panic && spec.mode !== 'test') return `panicked on line ${r.panic.line}: ${brief(r.panic.message)} (say panic: … if it is meant to)`;
+  const wantExit = 'exit' in spec ? spec.exit : 'panic' in spec ? 101 : 0;
+  if (r.exitCode !== wantExit) return `exit code ${r.exitCode}, expected ${wantExit}${r.stderr ? ` (stderr ${brief(r.stderr)})` : ''}`;
+  if (!('stderr' in spec) && !('panic' in spec) && spec.mode !== 'test' && !spec.allowWarnings && r.stderr.trim() !== '') return `writes to stderr: ${brief(r.stderr)} (state it with stderr: '…' or allowWarnings: true)`;
+  const trim = (t) => String(t).replace(/\n+$/, '');
+  if ('output' in spec && trim(r.stdout) !== trim(spec.output)) return `output ${JSON.stringify(trim(r.stdout))} ≠ ${JSON.stringify(trim(spec.output))}`;
+  if ('contains' in spec && !r.stdout.includes(spec.contains)) return `output ${brief(r.stdout)} lacks ${brief(spec.contains)}`;
+  if ('stderr' in spec && !r.stderr.includes(spec.stderr)) return `stderr ${brief(r.stderr)} lacks ${brief(spec.stderr)}`;
   return null;
 }
 

@@ -3,9 +3,10 @@
 // download, a run that timed out or trapped) the output the content build recorded (`Question.expectedOutput`) stands in,
 // and when there is none the question says it cannot be graded here. A program that does not compile blocks the answer and
 // shows its diagnostics: the code is read-only, so the learner could not fix it anyway. Python behaves the same way, with an
-// uncaught exception in the place of a compile error: the traceback is shown and the answer is blocked.
+// uncaught exception in the place of a compile error: the traceback is shown and the answer is blocked. Rust has no runner in
+// the browser: the output the build recorded (rustc, natively) is the answer, and a question without one is blocked.
 import type { Language } from '../types';
-import { hasRuntime, isPython, isReact } from '../types';
+import { hasRuntime, isPython, isReact, isRust } from '../types';
 import { runCode, type RunResult } from './sandbox';
 import { runnerFor, runNative, runPython } from './registry';
 import { UNAVAILABLE_MESSAGE } from './cSupport';
@@ -52,6 +53,7 @@ export async function runForTrack(lang: Language, code: string, opts: PredictOpt
       return { result, actual: null, source: 'run', blocked: result.status === 'timeout' ? 'The component stopped responding, so there is no output to predict.' : 'This component throws an error, so there is no complete output to predict. The error is shown below.' };
     return { result, actual: result.output, source: 'run' };
   }
+  if (isRust(lang)) return recordedRust(opts);
   if (!hasRuntime(lang)) {
     const result = await runCode(code, opts.modules ? { modules: opts.modules } : {});
     return { result, actual: result.output, source: 'run' };
@@ -70,6 +72,14 @@ export async function runForTrack(lang: Language, code: string, opts: PredictOpt
   if (raw.compileErrors.length) return { result, actual: null, source: 'run', blocked: 'This program does not compile, so there is no output to predict. The compiler messages are shown below.' };
   if (raw.timedOut || raw.trap) return recorded(opts, raw.timedOut ? 'The program ran out of time here.' : `The program crashed here (WebAssembly trap: ${raw.trap}).`);
   return { result, actual: result.output, source: 'run' };
+}
+
+/** Rust never runs in the browser: the content build compiled and ran this exact program (rustc, natively) and recorded what it printed. */
+export const RUST_RECORDED_NOTE = 'Rust does not run in your browser: this is what the program printed when rustc compiled and ran it for the lesson.';
+function recordedRust(opts: PredictOptions): PredictRun {
+  if (opts.expected !== undefined) return { result: recordedResult(opts.expected), actual: opts.expected, source: 'recorded' };
+  const why = 'No run of this program was recorded when the lesson was built.';
+  return { result: { lines: [{ level: 'info', text: why }], output: '', status: 'error', ms: 0 }, actual: null, source: 'recorded', blocked: `${why} This question can't be checked here.` };
 }
 
 const NO_PY_RUN = 'This question can\'t be checked without a run, so try it on a build that has the Python runtime.';

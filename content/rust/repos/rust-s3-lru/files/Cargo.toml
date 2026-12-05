@@ -1,0 +1,7 @@
+[package]
+name = "lru"
+version = "0.1.0"
+edition = "2024"
+description = "A least-recently-used cache over a HashMap and an index-linked list"
+
+[dependencies]

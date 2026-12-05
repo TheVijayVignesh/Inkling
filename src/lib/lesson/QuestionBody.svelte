@@ -11,7 +11,7 @@
   import { recordedResult, runForTrack } from '../runner/dispatch';
   import { runnerFor } from '../runner/registry';
   import { trackOf } from '../track.svelte';
-  import { hasRuntime, isPython } from '../types';
+  import { hasRuntime, isPython, isRust } from '../types';
   import { InkButton, LockNote } from '../ui';
   import SnippetView from './SnippetView.svelte';
   import InlineText from './InlineText.svelte';
@@ -211,7 +211,7 @@
     <p class="prose"><InlineText {text} /></p>
     {#if ownCode || showLessonSnippet}<SnippetView code={code ?? ''} label={isDriver ? 'Code that runs against the repo' : 'Code for this question'} />{/if}
     {#if isDriver}<p class="how">This runs against the repo's real files. Read the code to predict what it prints.</p>{/if}
-    {#if native && !isDriver && !blocked}<p class="how" data-testid="predict-native-note">{isPython(lang) ? 'The program is run for real' : 'The program is compiled and run for real'} when you lock in your answer.</p>{/if}
+    {#if native && !isDriver && !blocked}<p class="how" data-testid="predict-native-note">{isRust(lang) ? 'Your answer is checked against what this exact program printed when rustc compiled and ran it for the lesson.' : `${isPython(lang) ? 'The program is run for real' : 'The program is compiled and run for real'} when you lock in your answer.`}</p>{/if}
     <label class="field-label" for="{id}-pred">Your prediction</label>
     <textarea id="{id}-pred" rows="3" bind:value={prediction} disabled={locked} spellcheck="false"></textarea>
   {:else if q.type === 'free_text'}
@@ -235,7 +235,7 @@
   {#if !locked}
     <div class="submit-row">
       <InkButton type="submit" disabled={!canSubmit}>
-        {q.type === 'predict_output' ? (running ? 'Running…' : 'Lock in and run') : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
+        {q.type === 'predict_output' ? (running ? 'Running…' : isRust(lang) ? 'Lock in and check' : 'Lock in and run') : q.type === 'free_text' ? (a.busy === 'grading' ? 'Grading…' : 'Submit for grading') : 'Check'}
       </InkButton>
     </div>
   {/if}
