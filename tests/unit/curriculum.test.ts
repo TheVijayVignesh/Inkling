@@ -31,9 +31,9 @@ const PUBLISHED = LANGUAGES.filter((l) => existsSync(`public/content/${l}/pack.j
 /** A published track that is not listed yet is still being written (Rust, 2026-11): it has no primer, stages or bosses yet. */
 const inProgress = (l: Language) => !isListed(l);
 
-it('all six listed tracks are published, each from its staging pack; Rust is published while it is written', () => {
+it('all six listed tracks are published, each from its staging pack; React and Rust are published while they are written', () => {
   expect(PUBLISHED.filter(isListed)).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py']);
-  expect(PUBLISHED.filter(inProgress)).toEqual(['rust']);
+  expect(PUBLISHED.filter(inProgress)).toEqual(['react', 'rust']);
   expect(PUBLISHED.every((l) => existsSync(`content/${l}/pack.json`))).toBe(true);
 });
 

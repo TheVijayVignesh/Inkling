@@ -6,7 +6,6 @@ import { TRACK_BLURBS, TRACK_LABELS, trackOf } from '../../src/lib/track.svelte'
 
 describe('TRACK_META', () => {
   it('has one row per language with unique ids, names and fence tags, and no hyphen in an id', () => {
-    expect(LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react']);
     expect(LANGUAGES).toEqual(['js', 'svelte', 'sql', 'c', 'cpp', 'py', 'react', 'rust']);
     expect(Object.keys(TRACK_META).sort()).toEqual([...LANGUAGES].sort());
     expect(new Set(LANGUAGES).size).toBe(LANGUAGES.length);
@@ -31,7 +30,6 @@ describe('TRACK_META', () => {
     expect(TRACK_META.c.exts).toEqual(['.c', '.h']);
     expect(TRACK_META.cpp.exts).toEqual(expect.arrayContaining(['.cpp', '.hpp']));
     for (const l of LANGUAGES) expect(TRACK_META[l].exts).toContain(TRACK_META[l].ext);
-    expect(LANGUAGES.map(codeLineLimit)).toEqual([14, 14, 14, 20, 20, 14, 16]);
     expect(LANGUAGES.map(codeLineLimit)).toEqual([14, 14, 14, 20, 20, 14, 16, 18]);
     expect(LANGUAGES.filter(isNative)).toEqual(['c', 'cpp']);
     expect(LANGUAGES.filter((l) => !isNative(l) && !isRust(l)).every((l) => TRACK_META[l].std === undefined)).toBe(true);
