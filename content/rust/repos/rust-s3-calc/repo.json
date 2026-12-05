@@ -1,0 +1,48 @@
+{
+  "id": "rust-s3-calc",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "--show",
+        "sample.txt"
+      ],
+      "output": "1 + 2 * 3 = 7\n(1 + 2) * 3 = 9\n(2 ^ 3) ^ 2 = 64\n10 - 4 - 2 = 8\n-2 ^ 2 = -4"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "--show",
+        "errors.txt"
+      ],
+      "exit": 1,
+      "stderr": "error: unclosed parenthesis"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- --show sample.txt",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "1 + 2 * 3 = 7\n(1 + 2) * 3 = 9\n(2 ^ 3) ^ 2 = 64\n10 - 4 - 2 = 8\n-2 ^ 2 = -4\n"
+    },
+    {
+      "command": "cargo run -- --show errors.txt",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 1,
+      "stderr": "error: division by zero\n  7 / 0\nerror: unexpected character '$'\n  8 $ 2\n    ^\nerror: unclosed parenthesis\n  2 * (3 + 4\n      ^\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/main.rs (target/debug/deps/calc_cli)\n\nrunning 1 test\ntest render::tests::caret_sits_under_the_position ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/lib.rs (target/debug/deps/calc_core)\n\nrunning 2 tests\ntest lexer::tests::numbers_operators_and_positions ... ok\ntest lexer::tests::rejects_other_characters_and_huge_numbers ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/evaluate.rs (target/debug/deps/evaluate)\n\nrunning 4 tests\ntest display_writes_simple_trees_back ... ok\ntest errors_keep_their_stage_and_position ... ok\ntest precedence_and_parentheses ... ok\ntest unary_minus_binds_looser_than_power ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests calc_core\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

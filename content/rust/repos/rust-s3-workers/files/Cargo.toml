@@ -1,0 +1,7 @@
+[package]
+name = "workers"
+version = "0.1.0"
+edition = "2024"
+description = "A thread pool with a job channel and graceful shutdown"
+
+[dependencies]

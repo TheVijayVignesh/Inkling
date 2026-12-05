@@ -1,0 +1,46 @@
+{
+  "id": "rust-s3-mdlite",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "sample.md"
+      ],
+      "output": "<h1 id=\"release-notes\">Release notes</h1>\n<p>Version 2 is <em>faster</em> and <strong>simpler</strong>, see the <a href=\"https://example.com/log?a=1&amp;b=2\">changelog</a>.\nSpeed went from 3 &lt; 5 &amp; 8 &gt; 5 in every test.</p>\n<h1 id=\"hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</h1>\n<h2 id=\"changes\">Changes</h2>\n<ul>\n<li>fixed <code>a &lt; b</code> in the parser</li>\n<li>support for <code>-></code> in code</li>\n<li>3 > 2 is now shown correctly</li>\n</ul>\n<pre><code class=\"language-rust\">fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }</code></pre>\n<blockquote>\n<p>Quoted text &amp; more</p>\n</blockquote>"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "--toc",
+        "sample.md"
+      ],
+      "output": "<nav>\n<ul>\n<li class=\"level-1\"><a href=\"#release-notes\">Release notes</a></li>\n<li class=\"level-1\"><a href=\"#hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</a></li>\n<li class=\"level-2\"><a href=\"#changes\">Changes</a></li>\n</ul>\n</nav>\n<h1 id=\"release-notes\">Release notes</h1>\n<p>Version 2 is <em>faster</em> and <strong>simpler</strong>, see the <a href=\"https://example.com/log?a=1&amp;b=2\">changelog</a>.\nSpeed went from 3 &lt; 5 &amp; 8 &gt; 5 in every test.</p>\n<h1 id=\"hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</h1>\n<h2 id=\"changes\">Changes</h2>\n<ul>\n<li>fixed <code>a &lt; b</code> in the parser</li>\n<li>support for <code>-></code> in code</li>\n<li>3 > 2 is now shown correctly</li>\n</ul>\n<pre><code class=\"language-rust\">fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }</code></pre>\n<blockquote>\n<p>Quoted text &amp; more</p>\n</blockquote>"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- sample.md",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "<h1 id=\"release-notes\">Release notes</h1>\n<p>Version 2 is <em>faster</em> and <strong>simpler</strong>, see the <a href=\"https://example.com/log?a=1&amp;b=2\">changelog</a>.\nSpeed went from 3 &lt; 5 &amp; 8 &gt; 5 in every test.</p>\n<h1 id=\"hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</h1>\n<h2 id=\"changes\">Changes</h2>\n<ul>\n<li>fixed <code>a &lt; b</code> in the parser</li>\n<li>support for <code>-></code> in code</li>\n<li>3 > 2 is now shown correctly</li>\n</ul>\n<pre><code class=\"language-rust\">fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }</code></pre>\n<blockquote>\n<p>Quoted text &amp; more</p>\n</blockquote>\n"
+    },
+    {
+      "command": "cargo run -- --toc sample.md",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "<nav>\n<ul>\n<li class=\"level-1\"><a href=\"#release-notes\">Release notes</a></li>\n<li class=\"level-1\"><a href=\"#hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</a></li>\n<li class=\"level-2\"><a href=\"#changes\">Changes</a></li>\n</ul>\n</nav>\n<h1 id=\"release-notes\">Release notes</h1>\n<p>Version 2 is <em>faster</em> and <strong>simpler</strong>, see the <a href=\"https://example.com/log?a=1&amp;b=2\">changelog</a>.\nSpeed went from 3 &lt; 5 &amp; 8 &gt; 5 in every test.</p>\n<h1 id=\"hashtag-is-just-a-word-not-a-title\">hashtag is just a word, not a title.</h1>\n<h2 id=\"changes\">Changes</h2>\n<ul>\n<li>fixed <code>a &lt; b</code> in the parser</li>\n<li>support for <code>-></code> in code</li>\n<li>3 > 2 is now shown correctly</li>\n</ul>\n<pre><code class=\"language-rust\">fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }</code></pre>\n<blockquote>\n<p>Quoted text &amp; more</p>\n</blockquote>\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/lib.rs (target/debug/deps/mdlite)\n\nrunning 11 tests\ntest block::tests::consecutive_lines_group_into_one_block ... ok\ntest block::tests::fenced_code_keeps_its_lines_and_language ... ok\ntest block::tests::headings_have_one_to_six_hashes ... ok\ntest escape::tests::attributes_also_escape_quotes ... ok\ntest escape::tests::escapes_ampersands_and_angle_brackets_once ... ok\ntest escape::tests::plain_text_is_not_copied ... ok\ntest inline::tests::spans_and_links ... ok\ntest inline::tests::text_is_escaped_and_code_is_not_interpreted ... ok\ntest inline::tests::unmatched_markers_stay_as_text ... ok\ntest toc::tests::repeated_headings_get_numbered_ids ... ok\ntest toc::tests::slugs_are_lower_case_words_joined_by_hyphens ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/main.rs (target/debug/deps/mdlite)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/render.rs (target/debug/deps/render)\n\nrunning 5 tests\ntest a_paragraph_ends_at_the_next_block ... ok\ntest code_blocks_are_escaped_and_not_interpreted ... ok\ntest quotes_and_rules ... ok\ntest renders_a_small_document ... ok\ntest the_table_of_contents_links_to_the_heading_ids ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests mdlite\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}

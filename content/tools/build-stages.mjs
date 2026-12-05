@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds Stage 2 and Stage 3 of a track from hand-written sources and verifies every key by execution.
 //
-//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp|py|rust> [--only <repoId>] [--dry-run]
+//   node content/tools/build-stages.mjs <js|svelte|sql|c|cpp|py|rust> [--only <repoId>] [--dry-run] [--planned-concepts]
 // INKLING_CONTENT_ROOT=<dir> builds from <dir>/<track>/ instead of content/<track>/ (the content vitest uses fixtures).
 //
 // Sources: content/<track>/src/stage<N>/<name>.mjs, each `export default { id, stage, sizeTier, symbols?, setup?,
@@ -72,6 +72,10 @@ const args = process.argv.slice(2);
 const track = args[0];
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const dryRun = args.includes('--dry-run') || only !== null;
+// --planned-concepts (rust, while a track's concepts are written in another worktree): concept ids listed in
+// content/<track>/src/planned-concepts.json count as known concepts WITH a lesson, so a repo can be built and verified before its
+// lessons exist. Never used by the final strict build; the pack it writes names concepts the pack lacks, so do not commit it.
+const planned = args.includes('--planned-concepts');
 if (!TRACKS.includes(track)) {
   console.error(`usage: build-stages.mjs <${usageTracks(TRACKS)}> [--only <repoId>] [--dry-run]`);
   process.exit(2);
@@ -84,6 +88,12 @@ const packPath = join(root, track, 'pack.json');
 const pack = JSON.parse(readFileSync(packPath, 'utf8'));
 const conceptIds = new Set(pack.concepts.map((c) => c.id));
 const lessonConcepts = new Set(pack.lessons.map((l) => l.conceptId));
+if (planned) {
+  const file = join(root, track, 'src', 'planned-concepts.json');
+  if (!existsSync(file)) (console.error(`--planned-concepts: ${file} not found`), process.exit(2));
+  for (const id of JSON.parse(readFileSync(file, 'utf8'))) (conceptIds.add(id), lessonConcepts.add(id));
+  console.log('warn  --planned-concepts: concept ids from planned-concepts.json are accepted without a lesson; the strict build must run without this flag');
+}
 const native = isNative(track);
 const py = isPython(track);
 const rs = isRust(track);

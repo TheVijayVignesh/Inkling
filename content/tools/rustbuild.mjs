@@ -7,7 +7,7 @@
 //
 // The first run is the repo's "main" run (default: { mode: 'run' }) and every check spec starts from it. `exit` (default 0) and
 // `output` are what that run must give; warnings fail a run unless allowWarnings. A check spec is a rustrun spec overlaid on the
-// repo: `files` overlays or adds files (a probe binary in `src/bin/probe.rs`, an `examples/driver.rs`, a changed test), the other
+// repo: `files` overlays or adds files (a probe binary in `src/bin/probe.rs`, an `examples/driver.rs`, a changed test), `append` adds text to the end of a file (a probe test module after a patched `src/main.rs`), the other
 // fields (mode, args, stdin, bin, example, profile) replace the run's.
 import { isRust } from './tracks.mjs';
 import { toolchain } from './rustrun.mjs';
@@ -74,9 +74,13 @@ export function runsProblems(track, runs, files) {
 
 /** A rustrun spec for one run of the repo plus a check's own fields (see the header). */
 export function specWithRuns(run, files, spec = {}) {
-  const { files: extra, ...rest } = spec;
+  const { files: extra, append, ...rest } = spec;
   const base = Object.fromEntries(Object.entries(run ?? {}).filter(([k]) => ['mode', 'args', 'stdin', 'bin', 'example', 'profile'].includes(k)));
-  return { ...base, ...rest, files: { ...files, ...(extra ?? {}) } };
+  const merged = { ...files, ...(extra ?? {}) };
+  // `append: { 'src/main.rs': text }` adds text to the end of a file AS IT IS in this variant of the repo (so a probe test module
+  // follows a patched file; an overlay in `files` would replace the patch).
+  for (const [f, add] of Object.entries(append ?? {})) merged[f] = `${(merged[f] ?? '').replace(/\n*$/, '\n')}\n${add}`;
+  return { ...base, ...rest, files: merged };
 }
 
 /** The expectation of one declared run: exit (default 0), output, allowWarnings, stderr, panic. */

@@ -1,0 +1,7 @@
+[package]
+name = "rpn"
+version = "0.1.0"
+edition = "2024"
+description = "A reverse Polish notation calculator on 64-bit integers"
+
+[dependencies]

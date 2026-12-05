@@ -1,0 +1,7 @@
+[package]
+name = "kvconfig"
+version = "0.1.0"
+edition = "2024"
+description = "Parse a key = value configuration file with [sections]"
+
+[dependencies]

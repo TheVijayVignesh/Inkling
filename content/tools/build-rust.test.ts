@@ -124,6 +124,24 @@ describe('build-stages, build-bosses and publish on rust', () => {
     expect(locate.status).toBe(1);
   }, T);
 
+  it('accepts planned concept ids only behind --planned-concepts, and appends a probe module to the patched file', () => {
+    const planned = (t: string) => t.replaceAll('rust-fx-values', 'rust-planned-x');
+    const root = sandbox({ [S2]: planned });
+    expect(stage1(root).status).toBe(0);
+    const strict = stages(root);
+    expect(strict.status).toBe(1);
+    expect(strict.out).toMatch(/concepts must be known concept ids/);
+    writeFileSync(join(root, 'rust', 'src', 'planned-concepts.json'), JSON.stringify(['rust-planned-x']));
+    const lax = node([join(HERE, 'build-stages.mjs'), 'rust', '--planned-concepts'], root);
+    expect(lax.out).toMatch(/--planned-concepts: concept ids from planned-concepts.json are accepted/);
+    expect(lax.out).toMatch(/rust: 1 repos, 2 questions verified, 0 problem\(s\)/);
+    // `append` follows the patched file: the fix of q1 (line 16 of src/lib.rs) must be in the module the probe is appended to.
+    const probe = "{ mode: 'test', args: ['--nocapture', '--exact', 'inkling_probe::probe'], append: { 'src/lib.rs': '#[cfg(test)]\\nmod inkling_probe {\\n    use super::*;\\n    #[test]\\n    fn probe() {\\n        let mut t = Tally::new();\\n        t.add(2);\\n        println!(\"probe {}\", t.total());\\n    }\\n}\\n' }, contains: 'probe 1' }";
+    const appended = stages(sandbox({ [S2]: (t) => t.replace(/check: probe\([^\n]*\),\n/, `check: ${probe},\n`) }));
+    expect(appended.out).toMatch(/rust: 1 repos, 2 questions verified, 0 problem\(s\)/);
+    expect(appended.status).toBe(0);
+  }, T);
+
   it('builds three bosses: before and after on cargo (an Inkling example driver), recorded runs for the console', () => {
     const root = sandbox();
     writeBossFixtures(root, 'rust');

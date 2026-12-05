@@ -1,0 +1,62 @@
+{
+  "id": "rust-s3-workers",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "run",
+        "inputs.txt",
+        "3"
+      ],
+      "output": "job 0 alpha    checksum 121539069\njob 1 bravo    checksum 122627369\njob 2 charlie  checksum 2481878097\njob 3 delta    checksum 124097623\njob 4 echo     checksum 4030886\njob 5 foxtrot  checksum 1071132433\njob 6 golf     checksum 4102115\njob 7 hotel    checksum 128096851\n8 jobs on 3 workers: min 4030886, max 2481878097, mean 507188055.4, median 124097623.0"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "count",
+        "words.txt",
+        "2"
+      ],
+      "output": "  4 the\n  3 fresh\n  2 baker\n  2 rolls\n  2 six\n13 distinct words"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "handshake"
+      ],
+      "output": "unpaired: the second job never got a worker while the first was waiting"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- run inputs.txt 3",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "job 0 alpha    checksum 121539069\njob 1 bravo    checksum 122627369\njob 2 charlie  checksum 2481878097\njob 3 delta    checksum 124097623\njob 4 echo     checksum 4030886\njob 5 foxtrot  checksum 1071132433\njob 6 golf     checksum 4102115\njob 7 hotel    checksum 128096851\n8 jobs on 3 workers: min 4030886, max 2481878097, mean 507188055.4, median 124097623.0\n"
+    },
+    {
+      "command": "cargo run -- count words.txt 2",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "  4 the\n  3 fresh\n  2 baker\n  2 rolls\n  2 six\n13 distinct words\n"
+    },
+    {
+      "command": "cargo run -- handshake",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "unpaired: the second job never got a worker while the first was waiting\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/lib.rs (target/debug/deps/workers)\n\nrunning 5 tests\ntest cli::tests::parses_the_three_commands ... ok\ntest cli::tests::refuses_bad_input ... ok\ntest job::tests::checksum_depends_on_every_byte_and_their_order ... ok\ntest stats::tests::describes_an_odd_number_of_values ... ok\ntest stats::tests::nothing_to_summarise ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/main.rs (target/debug/deps/workers)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/pipeline.rs (target/debug/deps/pipeline)\n\nrunning 3 tests\ntest an_empty_text_has_no_words ... ok\ntest counts_do_not_depend_on_the_number_of_workers ... ok\ntest top_orders_by_count_then_word ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/pool.rs (target/debug/deps/pool)\n\nrunning 4 tests\ntest an_empty_pool_is_refused - should panic ... ok\ntest dropping_the_pool_waits_for_queued_jobs ... ok\ntest results_come_back_in_input_order ... ok\ntest the_summary_of_three_results ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests workers\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}
