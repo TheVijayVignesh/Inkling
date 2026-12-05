@@ -1,6 +1,6 @@
 # Learning
 
-Personal, local-first app ("Inkling") for learning languages through code comprehension: JavaScript, Svelte, SQL, C, C++ and Python.
+Personal, local-first app ("Inkling") for learning languages through code comprehension: JavaScript, Svelte, React, SQL, C, C++, Rust and Python.
 
 
 ## Run
