@@ -1,5 +1,5 @@
 // The REAL Python curriculum in the shipped app (public/content/py, app on 4174, curriculum-* projects: chromium and webkit): Home
-// lists all six tracks and switches to Python; a Stage 1 lesson deep link runs real Python through the real Pyodide (CPython 3.14 on
+// lists all eight tracks and switches to Python; a Stage 1 lesson deep link runs real Python through the real Pyodide (CPython 3.14 on
 // WebAssembly, served from node_modules by the app build) and prints what the content build recorded; a Stage 2 repo opens in The
 // Study with its briefing and the console runs `main.py`; each boss arena loads with its own art. The long test also covers the
 // console: `asyncio.run`, input, an uncaught exception, an infinite loop stopped at the limit and replaced, and a reload that starts
@@ -35,12 +35,12 @@ async function seed(page: Page, ids: string[]) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('the world map has six islands in order, Python with its counts, and opens Python', async ({ page }) => {
+test('the world map has eight islands in order, Python with its counts, and opens Python', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('island-js')).toBeVisible();
   const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
-  await expect(islands).toHaveCount(6);
-  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
+  await expect(islands).toHaveCount(8);
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py']);
   await expect(page.getByTestId('island-py')).toContainText(`${pack.concepts.length} concepts`);
   await page.getByTestId('island-py').click();
   await expect(page.getByTestId('track-title')).toHaveText('Python');

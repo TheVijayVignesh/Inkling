@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 // Screenshots for review go to test-results (never docs/screenshots).
 const shot = (name: string) => `test-results/world-map-${test.info().project.name}/${name}`;
 
-const ORDER = ['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py'];
+const ORDER = ['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py'];
 
 test('the app opens on the world map: islands in trail order, routes, mascot, no track switcher', async ({ page }) => {
   await page.goto('/');
@@ -15,17 +15,16 @@ test('the app opens on the world map: islands in trail order, routes, mascot, no
   await expect(page).toHaveTitle('Inkling');
   const map = page.getByTestId('world-map');
   const islands = map.locator('[data-testid^="island-"]');
-  await expect(islands).toHaveCount(6);
+  await expect(islands).toHaveCount(8);
   expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(ORDER);
   // Real links with accessible names; unavailable tracks are shown, not hidden, and are not links.
   await expect(map.getByRole('link', { name: /JavaScript/ })).toHaveAttribute('href', '#/track?track=js');
-  await expect(map.getByRole('link')).toHaveCount(4);
+  await expect(map.getByRole('link')).toHaveCount(6); // js, c, cpp, py, react, rust: the engine build has no Svelte or SQL pack
   await expect(page.getByTestId('island-svelte')).toContainText('Not available in this build');
   await expect(page.getByTestId('island-cpp')).toContainText('after C');
   // Suggested order is shown by the routes only; nothing is locked.
-  await expect(map.locator('[data-route]')).toHaveCount(2);
-  await expect(map.locator('[data-route="js-svelte"]')).toHaveCount(1);
-  await expect(map.locator('[data-route="c-cpp"]')).toHaveCount(1);
+  await expect(map.locator('[data-route]')).toHaveCount(4);
+  for (const r of ['js-svelte', 'js-react', 'c-cpp', 'cpp-rust']) await expect(map.locator(`[data-route="${r}"]`)).toHaveCount(1);
   await expect(map).not.toContainText('Locked');
   // The mascot stands on the track used last (JavaScript for a new learner).
   await expect(page.getByTestId('island-js')).toHaveAttribute('aria-current', 'location');

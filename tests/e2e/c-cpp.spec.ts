@@ -65,11 +65,11 @@ const openLesson = async (page: Page, id: string) => {
 };
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('the fixture world map has all six islands, C then C++ on one route', async ({ page }) => {
+test('the fixture world map has all eight islands, C then C++ on one route', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('island-svelte')).toBeVisible();
   const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
-  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py']);
 });
 
 test('lesson Run: first run downloads the tools, shows the output, then runs again; the gotcha shows a compile error with a clickable line', async ({ page }) => {

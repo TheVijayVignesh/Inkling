@@ -1,4 +1,4 @@
-// The REAL C and C++ curricula in the shipped app (public/content/c|cpp, app on 4174): Home lists all six tracks, a lesson deep
+// The REAL C and C++ curricula in the shipped app (public/content/c|cpp, app on 4174): Home lists all eight tracks, a lesson deep
 // link runs real code through the real toolchain (clang in WebAssembly, served from node_modules by the app build), a Stage 2
 // repo opens with its briefing, and a boss arena loads with its own art. Runs in the curriculum-* projects (chromium and webkit).
 import { readFileSync } from 'node:fs';
@@ -33,12 +33,12 @@ async function seed(page: Page, ids: string[]) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('the world map has six islands in order, C and C++ with their counts, and opens C and C++', async ({ page }) => {
+test('the world map has eight islands in order, C and C++ with their counts, and opens C and C++', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('island-js')).toBeVisible();
   const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
-  await expect(islands).toHaveCount(6);
-  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-sql', 'island-c', 'island-cpp', 'island-py']);
+  await expect(islands).toHaveCount(8);
+  expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py']);
   for (const t of ['c', 'cpp'] as const) await expect(page.getByTestId(`island-${t}`)).toContainText(`${packs[t].concepts.length} concepts`);
   await page.getByTestId('island-c').click();
   await expect(page.getByTestId('track-title')).toHaveText('C');
