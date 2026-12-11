@@ -17,6 +17,14 @@
       "code": "657ccbd9dc95",
       "output": "9 after 5 polls\n"
     },
+    "rust-s1-async-deep-a": {
+      "code": "d1643553e837",
+      "output": "true false\n"
+    },
+    "rust-s1-async-deep-d": {
+      "code": "07d11b62e314",
+      "output": "7 3\n"
+    },
     "rust-s1-borrowing-a": {
       "code": "7e1f3f169c38",
       "output": "15\n"
@@ -73,6 +81,14 @@
       "code": "e3ac320a3fd2",
       "output": "Some(9)\nNone\n3\n"
     },
+    "rust-s1-collections-practice-a": {
+      "code": "822bcc9b3278",
+      "output": "Some(8) Some(5)\n"
+    },
+    "rust-s1-collections-practice-d": {
+      "code": "568ebc3ab85f",
+      "output": "{2: 14, 3: 10}\n"
+    },
     "rust-s1-compiler-errors-a": {
       "code": "5389dd3c241f",
       "output": "10\n"
@@ -88,6 +104,14 @@
     "rust-s1-conditionals-c": {
       "code": "b851fd8770ad",
       "output": "B\n"
+    },
+    "rust-s1-cow-a": {
+      "code": "8ccb520b97cc",
+      "output": "true false true\n"
+    },
+    "rust-s1-cow-d": {
+      "code": "bca9c08ddce6",
+      "output": "3\nabcd true\n"
     },
     "rust-s1-drop-raii-a": {
       "code": "cbebba11d110",
@@ -136,6 +160,14 @@
     "rust-s1-generics-d": {
       "code": "486e96325d8c",
       "output": "8 pear 2.5\n"
+    },
+    "rust-s1-generics-more-a": {
+      "code": "692d668eda8f",
+      "output": "3 7\n"
+    },
+    "rust-s1-generics-more-d": {
+      "code": "aab9d181f98d",
+      "output": "1 8 5\n"
     },
     "rust-s1-hello-a": {
       "code": "7c1fa521d8bb",
@@ -265,6 +297,14 @@
       "code": "547931c7836b",
       "output": "0 true\n1 true\n"
     },
+    "rust-s1-reading-parsers-a": {
+      "code": "443d3315ac3f",
+      "output": "10\n"
+    },
+    "rust-s1-reading-parsers-d": {
+      "code": "376847dbbcd9",
+      "output": "13 17\n"
+    },
     "rust-s1-result-a": {
       "code": "2369f016b2d2",
       "output": "ok 8\nerr negative\n"
@@ -321,6 +361,14 @@
       "code": "ad5c33689760",
       "output": "24\n"
     },
+    "rust-s1-sync-deep-a": {
+      "code": "720bb098e0f2",
+      "output": "true false\n"
+    },
+    "rust-s1-sync-deep-d": {
+      "code": "d1062d273e98",
+      "output": "true\n"
+    },
     "rust-s1-sync-h": {
       "code": "415b918571e1",
       "output": "3 false\n3 true\nfalse\n"
@@ -376,6 +424,14 @@
     "rust-s1-variables-d": {
       "code": "1254369b3c49",
       "output": "11\n1\n"
+    },
+    "rust-s1-variance-hrtb-a": {
+      "code": "6d4d91f666b1",
+      "output": "static owned\n"
+    },
+    "rust-s1-variance-hrtb-d": {
+      "code": "da12a04abb0a",
+      "output": "xp\n"
     }
   }
 }
