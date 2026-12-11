@@ -340,6 +340,17 @@
       "chapter": 4
     },
     {
+      "id": "rust-variance-hrtb",
+      "language": "rust",
+      "title": "Variance, T: 'a and higher-ranked bounds",
+      "prerequisites": [
+        "rust-lifetimes-deep",
+        "rust-iterator-patterns"
+      ],
+      "stage": 1,
+      "chapter": 4
+    },
+    {
       "id": "rust-box-rc",
       "language": "rust",
       "title": "Box, Rc and Weak",
@@ -4804,6 +4815,141 @@
         {
           "title": "Error index: E0502 (a mutable borrow while borrowed)",
           "url": "https://doc.rust-lang.org/error_codes/E0502.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-variance-hrtb",
+      "conceptId": "rust-variance-hrtb",
+      "mentalModel": "Lifetimes have an order, and that decides which conversions are free. &'long T can be used as &'short T (covariance), so a literal fits where a shorter borrow is wanted; the reverse never works. &mut T is invariant in T, and so are Cell and RefCell: behind a mutable path a lifetime must match exactly, or a short borrow could be written into a long-lived slot. T: 'a means every reference inside T lives at least 'a, and T: 'static means T holds no borrow that can end (owned data qualifies; it does not mean \"lives forever\"). for<'a> means \"for every lifetime\": F: Fn(&str) -> &str already is one, and it lets the body call F on several locals. Mismatches are E0597.",
+      "snippet": "fn pick<'a>(a: &'a str, _b: &'a str) -> &'a str { a }\nfn apply<F>(f: F) -> usize\nwhere F: for<'a> Fn(&'a str) -> &'a str {\n    let a = String::from(\" hi \");\n    let n = f(&a).len();\n    let b = String::from(\" there \");\n    n + f(&b).len()\n}\nfn keep<T: 'static + std::fmt::Debug>(t: T) -> Box<dyn std::fmt::Debug> { Box::new(t) }\nfn main() {\n    let local = String::from(\"local\");\n    println!(\"{}\", pick(\"literal\", &local));\n    println!(\"{}\", apply(|s| s.trim()));\n    println!(\"{:?} {:?}\", keep(local), keep(\"lit\"));\n}",
+      "gotcha": "A reference annotated &'static str behind &mut cannot shrink, so a borrow of a local is E0597.",
+      "questionIds": [
+        "rust-s1-variance-hrtb-a",
+        "rust-s1-variance-hrtb-b",
+        "rust-s1-variance-hrtb-c",
+        "rust-s1-variance-hrtb-d",
+        "rust-s1-variance-hrtb-e",
+        "rust-s1-variance-hrtb-f",
+        "rust-s1-variance-hrtb-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "literal\n7\n\"local\" \"lit\"\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. One argument is a string literal, the other a reference to a local String, and the function wants both to have the same lifetime `'a`. What happens?",
+          "code": "fn pick<'a>(a: &'a str, _b: &'a str) -> &'a str { a }\n\nfn main() {\n    let local = String::from(\"local\");\n    let r = pick(\"literal\", &local);\n    println!(\"{r}\");\n}",
+          "choices": [
+            "It builds and shows literal",
+            "rustc rejects it: the two lifetimes differ",
+            "rustc rejects it: a literal is not a &String",
+            "It builds and shows local"
+          ],
+          "correct": 0,
+          "reveal": "A literal is `&'static str`, which lives longer than the borrow of `local`. Rust accepts a longer-lived reference wherever a shorter one is expected: `&'long T` is a subtype of `&'short T`. The compiler picks for `'a` the shorter of the two, the borrow of `local`, and the literal is quietly shortened to fit."
+        },
+        {
+          "kind": "explain",
+          "title": "Subtyping: a longer lifetime stands in for a shorter one",
+          "text": "Lifetimes have an order: `'long: 'short` means \"'long outlives 'short\", and then `&'long T` can be used as `&'short T`. Types that allow this are called covariant in their lifetime: `&'a T`, `Vec<&'a T>`, `Box<&'a T>` and `Option<&'a T>` all are. It is why you almost never write the shrinking down. The reverse is never allowed: nothing turns a short reference into a long one.",
+          "code": "fn shrink<'a>(s: &'static str) -> &'a str { s }\nfn pick<'a>(a: &'a str, _b: &'a str) -> &'a str { a }\n\nfn main() {\n    let local = String::from(\"local\");\n    let r = shrink(\"static text\");\n    println!(\"{} / {}\", r, pick(r, &local));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "static text / static text\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "&mut T is invariant in T",
+          "text": "A shared `&'a T` can shrink, but `&mut T` cannot be shrunk or stretched in its `T`: it is invariant. The reason is write access. If `&mut &'static str` could be treated as `&mut &'short str`, a function could store a short-lived reference into the slot, and the owner would keep a dangling `'static` one. So behind `&mut` a lifetime must match exactly. `Cell<T>` and `RefCell<T>` are invariant for the same reason. Here `r` has no annotation, so its own lifetime is inferred short enough and everything fits.",
+          "code": "fn overwrite<'a>(slot: &mut &'a str, s: &'a str) {\n    *slot = s;\n}\n\nfn main() {\n    let mut r = \"static\";\n    let local = String::from(\"temp\");\n    overwrite(&mut r, &local);\n    println!(\"{r}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "temp\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "T: 'a and T: 'static",
+          "text": "A bound `T: 'a` says: every reference inside `T` lives at least as long as `'a`. `T: 'static` is the common case: `T` holds no borrow that can end, so it is safe to keep for as long as the program wants. `String`, `i32` and `&'static str` satisfy it; a `&String` pointing at a local does not. It is what `thread::spawn` and `Box<dyn Trait>` (which means `dyn Trait + 'static`) ask for. It does not mean \"lives forever\": an owned `String` is `'static` and is still freed when dropped.",
+          "code": "use std::fmt::Debug;\n\nfn keep<T: 'static + Debug>(t: T) -> Box<dyn Debug> {\n    Box::new(t)\n}\n\nfn main() {\n    println!(\"{:?}\", keep(String::from(\"owned\")));\n    println!(\"{:?}\", keep(\"literal\"));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "\"owned\"\n\"literal\"\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "for<'a>: a bound that holds for every lifetime",
+          "text": "Write `F: Fn(&str) -> &str` and the elision rules expand it to `F: for<'a> Fn(&'a str) -> &'a str`, read \"for every lifetime `'a`, F takes a `&'a str` and returns a `&'a str`\". That is a higher-ranked bound: F must work for borrows of any length, so the body may call it on one local and then on another. Spelling `for<'a>` out is needed when no `Fn` sugar hides it, such as `for<'a> &'a T: IntoIterator<Item = &'a u32>`: \"a borrow of T of any length can be iterated\".",
+          "code": "fn total<T>(c: T) -> u32\nwhere\n    for<'a> &'a T: IntoIterator<Item = &'a u32>,\n{\n    let mut sum = 0;\n    for x in &c {\n        sum += *x;\n    }\n    sum\n}\n\nfn main() {\n    println!(\"{}\", total(vec![1, 2, 3]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "6\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `pick` gets a literal and a borrow of `local`; its lifetime is the shorter one, and it returns the literal. `apply` calls `f` on two different local Strings, which only works because `f` is bound by `for<'a>`: \" hi \" trims to \"hi\" (2) and \" there \" to \"there\" (5), total 7. `keep(local)` moves the owned String in, which is `'static`; the literal is too. Both print through Debug, with quotes.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "literal\n7\n\"local\" \"lit\"\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "The inferred lifetime was what let the earlier overwrite example build. Write the type out as `&'static str` and `r` is promised to live forever, so `overwrite` must be given a `'static` string: because `&mut` is invariant it cannot shrink, and `&local` is not. rustc reports E0597, \"`local` does not live long enough\", and points at the annotation that requires `'static`.",
+          "code": "fn overwrite<'a>(slot: &mut &'a str, s: &'a str) {\n    *slot = s;\n}\nfn main() {\n    let mut r: &'static str = \"static\";\n    let local = String::from(\"temp\");\n    overwrite(&mut r, &local);\n    println!(\"{r}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 7,
+                "col": 23,
+                "severity": "error",
+                "message": "`local` does not live long enough",
+                "code": "E0597"
+              }
+            ],
+            "compiler": "error[E0597]: `local` does not live long enough\n --> main.rs:7:23\n  |\n5 |     let mut r: &'static str = \"static\";\n  |                ------------ type annotation requires that `local` is borrowed for `'static`\n6 |     let local = String::from(\"temp\");\n  |         ----- binding `local` declared here\n7 |     overwrite(&mut r, &local);\n  |                       ^^^^^^ borrowed value does not live long enough\n8 |     println!(\"{r}\");\n9 | }\n  | - `local` dropped here while still borrowed\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0597`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "&'long T can be used as &'short T (covariance): a literal fits where a shorter borrow is wanted, never the reverse.",
+            "&mut T is invariant in T (and so are Cell and RefCell): behind &mut a lifetime must match exactly, or a short borrow could be stored in a long-lived slot.",
+            "T: 'a means every reference inside T lives at least that long; T: 'static means T holds no borrow that can end (owned data is fine).",
+            "for<'a> means \"for every lifetime\": Fn(&str) -> &str already is one; write it out when a bound must hold for borrows of any length."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Reference: Subtyping and variance",
+          "url": "https://doc.rust-lang.org/reference/subtyping.html"
+        },
+        {
+          "title": "The Rust Reference: Trait and lifetime bounds (higher-ranked)",
+          "url": "https://doc.rust-lang.org/reference/trait-bounds.html"
+        },
+        {
+          "title": "The Rustonomicon: Higher-Rank Trait Bounds",
+          "url": "https://doc.rust-lang.org/nomicon/hrtb.html"
+        },
+        {
+          "title": "Error index: E0597 (borrowed value does not live long enough)",
+          "url": "https://doc.rust-lang.org/error_codes/E0597.html"
         }
       ]
     },
@@ -11328,6 +11474,150 @@
       ],
       "difficulty": 4,
       "expectedOutput": "[8, 9, 7] 3 9 [4, 2]\n"
+    },
+    {
+      "id": "rust-s1-variance-hrtb-a",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A longer-lived reference can stand in for a shorter one. What does this program show?\n```rust\nfn first<'a>(a: &'a str, _b: &'a str) -> &'a str { a }\n\nfn main() {\n    let owned = String::from(\"owned\");\n    println!(\"{} {}\", first(\"static\", &owned), first(&owned, \"x\"));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The literal and the borrow of owned fit the same lifetime.",
+        "The function returns its first argument."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "static owned\n"
+    },
+    {
+      "id": "rust-s1-variance-hrtb-b",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0597). What is the reason?\n```rust\nfn keep<T: 'static + std::fmt::Debug>(t: T) -> Box<dyn std::fmt::Debug> {\n    Box::new(t)\n}\nfn main() {\n    let local = String::from(\"temp\");\n    println!(\"{:?}\", keep(&local));\n}\n```",
+      "choices": [
+        "The argument borrows a local, and T: 'static only accepts values with no short-lived borrow",
+        "Box<dyn Debug> cannot hold a String",
+        "T: 'static means the value must live for the whole program, and the String is dropped sooner",
+        "Debug is not implemented for &String"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Think about what the argument is: the value or a reference to something local.",
+        "An owned String would be accepted."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-variance-hrtb-c",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the Vec was declared to hold 'static strings. Which error code does it report? (Answer like E0000.)\n```rust\nfn main() {\n    let mut v: Vec<&'static str> = vec![\"a\"];\n    let local = String::from(\"b\");\n    v.push(&local);\n    println!(\"{}\", v.len());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0597"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says a value does not live long enough.",
+        "The local String is dropped while the Vec could still hold a borrow of it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-variance-hrtb-d",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The closure is called on two different local Strings. What does this program show?\n```rust\nfn apply<F>(f: F) -> String\nwhere F: for<'a> Fn(&'a str) -> &'a str {\n    let a = String::from(\"x-y\");\n    let b = String::from(\"p-q-r\");\n    format!(\"{}{}\", f(&a), f(&b))\n}\nfn main() {\n    println!(\"{}\", apply(|s| s.split('-').next().unwrap()));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "split gives the pieces; next takes the first.",
+        "The same closure works on both borrows."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "xp\n"
+    },
+    {
+      "id": "rust-s1-variance-hrtb-e",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0597) because one fixed lifetime must cover both calls. Which one line should change so that it shows 3?\n```rust\nfn twice<'a, F: Fn(&'a str) -> &'a str>(f: F) -> usize {\n    let x = String::from(\" a \");\n    let y = String::from(\" bb \");\n    f(&x).len() + f(&y).len()\n}\nfn main() {\n    println!(\"{}\", twice(|s| s.trim()));\n}\n```",
+      "answerKey": {
+        "lines": [
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "The closure is called on x and then on y, which live for different times.",
+        "Make the bound hold for any lifetime instead of one chosen by the caller."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-variance-hrtb-f",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the keyword that makes the bound hold for every lifetime of the borrow.\n```rust\nfn total<T>(c: T) -> u32\nwhere\n    ___<'a> &'a T: IntoIterator<Item = &'a u32>,\n{\n    let mut sum = 0;\n    for x in &c {\n        sum += *x;\n    }\n    sum\n}\nfn main() {\n    println!(\"{}\", total(vec![4, 5]));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "for"
+          ]
+        ]
+      },
+      "hints": [
+        "The same word starts a loop.",
+        "It is written as for followed by the lifetime in angle brackets."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-variance-hrtb-g",
+      "conceptIds": [
+        "rust-variance-hrtb"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is the body of fn main. Which of them build?",
+      "choices": [
+        "let s: &'static str = \"a\"; let t: &str = s; println!(\"{t}\");",
+        "let s = String::from(\"a\"); let t: &'static str = &s; println!(\"{t}\");",
+        "let mut v: Vec<&'static str> = vec![\"a\"]; let local = String::from(\"b\"); v.push(&local); println!(\"{}\", v.len());",
+        "let local = String::from(\"b\"); let mut v = vec![\"a\"]; v.push(&local); println!(\"{}\", v.len());",
+        "fn keep<T: 'static>(_t: T) {} keep(String::from(\"x\")); println!(\"ok\");"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3,
+          4
+        ]
+      },
+      "hints": [
+        "A type annotation of 'static is a promise about every borrow stored in it.",
+        "Without the annotation the compiler picks a lifetime short enough for everything."
+      ],
+      "difficulty": 3
     },
     {
       "id": "rust-s1-box-rc-a",

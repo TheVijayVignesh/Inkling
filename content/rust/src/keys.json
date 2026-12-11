@@ -392,6 +392,14 @@
     "rust-s1-variables-d": {
       "code": "1254369b3c49",
       "output": "11\n1\n"
+    },
+    "rust-s1-variance-hrtb-a": {
+      "code": "6d4d91f666b1",
+      "output": "static owned\n"
+    },
+    "rust-s1-variance-hrtb-d": {
+      "code": "da12a04abb0a",
+      "output": "xp\n"
     }
   }
 }

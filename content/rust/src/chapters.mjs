@@ -49,6 +49,7 @@ export const concepts = [
   { id: 'rust-closures', chapter: 4, new: true, title: 'Closures', prerequisites: ['rust-generics', 'rust-borrowing'] },
   { id: 'rust-iterators', chapter: 4, new: true, title: 'The Iterator trait', prerequisites: ['rust-closures', 'rust-assoc-types'] },
   { id: 'rust-iterator-patterns', chapter: 4, new: true, title: 'Iterator pipelines', prerequisites: ['rust-iterators'] },
+  { id: 'rust-variance-hrtb', chapter: 4, new: true, title: 'Variance, T: \'a and higher-ranked bounds', prerequisites: ['rust-lifetimes-deep', 'rust-iterator-patterns'] },
   { id: 'rust-box-rc', chapter: 5, new: true, title: 'Box, Rc and Weak', prerequisites: ['rust-trait-objects'], buildsOn: ['rust-ownership'] },
   { id: 'rust-interior-mutability', chapter: 5, new: true, title: 'Interior mutability', prerequisites: ['rust-box-rc'] },
   { id: 'rust-drop-raii', chapter: 5, new: true, title: 'Drop and RAII', prerequisites: ['rust-interior-mutability'] },
