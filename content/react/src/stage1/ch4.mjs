@@ -410,20 +410,31 @@ console.log(screen.getByRole('button', { name: 'Save' }).tagName);
       ),
       po(
         'e',
-        2,
-        'The Testing Library queries by role. What is printed?',
+        3,
+        'One `onKeyDown` on the dialog root sees the keys pressed in the buttons inside it. Focus starts on Save. What is printed?',
         J`
-import { render, screen } from '@testing-library/react';
+import { useRef } from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-render(<>
-  <h1>Shop</h1>
-  <nav><ul><li>Tea</li><li>Cake</li></ul></nav>
-  <button>Buy</button>
-</>);
-console.log(screen.getAllByRole('listitem').length, screen.getByRole('heading').textContent, screen.queryByRole('link'));
+function Dialog({ onClose }) {
+  const first = useRef(null);
+  const last = useRef(null);
+  function keys(e) {
+    if (e.key === 'Escape') onClose();
+    if (e.key === 'Tab' && !e.shiftKey && document.activeElement === last.current) { e.preventDefault(); first.current.focus(); }
+  }
+  return <div role="dialog" aria-label="Settings" onKeyDown={keys}>
+    <button ref={first}>Cancel</button><button ref={last}>Save</button>
+  </div>;
+}
+render(<Dialog onClose={() => console.log('closed')} />);
+screen.getByText('Save').focus();
+fireEvent.keyDown(document.activeElement, { key: 'Tab' });
+console.log(document.activeElement.textContent);
+fireEvent.keyDown(document.activeElement, { key: 'Escape' });
 `,
-        '2 Shop null',
-        ['`queryByRole` returns `null` when nothing matches.'],
+        'Cancel\nclosed',
+        ['Key events bubble from the focused button to the dialog; Tab on the last control is redirected.'],
       ),
       multi(
         'f',

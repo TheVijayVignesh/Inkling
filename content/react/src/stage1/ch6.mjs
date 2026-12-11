@@ -7,6 +7,24 @@ const ts = (code) => ({ 'App.tsx': code });
 const TL = "import { render, screen } from '@testing-library/react';\n";
 const SSR = "import { renderToString } from 'react-dom/server';\nimport { hydrateRoot } from 'react-dom/client';\n";
 
+const FETCH_STUB = J`
+import { useEffect, useState } from 'react';
+import { render, screen } from '@testing-library/react';
+
+function User({ id }) {
+  const [name, setName] = useState('...');
+  useEffect(() => { fetch('/api/users/' + id).then((r) => r.json()).then((u) => setName(u.name)); }, [id]);
+  return <p>{name}</p>;
+}
+const calls = [];
+globalThis.fetch = async (url) => { calls.push(url); return { json: async () => ({ name: 'User ' + url.slice(-1) }) }; };
+const { rerender } = render(<User id={7} />);
+await screen.findByText('User 7');
+rerender(<User id={8} />);
+await screen.findByText('User 8');
+console.log(screen.getByText('User 8').tagName, calls.join());
+`;
+
 export default [
   {
     concept: 'react-typescript',
@@ -175,23 +193,8 @@ console.log(screen.getByText(/Hello/).textContent);
         ['Which query matches how a screen reader user finds it?'],
         { checks: [{ files: app(`${TL}render(<button>Save</button>);\nconsole.log(screen.getByRole('button', { name: 'Save' }).textContent);`), output: 'Save' }], reasoning: 'Testing Library "About queries", priority: getByRole (with name) first, then label, placeholder, text; test ids last.' },
       ),
-      po(
-        'b',
-        2,
-        'Three kinds of query run against a page that has no link. What is printed?',
-        J`
-import { render, screen } from '@testing-library/react';
-
-render(<button>Save</button>);
-console.log(screen.queryByRole('link'));
-console.log(screen.queryAllByRole('button').length);
-try { screen.getByRole('link'); } catch (e) { console.log('getBy threw'); }
-`,
-        'null\n1\ngetBy threw',
-        ['`queryBy` returns `null`, `getBy` throws.'],
-      ),
       fb(
-        'c',
+        'b',
         2,
         'Fill the blank so that the test waits for the text that appears 50 ms later.',
         J`
@@ -211,7 +214,7 @@ console.log((await screen.___('Loaded')).tagName);
         ['The query that waits instead of failing at once.'],
       ),
       spot(
-        'd',
+        'c',
         3,
         'The test fails with "Unable to find an element": the text shows up 50 ms after the click. Which line is wrong?',
         J`
@@ -233,7 +236,7 @@ console.log(screen.getByText('Saved').textContent);
         ['Is the text on the page at the moment the query runs?'],
       ),
       mcq(
-        'e',
+        'd',
         3,
         'Which test survives a refactor that renames the component\'s state and handler, as long as the screen behaves the same?',
         ['One that calls the handler function directly', 'One that reads the component\'s state', 'One that clicks the button and checks the text the user sees', 'One that counts how many times the component rendered'],
@@ -242,13 +245,65 @@ console.log(screen.getByText('Saved').textContent);
         { reasoning: 'Testing Library guiding principles: tests should resemble how the software is used; avoid testing implementation details (state, handlers, render counts) because they break on refactors.' },
       ),
       multi(
-        'f',
+        'e',
         3,
         'Which statements about the Testing Library queries are true? Pick every one.',
         ['`queryBy` returns `null` when nothing matches', '`getBy` throws when nothing matches', '`findBy` waits for the element to appear', '`getBy` waits up to one second like `findBy`', '`queryBy` throws when nothing matches'],
         [0, 1, 2],
         ['Which prefixes are synchronous and which are asynchronous?'],
         { checks: [{ files: app(`${TL}render(<p>x</p>);\nconsole.log(screen.queryByText('y'));\ntry { screen.getByText('y'); } catch (e) { console.log('threw'); }\nconsole.log((await screen.findByText('x')).tagName);`), output: 'null\nthrew\nP' }] },
+      ),
+      po(
+        'f',
+        3,
+        'A hook is tested with `renderHook`. What is printed?',
+        J`
+import { useState } from 'react';
+import { renderHook, act } from '@testing-library/react';
+
+function useToggle(initial) {
+  const [on, setOn] = useState(initial);
+  return [on, () => setOn(!on)];
+}
+const { result, rerender } = renderHook(({ initial }) => useToggle(initial), { initialProps: { initial: false } });
+console.log(result.current[0]);
+act(() => result.current[1]());
+rerender({ initial: false });
+console.log(result.current[0]);
+act(() => result.current[1]());
+rerender({ initial: true });
+console.log(result.current[0]);
+`,
+        'false\ntrue\nfalse',
+        ['Does the argument matter after the first render?'],
+      ),
+      po(
+        'g',
+        3,
+        'Two sections each have Remove buttons. What is printed?',
+        J`
+import { render, screen, within } from '@testing-library/react';
+
+render(<>
+  <section aria-label="Cart"><button>Remove</button><button>Remove</button></section>
+  <section aria-label="Saved"><button>Remove</button></section>
+</>);
+console.log(screen.getAllByRole('button').length);
+const cart = screen.getByRole('region', { name: 'Cart' });
+console.log(within(cart).getAllByRole('button').length);
+try { screen.getByRole('button', { name: 'Remove' }); } catch (e) { console.log('several'); }
+`,
+        '3\n2\nseveral',
+        ['`getBy` also throws when more than one element matches.'],
+      ),
+      mcq(
+        'h',
+        4,
+        'The test replaces `fetch` with a function that records its URL, renders `User` for id 7, waits for the name, then renders it again with id 8 and waits. What does `calls` hold at the end?\n' + F(FETCH_STUB),
+        ['`/api/users/7` only: the effect runs once', '`/api/users/7,/api/users/8`', '`/api/users/8` only: the second call replaces the first', 'Nothing: `fetch` is blocked in tests'],
+        1,
+        ['What is in the effect\'s dependency list, and what changed?'],
+        { checks: [{ files: app(FETCH_STUB), output: 'P /api/users/7,/api/users/8' }] },
       ),
     ],
   },

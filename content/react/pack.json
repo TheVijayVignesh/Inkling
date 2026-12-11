@@ -1831,7 +1831,8 @@
         "react-s1-stale-closures-d",
         "react-s1-stale-closures-e",
         "react-s1-stale-closures-f",
-        "react-s1-stale-closures-g"
+        "react-s1-stale-closures-g",
+        "react-s1-stale-closures-h"
       ],
       "steps": [
         {
@@ -1865,6 +1866,12 @@
           "code": "import { useState, useEffect, useEffectEvent } from 'react';\n\nexport default function App() {\n  const [room, setRoom] = useState('general');\n  const [theme, setTheme] = useState('light');\n  const onConnected = useEffectEvent(() => console.log(room, 'uses', theme));\n  useEffect(() => {\n    console.log('connecting', room);\n    onConnected();\n  }, [room]);\n  return <><button onClick={() => setTheme('dark')}>dark</button><button onClick={() => setRoom('music')}>music</button></>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "Before useEffectEvent: keep the latest callback in a ref",
+          "text": "Code written before `useEffectEvent`, and much code still in use, solves the same problem with a ref. Store the newest callback in `latest.current` in an effect that runs after every render, and let the long-lived timer call `latest.current()`. The interval effect then depends only on `delay`: it is not restarted when the callback changes, yet it always calls the newest one. This is the usual shape of a custom `useInterval(callback, delay)`. Without the ref the interval keeps the callback of the render that started it, and a counter driven by it sticks at its first result. Write the ref in an effect, not during the render, so a discarded render cannot leave a callback behind.",
+          "code": "import { useState, useEffect, useRef } from 'react';\nfunction useInterval(callback, delay) {\n  const latest = useRef(callback);\n  useEffect(() => { latest.current = callback; });\n  useEffect(() => {\n    if (delay === null) return undefined;\n    const id = setInterval(() => latest.current(), delay);\n    return () => clearInterval(id);\n  }, [delay]);\n}\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [delay, setDelay] = useState(1000);\n  useInterval(() => { console.log('tick sees', count); setDelay(null); }, delay);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet, click the button, and wait a second: the console shows both the new render and what the timer saw. Add `count` to the list in the Experiment console and render again to see the difference."
         },
@@ -1878,7 +1885,7 @@
           "points": [
             "A function remembers the values of the render that created it; an old function kept by a timer or listener keeps old values.",
             "Fix by listing the value (the effect re-runs with a fresh callback), by an updater for state-only changes, or by an Effect Event.",
-            "An Effect Event always reads the latest props and state, is not a dependency, and is called only from effects.",
+            "An Effect Event always reads the latest props and state, is not a dependency, and is called only from effects. Before it, the idiom was a ref: write the newest callback to `latest.current` in an effect and call it from the long-lived timer.",
             "Never fix a stale value by deleting a dependency."
           ]
         }
@@ -2932,7 +2939,7 @@
         {
           "kind": "explain",
           "title": "ARIA, focus and the keyboard",
-          "text": "ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders \"true\" or \"false\"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.",
+          "text": "ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders \"true\" or \"false\"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. A dialog closes on Escape and keeps Tab inside: one `onKeyDown` on its root sees every key pressed in its buttons. Start from the real element and you rarely need ARIA.",
           "code": "import { useState } from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\n\nfunction Menu() {\n  const [open, setOpen] = useState(false);\n  return <button aria-expanded={open} onClick={() => setOpen(!open)}>Menu</button>;\n}\nrender(<Menu />);\nconst button = screen.getByRole('button', { name: 'Menu' });\nconsole.log(button.getAttribute('aria-expanded'));\nfireEvent.click(button);\nconsole.log(button.getAttribute('aria-expanded'));"
         },
         {
@@ -3651,7 +3658,9 @@
         "react-s1-testing-c",
         "react-s1-testing-d",
         "react-s1-testing-e",
-        "react-s1-testing-f"
+        "react-s1-testing-f",
+        "react-s1-testing-g",
+        "react-s1-testing-h"
       ],
       "steps": [
         {
@@ -3686,8 +3695,21 @@
         },
         {
           "kind": "explain",
-          "title": "In a real test file",
-          "text": "Here the examples print what the queries find. In a project, a test runner such as Vitest or Jest wraps the same calls: `describe(\"Counter\", () => { it(\"counts clicks\", async () => { ... }) })` groups and names tests, and `expect(value).toBe(2)` fails the test when the value differs. The jest-dom add-on gives matchers for the page, such as `expect(button).toBeInTheDocument()` and `toBeDisabled()`. A mock function (`vi.fn()` or `jest.fn()`) records its calls, which is how a test checks that a callback prop such as `onPick` was called with the right argument."
+          "title": "Testing a hook: renderHook",
+          "text": "A custom hook can only run inside a component. `renderHook(() => useThing(args))` mounts a throwaway component that calls it and gives you `result.current`, the value of the latest call. Wrap anything that changes state in `act(...)` so React finishes the update before you read `result.current`. `rerender(newProps)` renders the same component again with new props; the hook keeps its state, so an argument that only seeds `useState` is ignored the second time.",
+          "code": "import { useState } from 'react';\nimport { renderHook, act } from '@testing-library/react';\n\nfunction useCounter(start) {\n  const [n, setN] = useState(start);\n  return { n, inc: () => setN(n + 1) };\n}\nconst { result, rerender } = renderHook(({ start }) => useCounter(start), { initialProps: { start: 5 } });\nconsole.log(result.current.n);\nact(() => result.current.inc());\nconsole.log(result.current.n);\nrerender({ start: 9 });\nconsole.log(result.current.n);"
+        },
+        {
+          "kind": "explain",
+          "title": "within: query inside one region",
+          "text": "Real pages repeat controls: every row of a cart has a Remove button, and `getByRole(\"button\", { name: \"Remove\" })` throws because several match. Find the region first, then query inside it with `within(region)`, which gives the same queries scoped to that element. This keeps the test close to what a user does (look at the Saved list, press its button) and avoids positional tricks such as `getAllByRole(...)[2]`.",
+          "code": "import { render, screen, within } from '@testing-library/react';\n\nrender(<>\n  <section aria-label=\"Cart\"><button>Remove</button><button>Remove</button></section>\n  <section aria-label=\"Saved\"><button>Remove</button></section>\n</>);\nconsole.log(screen.getAllByRole('button').length);\nconst saved = screen.getByRole('region', { name: 'Saved' });\nconsole.log(within(saved).getAllByRole('button').length);\ntry { screen.getByRole('button', { name: 'Remove' }); } catch (e) { console.log('several'); }"
+        },
+        {
+          "kind": "explain",
+          "title": "In a test file: runners, mocks and fakes",
+          "text": "Here the examples print what the queries find; in a project a runner such as Vitest or Jest wraps the same calls in `describe` and `it` and checks values with `expect(value).toBe(2)`. A component test should not reach a server: assign a stand-in to `globalThis.fetch` that records its calls, then wait with `findBy`. The runner adds `vi.fn()` / `jest.fn()` for functions, `vi.mock(\"./api\")` / `jest.mock(\"./api\")` for a whole module, and `useFakeTimers()` with `advanceTimersByTime(ms)` to skip a `setTimeout`. Restore what you replaced after each test.",
+          "code": "import { useEffect, useState } from 'react';\nimport { render, screen } from '@testing-library/react';\n\nfunction User({ id }) {\n  const [name, setName] = useState('...');\n  useEffect(() => { fetch('/api/users/' + id).then((r) => r.json()).then((u) => setName(u.name)); }, [id]);\n  return <p>{name}</p>;\n}\nconst calls = [];\nglobalThis.fetch = async (url) => { calls.push(url); return { json: async () => ({ name: 'Ada' }) }; };\nrender(<User id={7} />);\nconsole.log(screen.getByText('...').tagName);\nconsole.log((await screen.findByText('Ada')).tagName, calls.join());"
         },
         {
           "kind": "watch",
@@ -6412,6 +6434,26 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-stale-closures-h",
+      "conceptIds": [
+        "react-stale-closures"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "The interval should always call the newest `callback` without being restarted when the callback changes. Fill the blank so that the timer reports the count after the click.\n```jsx\nimport { useState, useEffect, useRef } from 'react';\nfunction useInterval(callback, delay) {\n  const latest = useRef(callback);\n  useEffect(() => { latest.___ = callback; });\n  useEffect(() => {\n    if (delay === null) return undefined;\n    const id = setInterval(() => latest.current(), delay);\n    return () => clearInterval(id);\n  }, [delay]);\n}\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [delay, setDelay] = useState(1000);\n  useInterval(() => { console.log('tick sees', count); setDelay(null); }, delay);\n  return <button onClick={() => setCount(count + 1)}>{count}</button>;\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "current"
+          ]
+        ]
+      },
+      "hints": [
+        "Which property of a ref object holds its value?"
+      ],
+      "difficulty": 3
+    },
+    {
       "id": "react-s1-no-effect-a",
       "conceptIds": [
         "react-no-effect"
@@ -7996,12 +8038,12 @@
       ],
       "stage": 1,
       "type": "predict_output",
-      "prompt": "The Testing Library queries by role. What is printed?\n```jsx\nimport { render, screen } from '@testing-library/react';\n\nrender(<>\n  <h1>Shop</h1>\n  <nav><ul><li>Tea</li><li>Cake</li></ul></nav>\n  <button>Buy</button>\n</>);\nconsole.log(screen.getAllByRole('listitem').length, screen.getByRole('heading').textContent, screen.queryByRole('link'));\n```",
+      "prompt": "One `onKeyDown` on the dialog root sees the keys pressed in the buttons inside it. Focus starts on Save. What is printed?\n```jsx\nimport { useRef } from 'react';\nimport { render, screen, fireEvent } from '@testing-library/react';\n\nfunction Dialog({ onClose }) {\n  const first = useRef(null);\n  const last = useRef(null);\n  function keys(e) {\n    if (e.key === 'Escape') onClose();\n    if (e.key === 'Tab' && !e.shiftKey && document.activeElement === last.current) { e.preventDefault(); first.current.focus(); }\n  }\n  return <div role=\"dialog\" aria-label=\"Settings\" onKeyDown={keys}>\n    <button ref={first}>Cancel</button><button ref={last}>Save</button>\n  </div>;\n}\nrender(<Dialog onClose={() => console.log('closed')} />);\nscreen.getByText('Save').focus();\nfireEvent.keyDown(document.activeElement, { key: 'Tab' });\nconsole.log(document.activeElement.textContent);\nfireEvent.keyDown(document.activeElement, { key: 'Escape' });\n```",
       "answerKey": null,
       "hints": [
-        "`queryByRole` returns `null` when nothing matches."
+        "Key events bubble from the focused button to the dialog; Tab on the last control is redirected."
       ],
-      "difficulty": 2
+      "difficulty": 3
     },
     {
       "id": "react-s1-accessibility-f",
@@ -9120,20 +9162,6 @@
         "react-testing"
       ],
       "stage": 1,
-      "type": "predict_output",
-      "prompt": "Three kinds of query run against a page that has no link. What is printed?\n```jsx\nimport { render, screen } from '@testing-library/react';\n\nrender(<button>Save</button>);\nconsole.log(screen.queryByRole('link'));\nconsole.log(screen.queryAllByRole('button').length);\ntry { screen.getByRole('link'); } catch (e) { console.log('getBy threw'); }\n```",
-      "answerKey": null,
-      "hints": [
-        "`queryBy` returns `null`, `getBy` throws."
-      ],
-      "difficulty": 2
-    },
-    {
-      "id": "react-s1-testing-c",
-      "conceptIds": [
-        "react-testing"
-      ],
-      "stage": 1,
       "type": "fill_blank",
       "prompt": "Fill the blank so that the test waits for the text that appears 50 ms later.\n```jsx\nimport { useEffect, useState } from 'react';\nimport { render, screen } from '@testing-library/react';\n\nfunction Later() {\n  const [show, setShow] = useState(false);\n  useEffect(() => { setTimeout(() => setShow(true), 50); }, []);\n  return show ? <p>Loaded</p> : null;\n}\nrender(<Later />);\nconsole.log((await screen.___('Loaded')).tagName);\n```",
       "answerKey": {
@@ -9149,7 +9177,7 @@
       "difficulty": 2
     },
     {
-      "id": "react-s1-testing-d",
+      "id": "react-s1-testing-c",
       "conceptIds": [
         "react-testing"
       ],
@@ -9167,7 +9195,7 @@
       "difficulty": 3
     },
     {
-      "id": "react-s1-testing-e",
+      "id": "react-s1-testing-d",
       "conceptIds": [
         "react-testing"
       ],
@@ -9189,7 +9217,7 @@
       "difficulty": 3
     },
     {
-      "id": "react-s1-testing-f",
+      "id": "react-s1-testing-e",
       "conceptIds": [
         "react-testing"
       ],
@@ -9214,6 +9242,56 @@
         "Which prefixes are synchronous and which are asynchronous?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-testing-f",
+      "conceptIds": [
+        "react-testing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A hook is tested with `renderHook`. What is printed?\n```jsx\nimport { useState } from 'react';\nimport { renderHook, act } from '@testing-library/react';\n\nfunction useToggle(initial) {\n  const [on, setOn] = useState(initial);\n  return [on, () => setOn(!on)];\n}\nconst { result, rerender } = renderHook(({ initial }) => useToggle(initial), { initialProps: { initial: false } });\nconsole.log(result.current[0]);\nact(() => result.current[1]());\nrerender({ initial: false });\nconsole.log(result.current[0]);\nact(() => result.current[1]());\nrerender({ initial: true });\nconsole.log(result.current[0]);\n```",
+      "answerKey": null,
+      "hints": [
+        "Does the argument matter after the first render?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-testing-g",
+      "conceptIds": [
+        "react-testing"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Two sections each have Remove buttons. What is printed?\n```jsx\nimport { render, screen, within } from '@testing-library/react';\n\nrender(<>\n  <section aria-label=\"Cart\"><button>Remove</button><button>Remove</button></section>\n  <section aria-label=\"Saved\"><button>Remove</button></section>\n</>);\nconsole.log(screen.getAllByRole('button').length);\nconst cart = screen.getByRole('region', { name: 'Cart' });\nconsole.log(within(cart).getAllByRole('button').length);\ntry { screen.getByRole('button', { name: 'Remove' }); } catch (e) { console.log('several'); }\n```",
+      "answerKey": null,
+      "hints": [
+        "`getBy` also throws when more than one element matches."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "react-s1-testing-h",
+      "conceptIds": [
+        "react-testing"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The test replaces `fetch` with a function that records its URL, renders `User` for id 7, waits for the name, then renders it again with id 8 and waits. What does `calls` hold at the end?\n```jsx\nimport { useEffect, useState } from 'react';\nimport { render, screen } from '@testing-library/react';\n\nfunction User({ id }) {\n  const [name, setName] = useState('...');\n  useEffect(() => { fetch('/api/users/' + id).then((r) => r.json()).then((u) => setName(u.name)); }, [id]);\n  return <p>{name}</p>;\n}\nconst calls = [];\nglobalThis.fetch = async (url) => { calls.push(url); return { json: async () => ({ name: 'User ' + url.slice(-1) }) }; };\nconst { rerender } = render(<User id={7} />);\nawait screen.findByText('User 7');\nrerender(<User id={8} />);\nawait screen.findByText('User 8');\nconsole.log(screen.getByText('User 8').tagName, calls.join());\n```",
+      "choices": [
+        "`/api/users/7` only: the effect runs once",
+        "`/api/users/7,/api/users/8`",
+        "`/api/users/8` only: the second call replaces the first",
+        "Nothing: `fetch` is blocked in tests"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "What is in the effect's dependency list, and what changed?"
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-ssr-hydration-a",

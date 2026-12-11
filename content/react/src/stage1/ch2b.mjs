@@ -464,6 +464,32 @@ export default function App() {
           }],
         },
       ),
+      fb(
+        'h',
+        3,
+        'The interval should always call the newest `callback` without being restarted when the callback changes. Fill the blank so that the timer reports the count after the click.',
+        J`
+import { useState, useEffect, useRef } from 'react';
+function useInterval(callback, delay) {
+  const latest = useRef(callback);
+  useEffect(() => { latest.___ = callback; });
+  useEffect(() => {
+    if (delay === null) return undefined;
+    const id = setInterval(() => latest.current(), delay);
+    return () => clearInterval(id);
+  }, [delay]);
+}
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [delay, setDelay] = useState(1000);
+  useInterval(() => { console.log('tick sees', count); setDelay(null); }, delay);
+  return <button onClick={() => setCount(count + 1)}>{count}</button>;
+}
+`,
+        [['current']],
+        { actions: [{ click: 'button' }, { wait: 1200 }], output: 'tick sees 1' },
+        ['Which property of a ref object holds its value?'],
+      ),
     ],
   },
 

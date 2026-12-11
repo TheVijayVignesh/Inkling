@@ -234,7 +234,7 @@ console.log(screen.getByLabelText('Name').tagName, screen.getByLabelText('Email'
     ),
     explain(
       'ARIA, focus and the keyboard',
-      'ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders "true" or "false"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. Start from the real element and you rarely need ARIA.',
+      'ARIA attributes add meaning that HTML alone lacks: `aria-label` gives a name, `aria-expanded` says whether a menu is open, `role` overrides the meaning. They keep their hyphenated names in JSX, and a boolean state is fine as a value (`aria-expanded={open}` renders "true" or "false"). ARIA changes what is announced, not what works: a custom control still needs `tabIndex={0}`, a key handler for Enter and Space, and focus moved on purpose (a ref and `focus()`) when a dialog opens. A dialog closes on Escape and keeps Tab inside: one `onKeyDown` on its root sees every key pressed in its buttons. Start from the real element and you rarely need ARIA.',
       J`
 import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
