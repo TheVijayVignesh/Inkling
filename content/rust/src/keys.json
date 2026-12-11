@@ -17,6 +17,14 @@
       "code": "657ccbd9dc95",
       "output": "9 after 5 polls\n"
     },
+    "rust-s1-async-deep-a": {
+      "code": "d1643553e837",
+      "output": "true false\n"
+    },
+    "rust-s1-async-deep-d": {
+      "code": "07d11b62e314",
+      "output": "7 3\n"
+    },
     "rust-s1-borrowing-a": {
       "code": "7e1f3f169c38",
       "output": "15\n"

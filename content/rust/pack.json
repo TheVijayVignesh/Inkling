@@ -502,6 +502,16 @@
       ]
     },
     {
+      "id": "rust-async-deep",
+      "language": "rust",
+      "title": "Futures, Pin, join and cancellation",
+      "prerequisites": [
+        "rust-async"
+      ],
+      "stage": 1,
+      "chapter": 7
+    },
+    {
       "id": "rust-unsafe-ub",
       "language": "rust",
       "title": "Unsafe Rust and undefined behaviour",
@@ -6701,6 +6711,141 @@
         {
           "title": "Error index: E0728 (await outside async)",
           "url": "https://doc.rust-lang.org/error_codes/E0728.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-async-deep",
+      "conceptId": "rust-async-deep",
+      "mentalModel": "A future is a state machine with one method: poll returns Ready(value) or Pending, and the next poll resumes where it stopped (a finished future must not be polled again). One .await runs a future to the end before the next line, so awaiting two tasks in a row is sequential; a join polls several futures in turn, each yielding at its awaits, which is concurrency on one thread (parallelism needs several threads). poll takes Pin<&mut Self> because a future may hold a reference into itself: pin! pins on the stack and Box::pin on the heap, and async futures are not Unpin (E0277 where Unpin is required). Dropping a future at an await cancels it: later code never runs and its locals are dropped, so a future is cancel safe only if nothing is lost that way.",
+      "snippet": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield {\n    type Output = ();\n    fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> {\n        if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending }\n    }\n}\nasync fn task(name: &str, n: u32) { for i in 1..=n { println!(\"{name}{i}\"); Yield(false).await; } }\nfn join2(a: impl Future<Output = ()>, b: impl Future<Output = ()>) {\n    let (mut a, mut b) = (pin!(a), pin!(b));\n    let (mut cx, mut done) = (Context::from_waker(Waker::noop()), [false; 2]);\n    while !(done[0] && done[1]) {\n        if !done[0] { done[0] = a.as_mut().poll(&mut cx).is_ready(); }\n        if !done[1] { done[1] = b.as_mut().poll(&mut cx).is_ready(); }\n    }\n}\nfn main() { join2(task(\"a\", 2), task(\"b\", 3)); }",
+      "gotcha": "An async future is not Unpin: Pin::new or an Unpin bound is E0277; use pin! or Box::pin.",
+      "questionIds": [
+        "rust-s1-async-deep-a",
+        "rust-s1-async-deep-b",
+        "rust-s1-async-deep-c",
+        "rust-s1-async-deep-d",
+        "rust-s1-async-deep-e",
+        "rust-s1-async-deep-f",
+        "rust-s1-async-deep-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "a1\nb1\na2\nb2\nb3\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. Two async tasks are awaited one after the other inside one future, and each task stops once between its two lines. In what order are the lines printed?",
+          "code": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nasync fn say(s: &str) { println!(\"{s}1\"); Yield(false).await; println!(\"{s}2\"); }\nfn main() {\n    let mut f = pin!(async { say(\"x\").await; say(\"y\").await; });\n    let mut cx = Context::from_waker(Waker::noop());\n    while f.as_mut().poll(&mut cx).is_pending() {}\n}",
+          "choices": [
+            "x1 y1 x2 y2",
+            "x1 x2 y1 y2",
+            "y1 y2 x1 x2",
+            "It depends on the scheduler"
+          ],
+          "correct": 1,
+          "reveal": "`.await` means \"run this to the end before going on\". Awaiting `say(\"x\")` and then `say(\"y\")` in one future is sequential: the second task does not start until the first has finished, even though the first one stops once in the middle. Doing two things at once needs the two futures to be polled side by side, which is what a join does."
+        },
+        {
+          "kind": "explain",
+          "title": "poll, Pending and Ready",
+          "text": "A future is a state machine with one method, `poll`. Each call runs the code until it either finishes (`Poll::Ready(value)`) or has to wait (`Poll::Pending`), and a later `poll` continues from where it stopped. `.await` inside an async function is a loop that polls the inner future and returns `Pending` up the chain when it is pending. The `Yield` future here is the smallest one that can wait: Pending the first time and Ready the second. A finished future must not be polled again; async code panics if you do.",
+          "code": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut y = pin!(Yield(false));\n    println!(\"{:?}\", y.as_mut().poll(&mut cx));\n    println!(\"{:?}\", y.as_mut().poll(&mut cx));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Pending\nReady(())\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A hand-written join: concurrency without threads",
+          "text": "`join2` polls two futures in turn until both are `Ready`, remembering which one is done so that it never polls a finished one. When `a` is Pending, `b` gets to run, and the other way round, on a single thread: that is concurrency (progress on several things by interleaving), as opposed to parallelism (several things at the same instant on several cores). It only works because each task gives control back at its `.await`; a task that computes for a long time without awaiting blocks all the others. `futures::join!` and the executors in tokio and async-std are this loop plus a waker.",
+          "code": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield {\n    type Output = ();\n    fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> {\n        if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending }\n    }\n}\nasync fn task(name: &str, n: u32) { for i in 1..=n { println!(\"{name}{i}\"); Yield(false).await; } }\nfn join2(a: impl Future<Output = ()>, b: impl Future<Output = ()>) {\n    let (mut a, mut b) = (pin!(a), pin!(b));\n    let (mut cx, mut done) = (Context::from_waker(Waker::noop()), [false; 2]);\n    while !(done[0] && done[1]) {\n        if !done[0] { done[0] = a.as_mut().poll(&mut cx).is_ready(); }\n        if !done[1] { done[1] = b.as_mut().poll(&mut cx).is_ready(); }\n    }\n}\nfn main() { join2(task(\"a\", 2), task(\"b\", 3)); }",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "a1\nb1\na2\nb2\nb3\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pin: why poll takes a pinned reference",
+          "text": "An async function may hold a reference to its own local across an `.await` (`let r = &s; ...await; r.len()`), so the future contains a pointer into itself. Moving such a future in memory would leave the pointer dangling. `Pin<&mut F>` is the promise that the future will not be moved again, and `poll` takes `self: Pin<&mut Self>`. `pin!(f)` pins a future on the stack, `Box::pin(f)` on the heap; `as_mut()` re-borrows the pin for the next `poll`. Types that are safe to move anyway, such as numbers, are `Unpin` and can ignore all this.",
+          "code": "use std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nasync fn keep() -> usize { let s = String::from(\"hello\"); let r = &s; Yield(false).await; r.len() }\nfn main() {\n    let mut f = Box::pin(keep());\n    let mut cx = Context::from_waker(Waker::noop());\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Pending\nReady(5)\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Cancellation: dropping a future at an await",
+          "text": "A future that is dropped before it finishes is cancelled: the code after the `.await` it stopped at never runs, and the locals alive at that point are dropped in the normal way. This is how a timeout or `select!` abandons the loser. A future is cancel safe when being dropped at any await leaves nothing lost or half done; reading bytes into a buffer you own and then awaiting is not (the bytes in the buffer vanish with it). A future that was never polled has not started, so dropping it runs none of its body.",
+          "code": "use std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nstruct Guard;\nimpl Drop for Guard { fn drop(&mut self) { println!(\"cleanup\"); } }\nasync fn job() { let _g = Guard; println!(\"start\"); Yield(false).await; println!(\"finished\"); }\nfn main() {\n    let mut f = Box::pin(job());\n    let _ = f.as_mut().poll(&mut Context::from_waker(Waker::noop()));\n    drop(f);\n    println!(\"cancelled\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "start\ncleanup\ncancelled\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `task(\"a\", 2)` prints a1 and yields, then a2; `task(\"b\", 3)` prints b1, b2 and b3. `join2` polls a, then b, in rounds: round one prints a1 and b1, round two prints a2 and b2, and in round three a finishes and b prints b3. When `done[0]` is set, a is no longer polled. The output alternates for as long as both have something to do, and no thread is involved.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "a1\nb1\na2\nb2\nb3\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Most futures from an async block or function are not `Unpin`, because they may hold references into themselves. A function that needs an `Unpin` type, such as `Pin::new(&mut f)` or a combinator that polls through `&mut f`, is E0277, \"cannot be unpinned\", and the note suggests `pin!` or `Box::pin`. Pin the future first; do not try to make it `Unpin`.",
+          "code": "fn is_unpin<T: Unpin>(_: &T) {}\nasync fn one() -> u32 { 1 }\nfn main() {\n    is_unpin(&5);\n    is_unpin(&one());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 14,
+                "severity": "error",
+                "message": "`{async fn body of one()}` cannot be unpinned",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `{async fn body of one()}` cannot be unpinned\n --> main.rs:5:14\n  |\n2 | async fn one() -> u32 { 1 }\n  |                   --- within this `impl Future<Output = u32>`\n...\n5 |     is_unpin(&one());\n  |     -------- ^^^^^^ within `impl Future<Output = u32>`, the trait `Unpin` is not implemented for `{async fn body of one()}`\n  |     |\n  |     required by a bound introduced by this call\n  |\n  = note: consider using the `pin!` macro\n          consider using `Box::pin` if you need to access the pinned value outside of the current scope\nnote: required because it appears within the type `impl Future<Output = u32>`\n --> main.rs:2:19\n  |\n2 | async fn one() -> u32 { 1 }\n  |                   ^^^\nnote: required by a bound in `is_unpin`\n --> main.rs:1:16\n  |\n1 | fn is_unpin<T: Unpin>(_: &T) {}\n  |                ^^^^^ required by this bound in `is_unpin`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "A future is a state machine: poll returns Ready(value) or Pending, and a later poll resumes; a finished future must not be polled again.",
+            "Sequential .await runs one future to the end before the next; a join polls several futures in turn: concurrency on one thread, which needs every task to yield at its awaits.",
+            "poll takes Pin<&mut Self> because a future can point into itself; pin! pins on the stack, Box::pin on the heap, async futures are not Unpin (E0277 where Unpin is required).",
+            "Dropping a future at an await cancels it: later code never runs and locals are dropped; be careful with state that lives only inside the future."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: Future",
+          "url": "https://doc.rust-lang.org/std/future/trait.Future.html"
+        },
+        {
+          "title": "std: std::pin",
+          "url": "https://doc.rust-lang.org/std/pin/index.html"
+        },
+        {
+          "title": "The Async Book: Pinning",
+          "url": "https://rust-lang.github.io/async-book/part-reference/pinning.html"
+        },
+        {
+          "title": "Error index: E0277 (trait bound not satisfied)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
         }
       ]
     },
@@ -13752,6 +13897,147 @@
       "hints": [
         "Creating a future does not run it.",
         "Only polling runs the body."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-deep-a",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A future that waits reports Pending, then Ready. What does this program show?\n```rust\nuse std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut y = pin!(Yield(false));\n    println!(\"{} {}\", y.as_mut().poll(&mut cx).is_pending(), y.as_mut().poll(&mut cx).is_pending());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first poll runs up to the first wait.",
+        "The second poll continues and finishes."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-async-deep-b",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The future is polled once, which stops it at its await, and is then dropped. Which is true? (The program shows start, cleanup and then end.)\n```rust\n#![allow(unused_mut, unused_variables)]\nuse std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nstruct Guard;\nimpl Drop for Guard { fn drop(&mut self) { println!(\"cleanup\"); } }\nasync fn job() { let _g = Guard; Yield(false).await; }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut f = Box::pin(job());\n    let _ = f.as_mut().poll(&mut cx);\n    drop(f);\n    println!(\"end\");\n}\n```",
+      "choices": [
+        "The locals alive at the await are dropped, and the code after it never runs",
+        "The rest of the function still runs before the drop",
+        "The future stays paused and can be polled again after the drop",
+        "Dropping an unfinished future is a compile error"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "Look for which line prints and which does not exist.",
+        "cleanup is printed by Drop for the guard."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-async-deep-c",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the future is polled without being pinned. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::{future::Future, task::{Context, Waker}};\nasync fn one() -> u32 { 1 }\nfn main() {\n    let mut f = one();\n    let mut cx = Context::from_waker(Waker::noop());\n    let _ = f.poll(&mut cx);\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0599"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says no method named poll is found.",
+        "The method exists only on a pinned reference."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-async-deep-d",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Each Yield costs one extra poll. What does this program show?\n```rust\nuse std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut f = pin!(async { Yield(false).await; Yield(false).await; 7 });\n    let mut polls = 0;\n    let out = loop {\n        polls += 1;\n        if let Poll::Ready(v) = f.as_mut().poll(&mut cx) { break v; }\n    };\n    println!(\"{out} {polls}\");\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Each Yield is Pending once.",
+        "The poll that finishes counts too."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-async-deep-e",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should interleave the two tasks (a1 b1 a2 b2), but it runs one after the other. Which one line should change?\n```rust\nuse std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nasync fn task(name: &str, n: u32) { for i in 1..=n { println!(\"{name}{i}\"); Yield(false).await; } }\nfn join2(a: impl Future<Output = ()>, b: impl Future<Output = ()>) {\n    let (mut a, mut b) = (pin!(a), pin!(b));\n    let (mut cx, mut done) = (Context::from_waker(Waker::noop()), [false; 2]);\n    while !(done[0] && done[1]) {\n        if !done[0] { done[0] = a.as_mut().poll(&mut cx).is_ready(); }\n        if !done[1] { done[1] = b.as_mut().poll(&mut cx).is_ready(); }\n    }\n}\nfn main() { join2(async { task(\"a\", 2).await; task(\"b\", 2).await; }, async {}); }\n```",
+      "answerKey": {
+        "lines": [
+          13
+        ]
+      },
+      "hints": [
+        "Both tasks are awaited inside one async block.",
+        "join2 should receive two separate futures."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-deep-f",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the function that puts a future on the heap and pins it.\n```rust\nuse std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nasync fn keep() -> usize { let s = String::from(\"hello\"); let r = &s; Yield(false).await; r.len() }\nfn main() {\n    let mut f = Box::___(keep());\n    let mut cx = Context::from_waker(Waker::noop());\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n    println!(\"{:?}\", f.as_mut().poll(&mut cx));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "pin"
+          ]
+        ]
+      },
+      "hints": [
+        "The future may contain a reference into itself, so it must not move.",
+        "The type is Pin<Box<..>>."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-async-deep-g",
+      "conceptIds": [
+        "rust-async-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "job holds a guard that prints cleanup when dropped, then waits once. Each snippet builds the future and then prints end. Which snippets print cleanup?",
+      "choices": [
+        "let f = job(); drop(f);",
+        "let mut f = Box::pin(job()); let _ = f.as_mut().poll(&mut cx); drop(f);",
+        "let mut f = Box::pin(job()); while f.as_mut().poll(&mut cx).is_pending() {}",
+        "let mut f = Box::pin(job()); let _ = f.as_mut().poll(&mut cx); std::mem::forget(f);",
+        "let mut f = Box::pin(job()); let _ = f.as_mut().poll(&mut cx);"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "A future that was never polled has not created its locals.",
+        "forget skips the drop; a future that finishes or goes out of scope drops its locals."
       ],
       "difficulty": 3
     },
