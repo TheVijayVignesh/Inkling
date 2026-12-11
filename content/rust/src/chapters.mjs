@@ -46,6 +46,7 @@ export const concepts = [
   { id: 'rust-collections-practice', chapter: 3, new: true, title: 'Collections in practice: heaps, queues and map keys', prerequisites: ['rust-collections', 'rust-std-traits'] },
   { id: 'rust-trait-objects', chapter: 3, new: true, title: 'Trait objects and dynamic dispatch', prerequisites: ['rust-std-traits'] },
   { id: 'rust-assoc-types', chapter: 3, new: true, title: 'Associated types, impl Trait and blanket impls', prerequisites: ['rust-trait-objects'] },
+  { id: 'rust-generics-more', chapter: 3, new: true, title: 'Const generics, impl Trait and the cost of generics', prerequisites: ['rust-assoc-types'] },
   { id: 'rust-closures', chapter: 4, new: true, title: 'Closures', prerequisites: ['rust-generics', 'rust-borrowing'] },
   { id: 'rust-iterators', chapter: 4, new: true, title: 'The Iterator trait', prerequisites: ['rust-closures', 'rust-assoc-types'] },
   { id: 'rust-iterator-patterns', chapter: 4, new: true, title: 'Iterator pipelines', prerequisites: ['rust-iterators'] },

@@ -153,6 +153,14 @@
       "code": "486e96325d8c",
       "output": "8 pear 2.5\n"
     },
+    "rust-s1-generics-more-a": {
+      "code": "692d668eda8f",
+      "output": "3 7\n"
+    },
+    "rust-s1-generics-more-d": {
+      "code": "aab9d181f98d",
+      "output": "1 8 5\n"
+    },
     "rust-s1-hello-a": {
       "code": "7c1fa521d8bb",
       "output": "a\n6\nb 6\n"
