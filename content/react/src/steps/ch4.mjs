@@ -7,6 +7,7 @@ import { J, clicks, guess, explain, watch, gotcha, recap, learn, api } from '../
 export const sources = {
   'react-controlled-inputs': [api('react-dom/components/input', '<input>'), api('react-dom/components/select', '<select>'), api('react-dom/components/textarea', '<textarea>'), learn('reacting-to-input-with-state', 'Reacting to Input with State')],
   'react-form-actions': [api('react-dom/components/form', '<form>'), api('react/useActionState', 'useActionState'), api('react-dom/hooks/useFormStatus', 'useFormStatus'), api('react/useOptimistic', 'useOptimistic')],
+  'react-form-validation': [api('react/useActionState', 'useActionState'), { title: 'MDN: aria-describedby', url: 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby' }, { title: 'MDN: <fieldset>', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/fieldset' }, { title: 'MDN: <input type="file">', url: 'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file' }],
   'react-accessibility': [{ title: 'MDN: Accessibility', url: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility' }, api('react/useId', 'useId'), { title: 'Testing Library: ByRole queries', url: 'https://testing-library.com/docs/queries/byrole' }, { title: 'WAI-ARIA Authoring Practices: Button pattern', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/button/' }],
 };
 
@@ -269,6 +270,180 @@ console.log(screen.queryByRole('button'), screen.queryByLabelText('Email'));
       'Link every control to a label (`htmlFor` and `id`, or nest it); make ids with `useId`.',
       'ARIA adds meaning (`aria-label`, `aria-expanded`) but does not add behaviour: custom controls need `tabIndex`, key handlers and managed focus.',
       'Test by role and name (`getByRole`, `getByLabelText`): it checks what assistive technology sees.',
+    ),
+  ],
+
+  'react-form-validation': [
+    guess('The visitor types `ada`, presses Send, then fixes the field to `ada@x.io` without pressing Send again. What is under the field?', J`
+import { useState } from 'react';
+
+export default function App() {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  function submit(e) {
+    e.preventDefault();
+    setError(email.includes('@') ? '' : 'Enter an email');
+  }
+  return <form onSubmit={submit}>
+    <input value={email} onChange={(e) => setEmail(e.target.value)} />
+    <p>{error}</p>
+    <button>Send</button>
+  </form>;
+}
+`, ['`Enter an email`: the message was stored in state and only a new submit changes it', 'Nothing: React re-validates on every keystroke', '`Send`'], 0, 'The message is state that only `submit` sets. Typing changes `email` but nothing recomputes `error`, so the old message stays until the next submit. That is the cost of storing a value that could be worked out from other state; the next parts show the alternative.', { actions: [{ input: 'input', value: 'ada' }, { submit: 'form' }, { input: 'input', value: 'ada@x.io' }], texts: ['Send', 'Send', 'Enter an emailSend', 'Enter an emailSend'] }),
+    explain(
+      'An errors object, one message per field',
+      'Keep the rules in one pure function that takes the values and returns an `errors` object with a key for each field that is wrong: `{}` means valid. On submit, call `preventDefault()`, run it, store the result with `setErrors(next)` and stop when it has any keys; otherwise save. Each field shows `errors[name]` under itself, so a visitor sees every problem at once instead of one at a time. Because `setErrors` replaces the whole object, a field that is now valid loses its message.',
+      J`
+import { useState } from 'react';
+function validate(v) {
+  const errors = {};
+  if (!v.name) errors.name = 'Name is required';
+  if (!v.email.includes('@')) errors.email = 'Enter an email';
+  return errors;
+}
+export default function App() {
+  const [v, setV] = useState({ name: '', email: '' });
+  const [errors, setErrors] = useState({});
+  const set = (e) => setV({ ...v, [e.target.name]: e.target.value });
+  return <form onSubmit={(e) => { e.preventDefault(); setErrors(validate(v)); }}>
+    <input name="name" value={v.name} onChange={set} /><p>{errors.name}</p>
+    <input name="email" value={v.email} onChange={set} /><p>{errors.email}</p>
+    <button>Send</button></form>;
+}
+`,
+      { actions: [{ submit: 'form' }, { input: 'input', value: 'Ada' }, { submit: 'form' }], texts: ['Send', 'Name is requiredEnter an emailSend', 'Name is requiredEnter an emailSend', 'Enter an emailSend'] },
+    ),
+    explain(
+      'Derive the errors, track what was touched',
+      'An error is a fact about the current values, so do not store it: compute `const error = validate(values)` during the render and it can never be out of date. What needs state is only whether to show it yet. Scolding a visitor who has not finished typing is rude, so keep a `touched` flag, set it in `onBlur` (the visitor left the field) and in the submit handler (every field counts then), and show the message when `touched && error`. This is the "you might not need an effect" rule applied to forms: no effect and no copy of the errors in state.',
+      J`
+import { useState } from 'react';
+
+export default function App() {
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const error = email.includes('@') ? '' : 'Enter an email';
+  return <form onSubmit={(e) => { e.preventDefault(); setTouched(true); }}>
+    <input value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)} />
+    <p>{touched ? error : ''}</p>
+    <button>Send</button>
+  </form>;
+}
+`,
+      { actions: [{ input: 'input', value: 'ada' }, { focus: 'input' }, { blur: 'input' }, { input: 'input', value: 'ada@x.io' }], texts: ['Send', 'Send', 'Send', 'Enter an emailSend', 'Send'] },
+    ),
+    explain(
+      'Tie the message to its field',
+      'A red message next to a field is invisible to a screen reader unless the field points at it. Set `aria-invalid="true"` on the field that is wrong, and `aria-describedby` to the id of the message, so the message is read out as the field\'s description when it gets focus. Give the message `role="alert"` so it is announced when it appears. Build the ids with `useId` (as in the accessibility lesson) so two copies of the form do not collide. The Testing Library can ask for exactly this: a textbox whose description is the message.',
+      J`
+import { useId } from 'react';
+import { render, screen } from '@testing-library/react';
+
+function Field({ label, error }) {
+  const id = useId();
+  return <>
+    <label htmlFor={id}>{label}</label>
+    <input id={id} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? id + '-error' : undefined} />
+    {error && <p id={id + '-error'} role="alert">{error}</p>}
+  </>;
+}
+render(<Field label="Email" error="Enter an email" />);
+console.log(screen.getByLabelText('Email').getAttribute('aria-invalid'));
+console.log(screen.getByRole('textbox', { description: 'Enter an email' }).tagName);
+`,
+      { output: 'true\nINPUT' },
+    ),
+    explain(
+      'Radio groups and fieldsets',
+      'Radio buttons that belong together share one `name`, and each one is controlled by `checked={value === option}` with an `onChange` that stores its own option. Wrap the group in a `<fieldset>` with a `<legend>`: the legend is read out as the name of the group, and the browser exposes the pair as a `group` role. An error for the whole group (nothing chosen) hangs off the fieldset with `aria-describedby`, not off one radio.',
+      J`
+import { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+
+function Size() {
+  const [size, setSize] = useState('s');
+  return <fieldset>
+    <legend>Size</legend>
+    {['s', 'm', 'l'].map((v) => <label key={v}><input type="radio" name="size" value={v} checked={size === v} onChange={() => setSize(v)} />{v}</label>)}
+  </fieldset>;
+}
+render(<Size />);
+console.log(screen.getByRole('group', { name: 'Size' }).tagName);
+console.log(screen.getAllByRole('radio').map((r) => r.checked).join());
+`,
+      { output: 'FIELDSET\ntrue,false,false' },
+    ),
+    explain(
+      'File inputs are uncontrolled',
+      'A file input cannot be controlled: for security a page may only set its `value` to an empty string, so giving it `value={...}` throws. Leave it uncontrolled, put a `ref` on it (or read the `FormData`) and look at `ref.current.files` when something changes. Validate what you can know on the client, such as the size and type of the file, before uploading; the server must check again.',
+      J`
+import { useRef } from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+
+function Upload() {
+  const ref = useRef(null);
+  function check() {
+    const file = ref.current.files[0];
+    console.log(file.name, file.size > 10 ? 'too big' : 'ok');
+  }
+  return <input type="file" ref={ref} aria-label="Photo" onChange={check} />;
+}
+render(<Upload />);
+fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['x'.repeat(20)], 'cat.png')] } });
+`,
+      { output: 'cat.png too big' },
+    ),
+    explain(
+      'Errors from an action, and pending',
+      'With `useActionState` the action itself can validate: return `{ error }` instead of saving, and the component shows `state.error`. While the action runs `isPending` is true, so `disabled={isPending}` stops a second submit. Disable for pending, not for "the form is invalid": a button that is greyed out gives no reason, and a visitor who cannot press it cannot read the messages that explain what to fix. Keep it enabled and show the messages on submit.',
+      J`
+import { useActionState } from 'react';
+
+function signUp(prev, formData) {
+  const email = formData.get('email');
+  return email.includes('@') ? { error: null } : { error: 'Enter an email' };
+}
+
+export default function App() {
+  const [state, formAction, isPending] = useActionState(signUp, { error: null });
+  return <form action={formAction}>
+    <input name="email" aria-label="Email" />
+    <p>{state.error}</p>
+    <button disabled={isPending}>Join</button>
+  </form>;
+}
+`,
+      { actions: [{ input: 'input', value: 'ada' }, { submit: 'form' }], texts: ['Join', 'Join', 'Enter an emailJoin'] },
+    ),
+    watch('Render the snippet. Press Send on the empty field: the message appears because the form counts as touched. Type an `@` and it goes at once, since it is worked out from the current value. Use the Experiment console to read `aria-invalid` and `aria-describedby` on the input while the message shows.'),
+    gotcha(
+      'React 19 resets the form after an action finishes, whether or not the action accepted the data. A visitor whose email fails validation sees the message and an empty field: everything they typed has gone. Fix it by returning the submitted values from the action and using them as `defaultValue` (reset restores the default, and the default has just changed). Controlled fields keep their text and need no such step.',
+      J`
+import { useActionState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+function App() {
+  const [state, formAction] = useActionState((prev, data) => ({ error: data.get('email').includes('@') ? '' : 'Enter an email' }), { error: '' });
+  return <form action={formAction}>
+    <input name="email" aria-label="Email" />
+    <p role="alert">{state.error}</p>
+    <button>Join</button>
+  </form>;
+}
+render(<App />);
+await userEvent.type(screen.getByLabelText('Email'), 'ada');
+await userEvent.click(screen.getByRole('button'));
+console.log(screen.getByRole('alert').textContent, '[' + screen.getByLabelText('Email').value + ']');
+`,
+      { output: 'Enter an email []' },
+    ),
+    recap(
+      'Put the rules in a pure `validate(values)` that returns an `errors` object; derive the errors in render instead of storing them, and keep only a `touched` flag (set on blur and on submit).',
+      'Link the message to the field: `aria-invalid`, `aria-describedby` pointing at the message id, `role="alert"` on the message.',
+      'Radio groups share a `name`, use `checked={value === option}` and sit in a `<fieldset>` with a `<legend>`. A file input is uncontrolled; read `files`.',
+      'An action can return `{ error }`; disable the button for `isPending` only. React resets the form after an action, so return the typed values and use them as `defaultValue`.',
     ),
   ],
 };

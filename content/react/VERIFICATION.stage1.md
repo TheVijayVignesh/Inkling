@@ -5,7 +5,7 @@ checked when the pack was built; the build fails on any mismatch.
 
 Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, the same transform and React build the learner's browser runs.
 
-271 questions over 43 concepts. mcq correct positions: {"0":21,"1":24,"2":21,"3":20}.
+277 questions over 44 concepts. mcq correct positions: {"0":22,"1":25,"2":21,"3":20}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -209,6 +209,12 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-accessibility-f` | multi_select | execution (React, jsdom) + reasoning | 1 check(s) pass |
 | `react-s1-accessibility-g` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-accessibility-h` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-form-validation-a` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
+| `react-s1-form-validation-b` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
+| `react-s1-form-validation-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 5 fixed = intended |
+| `react-s1-form-validation-d` | predict_output | execution (React, jsdom) | output matches the run |
+| `react-s1-form-validation-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-form-validation-f` | multi_select | execution (React, jsdom) + reasoning | 2 check(s) pass |
 | `react-s1-memo-a` | mcq | execution (React, jsdom) + reasoning | 1 check(s) pass |
 | `react-s1-memo-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-memo-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |
@@ -314,6 +320,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - react-controlled-inputs guess: execution (React, jsdom)
 - react-form-actions guess: execution (React, jsdom)
 - react-accessibility guess: execution (React, jsdom)
+- react-form-validation guess: execution (React, jsdom)
 - react-memo guess: execution (React, jsdom)
 - react-profiling guess: execution (React, jsdom)
 - react-suspense guess: execution (React, jsdom)
@@ -340,7 +347,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - `react-s1-state-structure-d`: react.dev Sharing State Between Components: lifting state up to the closest common parent; passing the value and the setter down as props.
 - `react-s1-state-structure-e`: react.dev Choosing the State Structure: "Avoid redundant state" and "Avoid duplication in state": values computable from other state or props are derived during render; store an id instead of a copy. The query and the edited list are sources of truth.
 - `react-s1-keys-deep-e`: react.dev Rendering Lists, "Rules of keys": keys must be unique among siblings, must not change, and must not be generated during render; an index (alone or mixed into a string) changes when items move.
-- `react-s1-purity-strict-e`: react.dev StrictMode reference: "Strict Mode enables the following development-only behaviors" (double render, double effects, double ref callbacks); "The behaviors do not affect production"; it does not catch errors in event handlers (error boundaries do not either, lesson 36).
+- `react-s1-purity-strict-e`: react.dev StrictMode reference: "Strict Mode enables the following development-only behaviors" (double render, double effects, double ref callbacks); "The behaviors do not affect production"; it does not catch errors in event handlers (error boundaries do not either, lesson 37).
 - `react-s1-effect-cleanup-a`: react.dev Synchronizing with Effects, "Step 3: Add cleanup if needed": a listener or timer started in an effect must be stopped by the cleanup; setting document.title or logging starts nothing that continues.
 - `react-s1-effect-cleanup-f`: react.dev Synchronizing with Effects: timers, event listeners and subscriptions started in an effect need a cleanup (clearInterval, removeEventListener, unsubscribe); assigning document.title and logging start nothing that continues.
 - `react-s1-effect-deps-a`: react.dev Lifecycle of Reactive Effects, "All variables declared in the component body are reactive" and "Effects with empty dependencies": props and state the effect reads are dependencies; module-level constants (API_URL) and setState functions are stable and need no entry.
@@ -368,6 +375,8 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - `react-s1-form-actions-f`: react.dev <form> reference: the action prop receives FormData; "after the action succeeds, React resets the form" (uncontrolled fields); no preventDefault is needed; useFormStatus reads the status of a parent form and must be called from a component rendered inside it.
 - `react-s1-accessibility-a`: MDN Accessibility: native HTML elements such as button come with a role, keyboard interaction and focus; div and span do not.
 - `react-s1-accessibility-f`: MDN ARIA: aria attributes change what is announced, not behaviour; role="button" alone adds no focus or key handling (the first check shows no tabindex); react.dev useId: unique ids per component instance; label for/htmlFor names an input.
+- `react-s1-form-validation-a`: MDN fieldset: the legend gives the fieldset group its accessible name; a div or heading creates no group.
+- `react-s1-form-validation-f`: react.dev useActionState and form: the form resets after the action (shown in the lesson's Watch-out run); MDN input type=file: the value of a file input can only be set to an empty string; derived values need no state (react.dev, You Might Not Need an Effect); a disabled button gives no reason.
 - `react-s1-memo-a`: react.dev memo reference: "memo lets you skip re-rendering a component when its props are unchanged".
 - `react-s1-memo-f`: react.dev memo reference (props compared with Object.is); useCallback reference (returns the cached function until dependencies change); useMemo "Caveats": React may throw away the cache, so it is a performance hint, not a semantic guarantee; React Compiler docs: automatically memoizes components and hooks; memo only pays when a render is slow and props are often equal.
 - `react-s1-profiling-e`: react.dev memo reference and "Render and Commit": measure first (React DevTools Profiler, <Profiler>); moving state down and passing children avoid renders without memo; windowing limits the number of rendered rows; memo everywhere costs comparisons and often saves nothing.
@@ -385,7 +394,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 - `react-s1-project-structure-a`: react.dev Start a New React Project and the Vite template: index.html loads src/main.jsx, which calls createRoot(...).render(<App />).
 - `react-s1-project-structure-c`: react.dev Thinking in React: identify the minimal state and who owns it; data flows down as props, so a wrong value is traced up to the owning component.
 - `react-s1-project-structure-e`: react.dev Start a New React Project (main.jsx as the entry), Reusing Logic with Custom Hooks (use-prefixed functions are hooks), Sharing State Between Components (state may live in an ancestor and arrive as props); routers map the location to components.
-- `react-s1-bug-patterns-e`: react.dev Render and Commit (a state change re-renders the component and everything below it) and useContext reference (an inline value object re-renders every consumer): these are the usual causes of re-render slowness, see lessons 25 and 33.
+- `react-s1-bug-patterns-e`: react.dev Render and Commit (a state change re-renders the component and everything below it) and useContext reference (an inline value object re-renders every consumer): these are the usual causes of re-render slowness, see lessons 25 and 34.
 - `react-s1-bug-patterns-f`: Lessons 18 (stale closures), 13 (keys), 20 (races) of this track, each verified by a run; the last pair is not a React-specific pattern.
 - `react-s1-frontier-a`: react.dev Server Components: "Server Components are a new type of Component that renders ahead of time, before bundling, in an environment separate from your client app or SSR server."
 - `react-s1-frontier-b`: react.dev "use client" directive reference: marks source files whose components are Client Components, which can use state, effects and event handlers.

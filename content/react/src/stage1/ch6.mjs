@@ -559,7 +559,7 @@ export default function App() {
         ['State that lives too high, and an inline object in a context value', 'A missing key and a stale closure', 'A missing cleanup and a race', 'A conditional hook and a mutated reducer'],
         0,
         ['What makes a lot of components render when one input changes?'],
-        { reasoning: 'react.dev Render and Commit (a state change re-renders the component and everything below it) and useContext reference (an inline value object re-renders every consumer): these are the usual causes of re-render slowness, see lessons 25 and 33.' },
+        { reasoning: 'react.dev Render and Commit (a state change re-renders the component and everything below it) and useContext reference (an inline value object re-renders every consumer): these are the usual causes of re-render slowness, see lessons 25 and 34.' },
       ),
       multi(
         'f',

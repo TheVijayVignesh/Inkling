@@ -67,7 +67,7 @@ export default function App() {
     ),
     explain(
       'useMemo for expensive values, and when not to bother',
-      '`useMemo(fn, deps)` also saves the result of a slow calculation: it runs `fn` again only when a dependency changed, so an unrelated render reuses it. It is a performance hint, not a guarantee; React may discard the cache. None of these tools is free (they compare and keep values), so use them where a measurement shows a slow render that happens too often (lesson 33). The React Compiler (a build tool) can add this memoisation for you automatically; where it is on, hand-written `memo`, `useMemo` and `useCallback` are mostly unnecessary.',
+      '`useMemo(fn, deps)` also saves the result of a slow calculation: it runs `fn` again only when a dependency changed, so an unrelated render reuses it. It is a performance hint, not a guarantee; React may discard the cache. None of these tools is free (they compare and keep values), so use them where a measurement shows a slow render that happens too often (lesson 34). The React Compiler (a build tool) can add this memoisation for you automatically; where it is on, hand-written `memo`, `useMemo` and `useCallback` are mostly unnecessary.',
       J`
 import { useMemo, useState } from 'react';
 

@@ -26,7 +26,7 @@ export default function App() {
   console.log('app');
   return <><button onClick={() => setN(n + 1)}>{n}</button><Child /></>;
 }
-`, ['Once: its props did not change', 'Twice: it renders again with its parent', 'Never: it has no state'], 1, 'A render of a component renders everything below it, whether or not the props changed. `Child` runs on the first render and again after the click. (Lesson 32 shows how to skip it on purpose.)', { actions: clicks(1), output: 'app\nchild\napp\nchild' }),
+`, ['Once: its props did not change', 'Twice: it renders again with its parent', 'Never: it has no state'], 1, 'A render of a component renders everything below it, whether or not the props changed. `Child` runs on the first render and again after the click. (Lesson 33 shows how to skip it on purpose.)', { actions: clicks(1), output: 'app\nchild\napp\nchild' }),
     explain(
       'Trigger, render, commit',
       'Showing something takes three steps. A trigger starts it: the first render of the app, or a state setter being called. Render: React calls your component functions to work out what the screen should show. Commit: React writes the result to the page. If the result is the same as before, it writes nothing. The browser paints after the commit. Rendering is only calling functions: no page has changed yet. The example logs in the body, so each click prints a line for one render.',

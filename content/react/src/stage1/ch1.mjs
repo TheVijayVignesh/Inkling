@@ -954,7 +954,7 @@ function Socket() {
           checks: [
             { files: app(`import { StrictMode, useState } from 'react';\nfunction Row() {\n  const [n] = useState(() => { console.log('init'); return 0; });\n  console.log('render');\n  return <i>{n}</i>;\n}\nexport default function App() { return <StrictMode><Row /></StrictMode>; }`), output: 'init\ninit\nrender\nrender' },
           ],
-          reasoning: 'react.dev StrictMode reference: "Strict Mode enables the following development-only behaviors" (double render, double effects, double ref callbacks); "The behaviors do not affect production"; it does not catch errors in event handlers (error boundaries do not either, lesson 36).',
+          reasoning: 'react.dev StrictMode reference: "Strict Mode enables the following development-only behaviors" (double render, double effects, double ref callbacks); "The behaviors do not affect production"; it does not catch errors in event handlers (error boundaries do not either, lesson 37).',
         },
       ),
       po(

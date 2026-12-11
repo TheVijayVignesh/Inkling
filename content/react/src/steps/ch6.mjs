@@ -404,7 +404,7 @@ export default function App() {
     ),
     explain(
       'Context, hooks and structure',
-      'A context value made inline re-renders every consumer (lesson 25). A hook called conditionally ends in "Rendered fewer hooks than expected" (lesson 27). A route reused across ids keeps stale state (lesson 41). An external store read in render misses updates (lesson 37). Learn to match a symptom to one of these: "slow typing" is state too high or an inline context value; "value frozen" is a stale closure; "state jumps to the wrong row" is keys; "works in dev, twice" is Strict Mode finding impurity.',
+      'A context value made inline re-renders every consumer (lesson 25). A hook called conditionally ends in "Rendered fewer hooks than expected" (lesson 27). A route reused across ids keeps stale state (lesson 42). An external store read in render misses updates (lesson 38). Learn to match a symptom to one of these: "slow typing" is state too high or an inline context value; "value frozen" is a stale closure; "state jumps to the wrong row" is keys; "works in dev, twice" is Strict Mode finding impurity.',
     ),
     watch('Render the snippet and click: the first value follows `items` and the second stays on `a`, because the copy was taken once. Name the pattern before reading the code.'),
     gotcha(
@@ -436,11 +436,11 @@ export default function App() {
     ),
     explain(
       'The React Compiler',
-      'The React Compiler is a build-time tool that analyses components and inserts the memoisation you would write by hand (`memo`, `useMemo`, `useCallback`), following the Rules of React. Code that breaks those rules (mutating state, reading refs in render) is skipped or reported, which is another reason to write pure components. Where it is enabled, you mostly stop writing manual memoisation (lesson 32). It is a build step, so it cannot run in this app.',
+      'The React Compiler is a build-time tool that analyses components and inserts the memoisation you would write by hand (`memo`, `useMemo`, `useCallback`), following the Rules of React. Code that breaks those rules (mutating state, reading refs in render) is skipped or reported, which is another reason to write pure components. Where it is enabled, you mostly stop writing manual memoisation (lesson 33). It is a build step, so it cannot run in this app.',
     ),
     explain(
       'Newer APIs worth knowing',
-      'React 19 added `use`, form actions, `useOptimistic` and `useActionState`, covered earlier. Since 19.2 there are `Activity` (hide a subtree and keep its state, lesson 37) and `useEffectEvent` (lesson 18). `<ViewTransition>` wraps elements to animate them with the browser\'s View Transition API when React changes them in a transition, and `addTransitionType` labels the kind of transition so animations can differ; browsers without the API show no animation. `cacheSignal` returns an `AbortSignal` that fires when a server `cache()` lifetime ends, and is for Server Components only. Check the react.dev reference for the status of each before relying on it.',
+      'React 19 added `use`, form actions, `useOptimistic` and `useActionState`, covered earlier. Since 19.2 there are `Activity` (hide a subtree and keep its state, lesson 38) and `useEffectEvent` (lesson 18). `<ViewTransition>` wraps elements to animate them with the browser\'s View Transition API when React changes them in a transition, and `addTransitionType` labels the kind of transition so animations can differ; browsers without the API show no animation. `cacheSignal` returns an `AbortSignal` that fires when a server `cache()` lifetime ends, and is for Server Components only. Check the react.dev reference for the status of each before relying on it.',
       J`
 import { ViewTransition, useState } from 'react';
 
