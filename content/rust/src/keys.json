@@ -73,6 +73,14 @@
       "code": "e3ac320a3fd2",
       "output": "Some(9)\nNone\n3\n"
     },
+    "rust-s1-collections-practice-a": {
+      "code": "822bcc9b3278",
+      "output": "Some(8) Some(5)\n"
+    },
+    "rust-s1-collections-practice-d": {
+      "code": "568ebc3ab85f",
+      "output": "{2: 14, 3: 10}\n"
+    },
     "rust-s1-compiler-errors-a": {
       "code": "5389dd3c241f",
       "output": "10\n"

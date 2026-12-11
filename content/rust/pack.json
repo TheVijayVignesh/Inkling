@@ -277,6 +277,17 @@
       "chapter": 3
     },
     {
+      "id": "rust-collections-practice",
+      "language": "rust",
+      "title": "Collections in practice: heaps, queues and map keys",
+      "prerequisites": [
+        "rust-collections",
+        "rust-std-traits"
+      ],
+      "stage": 1,
+      "chapter": 3
+    },
+    {
       "id": "rust-trait-objects",
       "language": "rust",
       "title": "Trait objects and dynamic dispatch",
@@ -3979,6 +3990,141 @@
         {
           "title": "std: From",
           "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+        },
+        {
+          "title": "Error index: E0277 (trait bound not satisfied)",
+          "url": "https://doc.rust-lang.org/error_codes/E0277.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-collections-practice",
+      "conceptId": "rust-collections-practice",
+      "mentalModel": "Pick the collection by the question you ask of it. BinaryHeap<T: Ord> answers \"what is the largest next?\" (pop and peek, O(log n); wrap items in Reverse for the smallest first; a tuple orders by its first field). VecDeque is a queue with O(1) push and pop at both ends, where Vec::remove(0) shifts everything. The entry API does \"find or create, then change\" in one lookup: and_modify(f).or_insert(v), or_default(), or_insert_with(f), on HashMap and BTreeMap alike. A custom map key needs derive(PartialEq, Eq, Hash) for HashMap and Ord for BTreeMap and BinaryHeap; a float field cannot derive them. A missing one is E0277.",
+      "snippet": "use std::cmp::Reverse;\nuse std::collections::{BinaryHeap, HashMap, VecDeque};\n#[derive(PartialEq, Eq, Hash)]\nstruct Pos(i32, i32);\nfn main() {\n    let mut heap = BinaryHeap::new();\n    for n in [5, 2, 9] { heap.push(Reverse(n)); }\n    let mut q: VecDeque<i32> = VecDeque::new();\n    while let Some(Reverse(n)) = heap.pop() { q.push_front(n); }\n    let mut seen = HashMap::new();\n    for p in [Pos(0, 1), Pos(2, 2), Pos(0, 1)] {\n        seen.entry(p).and_modify(|n| *n += 1).or_insert(1);\n    }\n    println!(\"{:?} {} {:?}\", q, seen.len(), seen.get(&Pos(0, 1)));\n}",
+      "gotcha": "A key type without Hash cannot be inserted into a HashMap (E0277); derive Hash together with PartialEq and Eq.",
+      "questionIds": [
+        "rust-s1-collections-practice-a",
+        "rust-s1-collections-practice-b",
+        "rust-s1-collections-practice-c",
+        "rust-s1-collections-practice-d",
+        "rust-s1-collections-practice-e",
+        "rust-s1-collections-practice-f",
+        "rust-s1-collections-practice-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "[9, 5, 2] 2 Some(2)\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A BinaryHeap is a priority queue. In what order does `pop` give back the numbers?",
+          "code": "use std::collections::BinaryHeap;\n\nfn main() {\n    let mut h = BinaryHeap::new();\n    for n in [3, 1, 4, 1, 5] {\n        h.push(n);\n    }\n    println!(\"{:?} {:?} {}\", h.pop(), h.pop(), h.len());\n}",
+          "choices": [
+            "Some(3) Some(1) 3: first in, first out",
+            "Some(5) Some(4) 3: the largest first",
+            "Some(1) Some(1) 3: the smallest first",
+            "Some(5) Some(1) 3: the first pushed and the last pushed"
+          ],
+          "correct": 1,
+          "reveal": "A `BinaryHeap` is a max-heap: `pop` always removes the largest element, whatever order the items were pushed in. Equal items are both kept. Pushing and popping cost about log n, which is why it is the tool for \"give me the best item next\" (a scheduler, a shortest-path search)."
+        },
+        {
+          "kind": "explain",
+          "title": "BinaryHeap: peek, Reverse and tuples",
+          "text": "A heap needs `T: Ord`. `peek()` looks at the largest without removing it, `into_sorted_vec()` returns everything in ascending order, and a tuple orders by its first field, then the second, so `(priority, name)` is the usual item. To get the smallest first, wrap items in `std::cmp::Reverse`, which flips the order: `Reverse(x)` is the tuple-struct you match on with `let Reverse(x) = ...`. A heap is not sorted inside; only the top is guaranteed.",
+          "code": "use std::cmp::Reverse;\nuse std::collections::BinaryHeap;\n\nfn main() {\n    let mut h = BinaryHeap::new();\n    for (cost, name) in [(5, \"e\"), (2, \"b\"), (9, \"i\")] {\n        h.push(Reverse((cost, name)));\n    }\n    let Reverse((c, n)) = h.pop().unwrap();\n    println!(\"{c} {n} {:?}\", h.peek());\n    println!(\"{:?}\", BinaryHeap::from(vec![3, 1, 2]).into_sorted_vec());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "2 b Some(Reverse((5, \"e\")))\n[1, 2, 3]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "VecDeque: a queue with two ends",
+          "text": "`VecDeque<T>` is a ring buffer: `push_back` and `pop_front` make a first-in-first-out queue (breadth-first search, a work list), `push_front` and `pop_back` work at the other end, and all four cost O(1), where `Vec::remove(0)` shifts every element. It can be indexed (`q[1]`), iterated front to back and rotated. Prefer it to a Vec whenever you take items off the front.",
+          "code": "use std::collections::VecDeque;\n\nfn main() {\n    let mut q = VecDeque::new();\n    q.push_back(1);\n    q.push_back(2);\n    q.push_front(0);\n    let first = q.pop_front();\n    println!(\"{first:?} {:?} {}\", q, q[1]);\n    q.rotate_left(1);\n    println!(\"{:?} {:?}\", q, q.back());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(0) [1, 2] 2\n[2, 1] Some(1)\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "The entry API in full",
+          "text": "`map.entry(key)` finds the slot for a key, empty or not, in one lookup. Then `or_insert(v)` fills an empty slot, `or_default()` fills it with the type's default (an empty Vec, 0), `or_insert_with(f)` computes the value only when needed, and `and_modify(|v| ...)` runs on an existing value; all return or chain into a `&mut V`. `.and_modify(|n| *n += 1).or_insert(1)` is \"add one, starting at one\"; `.or_default().push(x)` is \"group into a list\". The same calls exist on `BTreeMap`.",
+          "code": "use std::collections::BTreeMap;\n\nfn main() {\n    let mut count = BTreeMap::new();\n    let mut by_end: BTreeMap<char, Vec<&str>> = BTreeMap::new();\n    for w in [\"ant\", \"bee\", \"ape\", \"bat\", \"ant\"] {\n        let first = w.chars().next().unwrap();\n        count.entry(first).and_modify(|n| *n += 1).or_insert(1);\n        by_end.entry(w.chars().last().unwrap()).or_default().push(w);\n    }\n    println!(\"{:?}\", count);\n    println!(\"{:?}\", by_end);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "{'a': 3, 'b': 2}\n{'e': [\"bee\", \"ape\"], 't': [\"ant\", \"bat\", \"ant\"]}\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Your own type as a map key",
+          "text": "A key of `HashMap` or `HashSet` needs `Eq + Hash`; a key of `BTreeMap` or an item of `BinaryHeap` needs `Ord`. For a plain struct, derive them: `#[derive(PartialEq, Eq, Hash)]`. The rule behind it: two keys that are equal must hash the same, so derive both together (or write both by hand). A float field cannot derive `Eq`, `Hash` or `Ord` because of NaN, so use integers, or store the float as bits or in cents.",
+          "code": "use std::collections::HashMap;\n\n#[derive(Debug, PartialEq, Eq, Hash)]\nstruct Pos {\n    x: i32,\n    y: i32,\n}\nfn main() {\n    let mut grid = HashMap::new();\n    grid.insert(Pos { x: 0, y: 1 }, \"wall\");\n    grid.insert(Pos { x: 2, y: 2 }, \"door\");\n    println!(\"{:?} {:?}\", grid.get(&Pos { x: 2, y: 2 }), grid.get(&Pos { x: 9, y: 9 }));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(\"door\") None\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. The heap holds Reverse(5), Reverse(2), Reverse(9) and pops the smallest number first: 2, then 5, then 9. Each one is pushed on the front of the deque, so the deque ends as [9, 5, 2]. The map counts positions with the entry API: Pos(0, 1) twice and Pos(2, 2) once, so it has 2 keys and Pos(0, 1) has count 2.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[9, 5, 2] 2 Some(2)\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A key type must say how it is hashed. `HashMap::insert` is only available when `K: Eq + Hash`; with a struct that derives only `PartialEq, Eq`, the call is E0277, \"the trait bound `Pos: Hash` is not satisfied\", and the help text suggests adding `#[derive(Hash)]`. The same error with `Ord` appears for a `BinaryHeap` or `BTreeMap` of a type that cannot be ordered.",
+          "code": "use std::collections::HashMap;\n#[derive(Debug, PartialEq, Eq)]\nstruct Pos { x: i32, y: i32 }\nfn main() {\n    let mut grid = HashMap::new();\n    grid.insert(Pos { x: 0, y: 1 }, \"wall\");\n    println!(\"{}\", grid.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 6,
+                "col": 10,
+                "severity": "error",
+                "message": "the trait bound `Pos: Hash` is not satisfied",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: the trait bound `Pos: Hash` is not satisfied\n    --> main.rs:6:10\n     |\n   6 |     grid.insert(Pos { x: 0, y: 1 }, \"wall\");\n     |          ^^^^^^ the trait `Hash` is not implemented for `Pos`\n     |\nnote: required by a bound in `HashMap::<K, V, S, A>::insert`\n    --> /rustc/library/std/src/collections/hash/map.rs:892:13\n     |\n 892 |     K: Eq + Hash,\n     |             ^^^^ required by this bound in `HashMap::<K, V, S, A>::insert`\n...\n1333 |     pub fn insert(&mut self, k: K, v: V) -> Option<V> {\n     |            ------ required by a bound in this associated function\nhelp: consider annotating `Pos` with `#[derive(Hash)]`\n     |\n   3 + #[derive(Hash)]\n   4 | struct Pos { x: i32, y: i32 }\n     |\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "BinaryHeap pops the largest first (Ord required); Reverse(x) turns it into a min-heap; peek and into_sorted_vec read without or after popping.",
+            "VecDeque has O(1) push and pop at both ends: use it for queues and for anything taken off the front.",
+            "entry(k).and_modify(f).or_insert(v), or_default() and or_insert_with(f) update or create a map slot with one lookup.",
+            "A custom key needs derive(PartialEq, Eq, Hash) for hash maps and Ord for BTreeMap and BinaryHeap; the missing one is E0277."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: BinaryHeap",
+          "url": "https://doc.rust-lang.org/std/collections/struct.BinaryHeap.html"
+        },
+        {
+          "title": "std: VecDeque",
+          "url": "https://doc.rust-lang.org/std/collections/struct.VecDeque.html"
+        },
+        {
+          "title": "std: Entry (and_modify, or_insert)",
+          "url": "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html"
         },
         {
           "title": "Error index: E0277 (trait bound not satisfied)",
@@ -10238,6 +10384,147 @@
         "Without it, the error says the trait bound `Id: ...` is not satisfied."
       ],
       "difficulty": 4
+    },
+    {
+      "id": "rust-s1-collections-practice-a",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A BinaryHeap gives back its largest item first. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::cmp::Reverse;\nuse std::collections::{BinaryHeap, VecDeque};\nfn main() {\n    let mut h = BinaryHeap::new();\n    for n in [2, 8, 5] {\n        h.push(n);\n    }\n    let top = h.pop();\n    println!(\"{:?} {:?}\", top, h.peek());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "pop removes the largest.",
+        "peek shows what pop would give next, without removing it."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-collections-practice-b",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "rustc rejects this program (E0277) because the key type lacks something. Which derive list makes a struct usable as a HashMap key?\n```rust\nuse std::collections::HashMap;\n#[derive(Debug, PartialEq, Eq)]\nstruct Pos { x: i32, y: i32 }\nfn main() {\n    let mut grid = HashMap::new();\n    grid.insert(Pos { x: 0, y: 1 }, \"wall\");\n    println!(\"{}\", grid.len());\n}\n```",
+      "choices": [
+        "Only Hash",
+        "Only PartialEq and Eq",
+        "PartialEq, Eq and Hash",
+        "Debug and Clone"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The map must compare keys and also hash them.",
+        "Equal keys must hash alike, so the three belong together."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-practice-c",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this program because the item of the heap cannot be ordered. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::collections::BinaryHeap;\n#[derive(Debug, PartialEq, Eq)]\nstruct Job {\n    cost: u32,\n}\nfn main() {\n    let mut h = BinaryHeap::new();\n    h.push(Job { cost: 3 });\n    println!(\"{}\", h.len());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says a trait bound is not satisfied.",
+        "The missing trait is the one a heap uses to find the largest."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-practice-d",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The entry API updates a slot or creates it. What does this program show?\n```rust\nuse std::collections::BTreeMap;\n\nfn main() {\n    let mut m = BTreeMap::new();\n    for w in [\"to\", \"be\", \"or\", \"not\", \"to\", \"be\"] {\n        m.entry(w.len()).and_modify(|n| *n += 1).or_insert(10);\n    }\n    println!(\"{:?}\", m);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The first time a length is seen, the slot is created with the or_insert value.",
+        "After that, and_modify runs instead."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-collections-practice-e",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This program should join the letters in the order they were queued, abc, but it shows cba. Which one line should change?\n```rust\nuse std::collections::VecDeque;\nfn main() {\n    let mut q = VecDeque::from(vec![\"a\", \"b\", \"c\"]);\n    let mut out = String::new();\n    while let Some(x) = q.pop_back() {\n        out.push_str(x);\n    }\n    println!(\"{out}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          5
+        ]
+      },
+      "hints": [
+        "A queue gives back the oldest item first.",
+        "The name of the method says which end it takes from."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-practice-f",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the wrapper that makes a BinaryHeap give the smallest number first.\n```rust\nuse std::cmp::Reverse;\nuse std::collections::BinaryHeap;\n\nfn main() {\n    let mut h = BinaryHeap::new();\n    for n in [4, 1, 3] {\n        h.push(___(n));\n    }\n    let Reverse(least) = h.pop().unwrap();\n    println!(\"{least}\");\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "Reverse"
+          ]
+        ]
+      },
+      "hints": [
+        "It reverses the order of the item it wraps.",
+        "The pattern on the line below names it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-collections-practice-g",
+      "conceptIds": [
+        "rust-collections-practice"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is inside fn main with BinaryHeap, Reverse and VecDeque imported. Which snippets print 1?",
+      "choices": [
+        "let mut h = BinaryHeap::from(vec![3, 1, 2]); println!(\"{}\", h.pop().unwrap());",
+        "let mut h = BinaryHeap::new(); for n in [3, 1, 2] { h.push(Reverse(n)); } println!(\"{}\", h.pop().unwrap().0);",
+        "let h = BinaryHeap::from(vec![3, 1, 2]); println!(\"{}\", h.into_sorted_vec()[0]);",
+        "let mut q = VecDeque::from(vec![3, 1, 2]); println!(\"{}\", q.pop_back().unwrap());",
+        "let mut q = VecDeque::from(vec![3, 1, 2]); q.rotate_left(1); println!(\"{}\", q[0]);"
+      ],
+      "answerKey": {
+        "correct": [
+          1,
+          2,
+          4
+        ]
+      },
+      "hints": [
+        "into_sorted_vec is ascending.",
+        "rotate_left(1) moves the first item to the back."
+      ],
+      "difficulty": 3
     },
     {
       "id": "rust-s1-trait-objects-a",

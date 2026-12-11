@@ -43,6 +43,7 @@ export const concepts = [
   { id: 'rust-traits', chapter: 3, new: true, title: 'Traits', prerequisites: ['rust-structs'] },
   { id: 'rust-generics', chapter: 3, new: true, title: 'Generics and trait bounds', prerequisites: ['rust-traits'] },
   { id: 'rust-std-traits', chapter: 3, new: true, title: 'The standard traits', prerequisites: ['rust-generics'] },
+  { id: 'rust-collections-practice', chapter: 3, new: true, title: 'Collections in practice: heaps, queues and map keys', prerequisites: ['rust-collections', 'rust-std-traits'] },
   { id: 'rust-trait-objects', chapter: 3, new: true, title: 'Trait objects and dynamic dispatch', prerequisites: ['rust-std-traits'] },
   { id: 'rust-assoc-types', chapter: 3, new: true, title: 'Associated types, impl Trait and blanket impls', prerequisites: ['rust-trait-objects'] },
   { id: 'rust-closures', chapter: 4, new: true, title: 'Closures', prerequisites: ['rust-generics', 'rust-borrowing'] },
