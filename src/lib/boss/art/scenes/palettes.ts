@@ -118,3 +118,37 @@ export const HALL = {
   light: { wall: '#eadfe3', line: '#3a2a38', arch: '#a8899a', archB: '#c0a5b0', brass: '#cfa03a', hook: '#8a5a2b', coat: '#5a6180', tag: '#f3e2c0', carpet: '#8c4a55', floor: '#cdb8a8' },
   dark: { wall: '#1d1219', line: '#09050a', arch: '#4a3743', archB: '#3a2b36', brass: '#a07a28', hook: '#4d3217', coat: '#2c3045', tag: '#a99c80', carpet: '#4a2229', floor: '#261a18' },
 }
+
+// The React bosses.
+// "The Deli Counter" (Double Ticket): white tile and tomato red, an order rail and a now-serving board.
+export const DELI = {
+  light: { wall: '#f2ebe0', line: '#3a2420', tile: '#e2d8c8', counter: '#b8443a', counterB: '#8f2c24', steel: '#a8adb0', brass: '#cfa03a', paper: '#f3e2c0', board: '#2f3a36', glow: '#f6d77a', floor: '#cdb79a' },
+  dark: { wall: '#1f1715', line: '#080404', tile: '#2a201d', counter: '#5e221d', counterB: '#43170f', steel: '#4f5456', brass: '#a07a28', paper: '#a99c80', board: '#121816', glow: '#c79a3a', floor: '#2a1e17' },
+}
+// "The Waiting Room" (Stalled Hourglass): sage wallpaper, a row of chairs, a wall clock and a shuttered counter window.
+export const WAITING = {
+  light: { wall: '#e3e8d8', line: '#2b3326', stripe: '#d3dbc4', wood: '#8a5a2b', seat: '#7a2f3a', clock: '#f6efd8', brass: '#cfa03a', shutter: '#a9b19a', plant: '#5a7a4a', floor: '#c4b493' },
+  dark: { wall: '#151a12', line: '#050704', stripe: '#1c2318', wood: '#4d3217', seat: '#3d171d', clock: '#a9a187', brass: '#a07a28', shutter: '#3a4034', plant: '#2a3a22', floor: '#211c12' },
+}
+// "The Town Square at Dawn" (Early Herald): cobbles, a notice board, a lamppost and two houses, one window lit, one dark.
+export const SQUARE = {
+  light: { sky: '#f4dcc2', line: '#2c2a36', house: '#d7c3a5', houseB: '#bfa6a0', roof: '#6b4a5a', lit: '#f6d77a', dark: '#3a3f55', board: '#8a5a2b', paper: '#f3e2c0', lamp: '#4a4f5a', cobble: '#b9ab94', floor: '#cdbfa6' },
+  dark: { sky: '#1b1a2a', line: '#06050a', house: '#3a3330', houseB: '#332a2d', roof: '#2a1d26', lit: '#d9a845', dark: '#14161f', board: '#4d3217', paper: '#a99c80', lamp: '#22252b', cobble: '#2e2a24', floor: '#25211c' },
+}
+
+// The Rust bosses.
+// "The Assay Office" (Crooked Scale): oxblood panelling, a weights cabinet and a tall graduated dial.
+export const ASSAY = {
+  light: { wall: '#efe2d6', line: '#3a1f1f', panel: '#8c3a34', panelB: '#a85a4e', brass: '#cfa03a', dial: '#f6efd8', wood: '#7a4a26', bead: '#5a6180', floor: '#c9b08f' },
+  dark: { wall: '#1e1212', line: '#080303', panel: '#45181a', panelB: '#55241f', brass: '#a07a28', dial: '#a99f84', wood: '#3d2513', bead: '#2c3045', floor: '#271a12' },
+}
+// "The Watchmaker's Bench" (Overwound Watch): teal night, a long-case clock, a lamp and trays of tiny gears.
+export const BENCH = {
+  light: { wall: '#dce9e6', line: '#1f3330', clock: '#7a4a26', clockB: '#5e3a1d', face: '#f6efd8', gold: '#d9a845', teal: '#2f6f6a', lamp: '#f6d77a', bench: '#9a6b34', felt: '#3f6b55', floor: '#bfae8c' },
+  dark: { wall: '#0f1b1a', line: '#030807', clock: '#3d2513', clockB: '#2c1a0d', face: '#a99f84', gold: '#a07a28', teal: '#1d4440', lamp: '#d9a845', bench: '#4d3517', felt: '#1f3a2c', floor: '#1d1a12' },
+}
+// "The Branching Rail Yard" (Stubborn Switchman): dusk over tracks that fork like a tree, a signal gantry and a signal box.
+export const YARD = {
+  light: { sky: '#f2d6c4', line: '#2a2422', brick: '#a8553f', brickB: '#8c4232', rail: '#6b6f73', sleeper: '#7a5a3a', signal: '#c23b2e', lamp: '#f6d77a', iron: '#3a3f45', ballast: '#b8aa96', floor: '#c9b9a0' },
+  dark: { sky: '#1c1520', line: '#070505', brick: '#4d2419', brickB: '#3d1a12', rail: '#3a3d40', sleeper: '#3a2a1a', signal: '#a32a20', lamp: '#d9a845', iron: '#1c1f22', ballast: '#2a2620', floor: '#231d17' },
+}

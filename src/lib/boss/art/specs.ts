@@ -90,3 +90,13 @@ export const CONJURER = standard('trunk-conjurer', 'The Trunk Conjurer');
 export const COMMENT_CLERK = standard('comment-clerk', 'The Comment Clerk');
 export const CARD_ARCHIVIST = standard('card-archivist', 'The Card Archivist');
 export const NESTING_BUTLER = standard('nesting-butler', 'The Nesting Butler');
+
+// The React bosses.
+export const DOUBLE_TICKET = standard('double-ticket', 'The Double Ticket');
+export const STALLED_HOURGLASS = standard('stalled-hourglass', 'The Stalled Hourglass');
+export const EARLY_HERALD = standard('early-herald', 'The Early Herald');
+
+// The Rust bosses.
+export const CROOKED_SCALE = standard('crooked-scale', 'The Crooked Scale');
+export const OVERWOUND_WATCH = standard('overwound-watch', 'The Overwound Watch');
+export const STUBBORN_SWITCHMAN = standard('stubborn-switchman', 'The Stubborn Switchman');

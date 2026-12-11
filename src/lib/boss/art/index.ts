@@ -86,6 +86,32 @@ import NestingButlerArt from './bosses/NestingButler.svelte';
 import NestedCoat from './fx/bosses/NestedCoat.svelte';
 import HooksBare from './fx/bosses/HooksBare.svelte';
 import DoormansHall from './scenes/DoormansHall.svelte';
+import { DOUBLE_TICKET, STALLED_HOURGLASS, EARLY_HERALD, CROOKED_SCALE, OVERWOUND_WATCH, STUBBORN_SWITCHMAN } from './specs';
+import { DELI, WAITING, SQUARE, ASSAY, BENCH, YARD } from './scenes/palettes';
+import DoubleTicket from './bosses/DoubleTicket.svelte';
+import TicketPair from './fx/bosses/TicketPair.svelte';
+import OrderSpike from './fx/bosses/OrderSpike.svelte';
+import DeliCounter from './scenes/DeliCounter.svelte';
+import StalledHourglass from './bosses/StalledHourglass.svelte';
+import SpinGlass from './fx/bosses/SpinGlass.svelte';
+import SandPuff from './fx/bosses/SandPuff.svelte';
+import WaitingRoom from './scenes/WaitingRoom.svelte';
+import EarlyHerald from './bosses/EarlyHerald.svelte';
+import SoundCurl from './fx/bosses/SoundCurl.svelte';
+import HeraldRing from './fx/bosses/HeraldRing.svelte';
+import TownSquare from './scenes/TownSquare.svelte';
+import CrookedScale from './bosses/CrookedScale.svelte';
+import TileToss from './fx/bosses/TileToss.svelte';
+import TiltBurst from './fx/bosses/TiltBurst.svelte';
+import AssayOffice from './scenes/AssayOffice.svelte';
+import OverwoundWatch from './bosses/OverwoundWatch.svelte';
+import Mainspring from './fx/bosses/Mainspring.svelte';
+import CogBurst from './fx/bosses/CogBurst.svelte';
+import WatchmakersBench from './scenes/WatchmakersBench.svelte';
+import StubbornSwitchman from './bosses/StubbornSwitchman.svelte';
+import SignalLamp from './fx/bosses/SignalLamp.svelte';
+import BufferStop from './fx/bosses/BufferStop.svelte';
+import RailYard from './scenes/RailYard.svelte';
 
 /** A travelling attack: what flies, what shows where it lands, and how it moves. */
 export interface AttackFx {
@@ -233,6 +259,46 @@ export const BOSS_ART: Record<string, BossArt> = {
     component: NestingButlerArt,
     attack: { projectile: NestedCoat, impact: HooksBare, flightMs: 500, arc: 0.3, spin: 1.5 },
     arena: { id: 'doormans-hall', scene: DoormansHall, base: { light: HALL.light.wall, dark: HALL.dark.wall } },
+  },
+  // The React bosses.
+  [DOUBLE_TICKET.id]: {
+    spec: DOUBLE_TICKET,
+    component: DoubleTicket,
+    attack: { projectile: TicketPair, impact: OrderSpike, flightMs: 440, arc: 0.25, spin: 1.5 },
+    arena: { id: 'deli-counter', scene: DeliCounter, base: { light: DELI.light.wall, dark: DELI.dark.wall } },
+  },
+  [STALLED_HOURGLASS.id]: {
+    spec: STALLED_HOURGLASS,
+    component: StalledHourglass,
+    // The hourglass tumbles slowly: a long, high arc with lots of spin.
+    attack: { projectile: SpinGlass, impact: SandPuff, flightMs: 560, arc: 0.4, spin: 3 },
+    arena: { id: 'waiting-room', scene: WaitingRoom, base: { light: WAITING.light.wall, dark: WAITING.dark.wall } },
+  },
+  [EARLY_HERALD.id]: {
+    spec: EARLY_HERALD,
+    component: EarlyHerald,
+    // Sound travels fast and flat.
+    attack: { projectile: SoundCurl, impact: HeraldRing, flightMs: 340, arc: 0, spin: 0 },
+    arena: { id: 'town-square', scene: TownSquare, base: { light: SQUARE.light.sky, dark: SQUARE.dark.sky } },
+  },
+  // The Rust bosses.
+  [CROOKED_SCALE.id]: {
+    spec: CROOKED_SCALE,
+    component: CrookedScale,
+    attack: { projectile: TileToss, impact: TiltBurst, flightMs: 460, arc: 0.2, spin: 1.5 },
+    arena: { id: 'assay-office', scene: AssayOffice, base: { light: ASSAY.light.wall, dark: ASSAY.dark.wall } },
+  },
+  [OVERWOUND_WATCH.id]: {
+    spec: OVERWOUND_WATCH,
+    component: OverwoundWatch,
+    attack: { projectile: Mainspring, impact: CogBurst, flightMs: 420, arc: 0.15, spin: 2.5 },
+    arena: { id: 'watchmakers-bench', scene: WatchmakersBench, base: { light: BENCH.light.wall, dark: BENCH.dark.wall } },
+  },
+  [STUBBORN_SWITCHMAN.id]: {
+    spec: STUBBORN_SWITCHMAN,
+    component: StubbornSwitchman,
+    attack: { projectile: SignalLamp, impact: BufferStop, flightMs: 480, arc: 0.3, spin: 1 },
+    arena: { id: 'rail-yard', scene: RailYard, base: { light: YARD.light.sky, dark: YARD.dark.sky } },
   },
   [GENERIC_BOSS.id]: {
     spec: GENERIC_BOSS,
