@@ -50,9 +50,11 @@ describe('every boss artwork', () => {
     'stork-archivist': 'Archivist', 'ribbon-magician': 'Magician', 'bracket-abacus': 'Abacus', 'blind-eye-proofreader': 'Proofreader',
     'cloakroom-attendant': 'Attendant', 'trunk-conjurer': 'Conjurer',
     'comment-clerk': 'CommentClerk', 'card-archivist': 'CardCabinet', 'nesting-butler': 'NestingButler',
+    'double-ticket': 'DoubleTicket', 'stalled-hourglass': 'StalledHourglass', 'early-herald': 'EarlyHerald',
+    'crooked-scale': 'CrookedScale', 'overwound-watch': 'OverwoundWatch', 'stubborn-switchman': 'StubbornSwitchman',
   };
-  it('has nineteen bosses, each with its own arena, projectile and impact', () => {
-    expect(art).toHaveLength(19);
+  it('has twenty-five bosses, each with its own arena, projectile and impact', () => {
+    expect(art).toHaveLength(25);
     for (const key of ['arena', 'projectile', 'impact'] as const) {
       const ids = art.map((a) => (key === 'arena' ? a.arena.id : a.attack[key]));
       expect(new Set(ids).size, key).toBe(art.length);
