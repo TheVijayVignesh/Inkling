@@ -182,8 +182,61 @@ console.log(screen.getByRole('button').textContent);
       { output: 'Clicked 2' },
     ),
     explain(
-      'In a real test file',
-      'Here the examples print what the queries find. In a project, a test runner such as Vitest or Jest wraps the same calls: `describe("Counter", () => { it("counts clicks", async () => { ... }) })` groups and names tests, and `expect(value).toBe(2)` fails the test when the value differs. The jest-dom add-on gives matchers for the page, such as `expect(button).toBeInTheDocument()` and `toBeDisabled()`. A mock function (`vi.fn()` or `jest.fn()`) records its calls, which is how a test checks that a callback prop such as `onPick` was called with the right argument.',
+      'Testing a hook: renderHook',
+      'A custom hook can only run inside a component. `renderHook(() => useThing(args))` mounts a throwaway component that calls it and gives you `result.current`, the value of the latest call. Wrap anything that changes state in `act(...)` so React finishes the update before you read `result.current`. `rerender(newProps)` renders the same component again with new props; the hook keeps its state, so an argument that only seeds `useState` is ignored the second time.',
+      J`
+import { useState } from 'react';
+import { renderHook, act } from '@testing-library/react';
+
+function useCounter(start) {
+  const [n, setN] = useState(start);
+  return { n, inc: () => setN(n + 1) };
+}
+const { result, rerender } = renderHook(({ start }) => useCounter(start), { initialProps: { start: 5 } });
+console.log(result.current.n);
+act(() => result.current.inc());
+console.log(result.current.n);
+rerender({ start: 9 });
+console.log(result.current.n);
+`,
+      { output: '5\n6\n6' },
+    ),
+    explain(
+      'within: query inside one region',
+      'Real pages repeat controls: every row of a cart has a Remove button, and `getByRole("button", { name: "Remove" })` throws because several match. Find the region first, then query inside it with `within(region)`, which gives the same queries scoped to that element. This keeps the test close to what a user does (look at the Saved list, press its button) and avoids positional tricks such as `getAllByRole(...)[2]`.',
+      J`
+import { render, screen, within } from '@testing-library/react';
+
+render(<>
+  <section aria-label="Cart"><button>Remove</button><button>Remove</button></section>
+  <section aria-label="Saved"><button>Remove</button></section>
+</>);
+console.log(screen.getAllByRole('button').length);
+const saved = screen.getByRole('region', { name: 'Saved' });
+console.log(within(saved).getAllByRole('button').length);
+try { screen.getByRole('button', { name: 'Remove' }); } catch (e) { console.log('several'); }
+`,
+      { output: '3\n1\nseveral' },
+    ),
+    explain(
+      'In a test file: runners, mocks and fakes',
+      'Here the examples print what the queries find; in a project a runner such as Vitest or Jest wraps the same calls in `describe` and `it` and checks values with `expect(value).toBe(2)`. A component test should not reach a server: assign a stand-in to `globalThis.fetch` that records its calls, then wait with `findBy`. The runner adds `vi.fn()` / `jest.fn()` for functions, `vi.mock("./api")` / `jest.mock("./api")` for a whole module, and `useFakeTimers()` with `advanceTimersByTime(ms)` to skip a `setTimeout`. Restore what you replaced after each test.',
+      J`
+import { useEffect, useState } from 'react';
+import { render, screen } from '@testing-library/react';
+
+function User({ id }) {
+  const [name, setName] = useState('...');
+  useEffect(() => { fetch('/api/users/' + id).then((r) => r.json()).then((u) => setName(u.name)); }, [id]);
+  return <p>{name}</p>;
+}
+const calls = [];
+globalThis.fetch = async (url) => { calls.push(url); return { json: async () => ({ name: 'Ada' }) }; };
+render(<User id={7} />);
+console.log(screen.getByText('...').tagName);
+console.log((await screen.findByText('Ada')).tagName, calls.join());
+`,
+      { output: 'P\nP /api/users/7' },
     ),
     watch('Render the snippet and read the console: the test script prints what the queries found. Change a query to one that does not match and see the error `getBy` produces.'),
     gotcha(
@@ -404,7 +457,7 @@ export default function App() {
     ),
     explain(
       'Context, hooks and structure',
-      'A context value made inline re-renders every consumer (lesson 25). A hook called conditionally ends in "Rendered fewer hooks than expected" (lesson 27). A route reused across ids keeps stale state (lesson 41). An external store read in render misses updates (lesson 37). Learn to match a symptom to one of these: "slow typing" is state too high or an inline context value; "value frozen" is a stale closure; "state jumps to the wrong row" is keys; "works in dev, twice" is Strict Mode finding impurity.',
+      'A context value made inline re-renders every consumer (lesson 25). A hook called conditionally ends in "Rendered fewer hooks than expected" (lesson 27). A route reused across ids keeps stale state (lesson 42). An external store read in render misses updates (lesson 38). Learn to match a symptom to one of these: "slow typing" is state too high or an inline context value; "value frozen" is a stale closure; "state jumps to the wrong row" is keys; "works in dev, twice" is Strict Mode finding impurity.',
     ),
     watch('Render the snippet and click: the first value follows `items` and the second stays on `a`, because the copy was taken once. Name the pattern before reading the code.'),
     gotcha(
@@ -436,11 +489,11 @@ export default function App() {
     ),
     explain(
       'The React Compiler',
-      'The React Compiler is a build-time tool that analyses components and inserts the memoisation you would write by hand (`memo`, `useMemo`, `useCallback`), following the Rules of React. Code that breaks those rules (mutating state, reading refs in render) is skipped or reported, which is another reason to write pure components. Where it is enabled, you mostly stop writing manual memoisation (lesson 32). It is a build step, so it cannot run in this app.',
+      'The React Compiler is a build-time tool that analyses components and inserts the memoisation you would write by hand (`memo`, `useMemo`, `useCallback`), following the Rules of React. Code that breaks those rules (mutating state, reading refs in render) is skipped or reported, which is another reason to write pure components. Where it is enabled, you mostly stop writing manual memoisation (lesson 33). It is a build step, so it cannot run in this app.',
     ),
     explain(
       'Newer APIs worth knowing',
-      'React 19 added `use`, form actions, `useOptimistic` and `useActionState`, covered earlier. Since 19.2 there are `Activity` (hide a subtree and keep its state, lesson 37) and `useEffectEvent` (lesson 18). `<ViewTransition>` wraps elements to animate them with the browser\'s View Transition API when React changes them in a transition, and `addTransitionType` labels the kind of transition so animations can differ; browsers without the API show no animation. `cacheSignal` returns an `AbortSignal` that fires when a server `cache()` lifetime ends, and is for Server Components only. Check the react.dev reference for the status of each before relying on it.',
+      'React 19 added `use`, form actions, `useOptimistic` and `useActionState`, covered earlier. Since 19.2 there are `Activity` (hide a subtree and keep its state, lesson 38) and `useEffectEvent` (lesson 18). `<ViewTransition>` wraps elements to animate them with the browser\'s View Transition API when React changes them in a transition, and `addTransitionType` labels the kind of transition so animations can differ; browsers without the API show no animation. `cacheSignal` returns an `AbortSignal` that fires when a server `cache()` lifetime ends, and is for Server Components only. Check the react.dev reference for the status of each before relying on it.',
       J`
 import { ViewTransition, useState } from 'react';
 

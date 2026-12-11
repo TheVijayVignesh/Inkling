@@ -271,6 +271,29 @@ export default function App() {
 `,
       { actions: [{ click: 'button' }, { click: 'button ~ button' }], output: 'connecting general\ngeneral uses light\nconnecting music\nmusic uses dark' },
     ),
+    explain(
+      'Before useEffectEvent: keep the latest callback in a ref',
+      'Code written before `useEffectEvent`, and much code still in use, solves the same problem with a ref. Store the newest callback in `latest.current` in an effect that runs after every render, and let the long-lived timer call `latest.current()`. The interval effect then depends only on `delay`: it is not restarted when the callback changes, yet it always calls the newest one. This is the usual shape of a custom `useInterval(callback, delay)`. Without the ref the interval keeps the callback of the render that started it, and a counter driven by it sticks at its first result. Write the ref in an effect, not during the render, so a discarded render cannot leave a callback behind.',
+      J`
+import { useState, useEffect, useRef } from 'react';
+function useInterval(callback, delay) {
+  const latest = useRef(callback);
+  useEffect(() => { latest.current = callback; });
+  useEffect(() => {
+    if (delay === null) return undefined;
+    const id = setInterval(() => latest.current(), delay);
+    return () => clearInterval(id);
+  }, [delay]);
+}
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [delay, setDelay] = useState(1000);
+  useInterval(() => { console.log('tick sees', count); setDelay(null); }, delay);
+  return <button onClick={() => setCount(count + 1)}>{count}</button>;
+}
+`,
+      { actions: [{ click: 'button' }, { wait: 1200 }], output: 'tick sees 1' },
+    ),
     watch('Render the snippet, click the button, and wait a second: the console shows both the new render and what the timer saw. Add `count` to the list in the Experiment console and render again to see the difference.'),
     gotcha(
       'A listener added once with `[]` reads the state of the first render, forever. Click twice and press Enter: the page says 20 but the log says 0. This is the bug behind "my keyboard shortcut uses an old value". Re-subscribe with `[score]`, or read the latest value through an Effect Event.',
@@ -292,7 +315,7 @@ export default function Score() {
     recap(
       'A function remembers the values of the render that created it; an old function kept by a timer or listener keeps old values.',
       'Fix by listing the value (the effect re-runs with a fresh callback), by an updater for state-only changes, or by an Effect Event.',
-      'An Effect Event always reads the latest props and state, is not a dependency, and is called only from effects.',
+      'An Effect Event always reads the latest props and state, is not a dependency, and is called only from effects. Before it, the idiom was a ref: write the newest callback to `latest.current` in an effect and call it from the long-lived timer.',
       'Never fix a stale value by deleting a dependency.',
     ),
   ],

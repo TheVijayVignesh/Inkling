@@ -288,7 +288,7 @@ export default function App() { return <Provider><Outside /></Provider>; }
     ),
     watch('Render the snippet and click the counter button: the console shows which consumers render after each click. Replace `value` by an inline object in the Experiment console to see the extra render.'),
     gotcha(
-      'The inline `value={{ ... }}` is the bug in most context-heavy code: it looks harmless and works, and then every keystroke or tick re-renders a large tree. The symptom is slowness, not an error, so measure render counts (a log in the consumers, or the Profiler in lesson 33) before changing anything. Fix with `useMemo`, by splitting contexts, or by keeping fast-changing state out of context.',
+      'The inline `value={{ ... }}` is the bug in most context-heavy code: it looks harmless and works, and then every keystroke or tick re-renders a large tree. The symptom is slowness, not an error, so measure render counts (a log in the consumers, or the Profiler in lesson 34) before changing anything. Fix with `useMemo`, by splitting contexts, or by keeping fast-changing state out of context.',
       J`
 import { createContext, useContext, useState } from 'react';
 const Ctx = createContext(null);

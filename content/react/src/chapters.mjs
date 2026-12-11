@@ -50,8 +50,9 @@ export const concepts = [
   { id: 'react-controlled-inputs', chapter: 4, new: true, title: 'Controlled and uncontrolled inputs', prerequisites: ['react-composition'] },
   { id: 'react-form-actions', chapter: 4, new: true, title: 'Form actions', prerequisites: ['react-controlled-inputs'] },
   { id: 'react-accessibility', chapter: 4, new: true, title: 'Accessibility', prerequisites: ['react-form-actions'] },
+  { id: 'react-form-validation', chapter: 4, new: true, title: 'Form validation and error display', prerequisites: ['react-accessibility'] },
   // Chapter 5 · Performance and concurrency
-  { id: 'react-memo', chapter: 5, new: true, title: 'memo, useMemo and useCallback', prerequisites: ['react-accessibility'], buildsOn: ['react-context-performance'] },
+  { id: 'react-memo', chapter: 5, new: true, title: 'memo, useMemo and useCallback', prerequisites: ['react-form-validation'], buildsOn: ['react-context-performance'] },
   { id: 'react-profiling', chapter: 5, new: true, title: 'Measuring and fixing renders', prerequisites: ['react-memo'] },
   { id: 'react-suspense', chapter: 5, new: true, title: 'Suspense and lazy loading', prerequisites: ['react-profiling'] },
   { id: 'react-transitions', chapter: 5, new: true, title: 'Transitions and deferred values', prerequisites: ['react-suspense'] },

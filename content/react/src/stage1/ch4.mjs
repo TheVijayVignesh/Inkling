@@ -5,6 +5,31 @@ import { J, F, app, clicks, po, mcq, multi, fb, spot } from '../lib.mjs';
 
 const HS = "import { useState } from 'react';\n";
 const TL = "import { render, screen } from '@testing-library/react';\n";
+const FORM_E = J`
+import { useActionState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+function join(prev, formData) {
+  const name = formData.get('name');
+  return { name, error: formData.get('email').includes('@') ? '' : 'Enter an email' };
+}
+function App() {
+  const [state, formAction] = useActionState(join, { name: '', error: '' });
+  return <form action={formAction}>
+    <input name="name" aria-label="Name" defaultValue={state.name} />
+    <input name="email" aria-label="Email" />
+    <p role="alert">{state.error}</p>
+    <button>Join</button>
+  </form>;
+}
+render(<App />);
+await userEvent.type(screen.getByLabelText('Name'), 'Ada');
+await userEvent.type(screen.getByLabelText('Email'), 'ada');
+await userEvent.click(screen.getByRole('button'));
+console.log('[' + screen.getByLabelText('Name').value + ']', '[' + screen.getByLabelText('Email').value + ']');
+console.log(screen.getByRole('alert').textContent);
+`;
 const EFFECT_NOTE = '(`useEffect(fn, [])` runs `fn` once, after the first render.)';
 
 export default [
@@ -385,20 +410,31 @@ console.log(screen.getByRole('button', { name: 'Save' }).tagName);
       ),
       po(
         'e',
-        2,
-        'The Testing Library queries by role. What is printed?',
+        3,
+        'One `onKeyDown` on the dialog root sees the keys pressed in the buttons inside it. Focus starts on Save. What is printed?',
         J`
-import { render, screen } from '@testing-library/react';
+import { useRef } from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-render(<>
-  <h1>Shop</h1>
-  <nav><ul><li>Tea</li><li>Cake</li></ul></nav>
-  <button>Buy</button>
-</>);
-console.log(screen.getAllByRole('listitem').length, screen.getByRole('heading').textContent, screen.queryByRole('link'));
+function Dialog({ onClose }) {
+  const first = useRef(null);
+  const last = useRef(null);
+  function keys(e) {
+    if (e.key === 'Escape') onClose();
+    if (e.key === 'Tab' && !e.shiftKey && document.activeElement === last.current) { e.preventDefault(); first.current.focus(); }
+  }
+  return <div role="dialog" aria-label="Settings" onKeyDown={keys}>
+    <button ref={first}>Cancel</button><button ref={last}>Save</button>
+  </div>;
+}
+render(<Dialog onClose={() => console.log('closed')} />);
+screen.getByText('Save').focus();
+fireEvent.keyDown(document.activeElement, { key: 'Tab' });
+console.log(document.activeElement.textContent);
+fireEvent.keyDown(document.activeElement, { key: 'Escape' });
 `,
-        '2 Shop null',
-        ['`queryByRole` returns `null` when nothing matches.'],
+        'Cancel\nclosed',
+        ['Key events bubble from the focused button to the dialog; Tab on the last control is redirected.'],
       ),
       multi(
         'f',
@@ -451,6 +487,134 @@ console.log(document.activeElement.textContent);
 `,
         'Close',
         ['`focus()` on a ref moves the keyboard focus; the effect runs after the dialog is on the page.'],
+      ),
+    ],
+  },
+
+  {
+    concept: 'react-form-validation',
+    lesson: {
+      mentalModel:
+        'Put the rules in one pure function that takes the values and returns an `errors` object. An error is a fact about the current values, so derive it in the render instead of storing a copy, and keep only a `touched` flag (set on blur and on submit) to decide when to show it. Link each message to its field with `aria-invalid`, `aria-describedby` (the message id, made with `useId`) and `role="alert"`. Radio buttons share a `name`, use `checked={value === option}` and sit in a `<fieldset>` with a `<legend>`; a file input is uncontrolled. An action can return `{ error }`, and React resets the form after it, so return the typed values and use them as `defaultValue`.',
+      snippet: J`
+import { useState, useId } from 'react';
+
+export default function App() {
+  const id = useId();
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const error = email.includes('@') ? '' : 'Enter an email';
+  const show = touched && error;
+  return <form noValidate onSubmit={(e) => { e.preventDefault(); setTouched(true); }}>
+    <label htmlFor={id}>Email</label>
+    <input id={id} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)}
+      aria-invalid={show ? 'true' : undefined} aria-describedby={show ? id + '-error' : undefined} />
+    {show && <p id={id + '-error'} role="alert">{error}</p>}
+    <button>Send</button>
+  </form>;
+}
+`,
+      gotcha: 'React 19 resets an uncontrolled form after its action finishes, even when the action rejected the data: the visitor sees the error message and an empty field. Return the submitted values from the action and use them as `defaultValue`, or control the fields.',
+      verify: { actions: [{ input: 'input', value: 'ada' }, { focus: 'input' }, { blur: 'input' }, { input: 'input', value: 'ada@x.io' }], texts: ['EmailSend', 'EmailSend', 'EmailSend', 'EmailEnter an emailSend', 'EmailSend'] },
+    },
+    questions: [
+      mcq(
+        'a',
+        1,
+        'Three radio buttons choose a size. Which markup gives the group a name that a screen reader announces?',
+        ['A `<fieldset>` around the radios with `<legend>Size</legend>`', 'A `<div>` around the radios with the text Size above them', 'An `<h3>` with the text Size before the radios', 'The text Size inside a `<p>` beside the first radio'],
+        0,
+        ['Which element does the browser expose as a group with a name?'],
+        { checks: [{ files: app(`${TL}render(<><fieldset><legend>Size</legend></fieldset><div>Size</div><h3>Size</h3></>);\nconsole.log(screen.getAllByRole('group').length, screen.getByRole('group', { name: 'Size' }).tagName);`), output: '1 FIELDSET' }], reasoning: 'MDN fieldset: the legend gives the fieldset group its accessible name; a div or heading creates no group.' },
+      ),
+      fb(
+        'b',
+        2,
+        'Fill the blank so that the message is read as the description of the email field.',
+        J`
+import { render, screen } from '@testing-library/react';
+
+render(<>
+  <input aria-label="Email" aria-___="msg" />
+  <p id="msg">Enter an email</p>
+</>);
+console.log(screen.getByRole('textbox', { description: 'Enter an email' }).tagName);
+`,
+        [['describedby']],
+        { output: 'INPUT' },
+        ['The attribute takes the id of the element that describes this one.'],
+      ),
+      spot(
+        'c',
+        2,
+        'The message shows next to the field, but it is never read out when the field gets focus. Which line is wrong?',
+        J`
+import { render, screen } from '@testing-library/react';
+
+render(<>
+  <label htmlFor="e">Email</label>
+  <input id="e" aria-invalid="true" />
+  <p id="e-error" role="alert">Enter an email</p>
+</>);
+console.log(screen.getByRole('textbox', { description: 'Enter an email' }).id);
+`,
+        [5],
+        { line: 5, text: '  <input id="e" aria-invalid="true" aria-describedby="e-error" />' },
+        { output: 'e' },
+        ['What on the field points at the message?'],
+      ),
+      po(
+        'd',
+        2,
+        'The message is derived from the email and shown once the form is touched. How many alerts are on the page at each of the three logs?',
+        J`
+import { useState } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+function App() {
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const error = email.includes('@') ? '' : 'Enter an email';
+  return <form onSubmit={(e) => { e.preventDefault(); setTouched(true); }}>
+    <input aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+    {touched && error && <p role="alert">{error}</p>}
+    <button>Send</button>
+  </form>;
+}
+render(<App />);
+console.log(screen.queryAllByRole('alert').length);
+await userEvent.click(screen.getByRole('button'));
+console.log(screen.queryAllByRole('alert').length);
+await userEvent.type(screen.getByLabelText('Email'), '@x');
+console.log(screen.queryAllByRole('alert').length);
+`,
+        '0\n1\n0',
+        ['`touched` stays true once set; the message depends on the current email as well.'],
+      ),
+      mcq(
+        'e',
+        3,
+        'The action returns the name it received but not the email. A visitor types a name and an invalid email, then submits. What do the two fields hold afterwards?\n' + F(FORM_E),
+        ['Name `Ada`, email `ada`: React keeps what was typed', 'Name `Ada`, email empty', 'Both fields empty', 'Name empty, email `ada`'],
+        1,
+        ['After the action React resets the form to the default values.'],
+        { checks: [{ files: app(FORM_E), output: '[Ada] []\nEnter an email' }] },
+      ),
+      multi(
+        'f',
+        3,
+        'Which statements about validating forms are true? Pick every one.',
+        ['An error that can be worked out from the current values does not need its own state', '`aria-describedby` takes the id of the element that holds the message', 'A file input can be controlled with `value={file}`', 'After a form action finishes, React resets an uncontrolled field even if the action reported an error', 'Disabling the submit button while the form is invalid is the clearest way to tell the visitor what to fix'],
+        [0, 1, 3],
+        ['What does a visitor learn from a button that simply cannot be pressed?'],
+        {
+          checks: [
+            { files: app(`${TL}render(<><input aria-label="Email" aria-describedby="m" /><p id="m">Enter an email</p></>);\nconsole.log(screen.getByRole('textbox', { description: 'Enter an email' }).tagName);`), output: 'INPUT' },
+            { files: app("export default function App() { return <input type=\"file\" value=\"x\" onChange={() => {}} />; }"), error: 'InvalidStateError' },
+          ],
+          reasoning: 'react.dev useActionState and form: the form resets after the action (shown in the lesson\'s Watch-out run); MDN input type=file: the value of a file input can only be set to an empty string; derived values need no state (react.dev, You Might Not Need an Effect); a disabled button gives no reason.',
+        },
       ),
     ],
   },
