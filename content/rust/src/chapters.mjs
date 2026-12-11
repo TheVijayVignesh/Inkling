@@ -51,6 +51,7 @@ export const concepts = [
   { id: 'rust-box-rc', chapter: 5, new: true, title: 'Box, Rc and Weak', prerequisites: ['rust-trait-objects'], buildsOn: ['rust-ownership'] },
   { id: 'rust-interior-mutability', chapter: 5, new: true, title: 'Interior mutability', prerequisites: ['rust-box-rc'] },
   { id: 'rust-drop-raii', chapter: 5, new: true, title: 'Drop and RAII', prerequisites: ['rust-interior-mutability'] },
+  { id: 'rust-cow', chapter: 5, new: true, title: 'Clone on write: Rc::make_mut and Cow', prerequisites: ['rust-drop-raii', 'rust-strings'], buildsOn: ['rust-box-rc'] },
   { id: 'rust-modules-cargo', chapter: 6, new: true, title: 'Modules, crates and Cargo', prerequisites: ['rust-traits'], buildsOn: ['rust-structs'] },
   { id: 'rust-testing', chapter: 6, new: true, title: 'Testing', prerequisites: ['rust-modules-cargo', 'rust-result'] },
   { id: 'rust-compiler-errors', chapter: 6, new: true, title: 'Reading compiler errors and Clippy', prerequisites: ['rust-testing'], buildsOn: ['rust-lifetimes', 'rust-traits'] },

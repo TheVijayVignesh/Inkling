@@ -362,6 +362,20 @@
       "chapter": 5
     },
     {
+      "id": "rust-cow",
+      "language": "rust",
+      "title": "Clone on write: Rc::make_mut and Cow",
+      "prerequisites": [
+        "rust-drop-raii",
+        "rust-strings"
+      ],
+      "stage": 1,
+      "chapter": 5,
+      "buildsOn": [
+        "rust-box-rc"
+      ]
+    },
+    {
       "id": "rust-modules-cargo",
       "language": "rust",
       "title": "Modules, crates and Cargo",
@@ -5029,6 +5043,141 @@
         {
           "title": "Error index: E0509 (moving out of a Drop type)",
           "url": "https://doc.rust-lang.org/error_codes/E0509.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-cow",
+      "conceptId": "rust-cow",
+      "mentalModel": "Clone on write: pay for a copy only when you write and something is in the way. Rc::make_mut(&mut rc) changes shared data in place when the Rc is the only owner, and otherwise gives this Rc its own clone so the other owners keep the old value; Rc::get_mut gives &mut only to a sole owner (None otherwise), Rc::try_unwrap moves the value out of the last owner, and Rc::ptr_eq asks whether two Rcs share one allocation (== compares the values). Cow<str> is Borrowed(&str) or Owned(String): a function that only sometimes changes its input returns it, to_mut copies on first write and into_owned gives a String. A Borrowed Cow still has to borrow from something that outlives it (E0515 for a local).",
+      "snippet": "use std::borrow::Cow;\nuse std::rc::Rc;\nfn clean(s: &str) -> Cow<'_, str> {\n    if s.contains(' ') { Cow::Owned(s.replace(' ', \"_\")) } else { Cow::Borrowed(s) }\n}\nfn main() {\n    let mut a = Rc::new(vec![1, 2]);\n    let b = Rc::clone(&a);\n    Rc::make_mut(&mut a).push(3);\n    println!(\"{:?} {:?} {}\", a, b, Rc::ptr_eq(&a, &b));\n    let x = clean(\"one two\");\n    let y = clean(\"plain\");\n    println!(\"{x} {y} {}\", matches!(y, Cow::Borrowed(_)));\n}",
+      "gotcha": "Cow::Borrowed(&local) cannot be returned: the local is dropped at the end of the function (E0515); return Cow::Owned(local).",
+      "questionIds": [
+        "rust-s1-cow-a",
+        "rust-s1-cow-b",
+        "rust-s1-cow-c",
+        "rust-s1-cow-d",
+        "rust-s1-cow-e",
+        "rust-s1-cow-f",
+        "rust-s1-cow-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "[1, 2, 3] [1, 2] false\none_two plain true\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A value has two owners, and `Rc::get_mut` asks for a mutable reference to it. What does this program show?",
+          "code": "use std::rc::Rc;\n\nfn main() {\n    let mut a = Rc::new(String::from(\"x\"));\n    let b = Rc::clone(&a);\n    println!(\"{}\", Rc::get_mut(&mut a).is_none());\n    drop(b);\n    println!(\"{}\", Rc::get_mut(&mut a).is_some());\n}",
+          "choices": [
+            "true, then true",
+            "false, then true",
+            "true, then false",
+            "It panics on the first get_mut"
+          ],
+          "correct": 0,
+          "reveal": "`Rc::get_mut` gives `Some(&mut T)` only when there is exactly one owner (and no Weak); with two owners it returns `None`, it does not panic. After `b` is dropped the count is back to 1, so the second call is `Some`. A mutable reference into shared data is the one thing Rc must never hand out."
+        },
+        {
+          "kind": "explain",
+          "title": "ptr_eq, try_unwrap: identity and taking the value out",
+          "text": "`==` on two Rcs compares the values inside; `Rc::ptr_eq(&a, &b)` asks the other question: do they point at the same allocation? Two separate `Rc::new(vec![1])` are equal but not `ptr_eq`. `Rc::try_unwrap(rc)` moves the value out when you are the only owner (`Ok(value)`), and gives the Rc back inside `Err` when others remain. It is how a shared value becomes owned again when the sharing is over.",
+          "code": "use std::rc::Rc;\n\nfn main() {\n    let a = Rc::new(vec![1]);\n    let b = Rc::clone(&a);\n    let c = Rc::new(vec![1]);\n    println!(\"{} {} {}\", Rc::ptr_eq(&a, &b), Rc::ptr_eq(&a, &c), a == c);\n    let s = Rc::new(String::from(\"s\"));\n    let t = Rc::clone(&s);\n    let back = Rc::try_unwrap(s).unwrap_err();\n    drop(t);\n    println!(\"{}\", Rc::try_unwrap(back).unwrap());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true false true\ns\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "make_mut: clone on write for Rc",
+          "text": "`Rc::make_mut(&mut rc)` is the usual way to change a shared value. If the Rc is the only owner it returns `&mut T` to the value in place. If others exist it first clones the value, makes this Rc point at the clone, and returns a reference to that. The other owners keep the old value untouched, so the clone is paid only when sharing is actually in the way. It needs `T: Clone`.",
+          "code": "use std::rc::Rc;\n\nfn main() {\n    let mut a = Rc::new(vec![1, 2]);\n    let b = Rc::clone(&a);\n    Rc::make_mut(&mut a).push(3);\n    println!(\"{:?} {:?} {}\", a, b, Rc::ptr_eq(&a, &b));\n    Rc::make_mut(&mut a).push(4);\n    println!(\"{:?} {}\", a, Rc::strong_count(&b));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 2, 3] [1, 2] false\n[1, 2, 3, 4] 1\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Cow: borrowed until it must be owned",
+          "text": "`Cow<'a, B>` (\"clone on write\") is an enum with two cases: `Borrowed(&'a B)` and `Owned(<B as ToOwned>::Owned)`; for text it is `Cow<'a, str>`, borrowing a `&str` or owning a `String`. A function that only sometimes changes its input returns a Cow: the unchanged case costs no allocation, and the caller still gets one type, which derefs to `&str`. `into_owned()` turns either case into a `String`.",
+          "code": "use std::borrow::Cow;\n\nfn shout(s: &str) -> Cow<'_, str> {\n    if s.ends_with('!') { Cow::Borrowed(s) } else { Cow::Owned(format!(\"{s}!\")) }\n}\n\nfn main() {\n    let a = shout(\"hey!\");\n    let b = shout(\"hey\");\n    println!(\"{} {} {a} {b}\", matches!(a, Cow::Borrowed(_)), matches!(b, Cow::Owned(_)));\n    let owned: String = b.into_owned();\n    println!(\"{}\", owned.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true true hey! hey!\n4\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "to_mut: copy only when you write",
+          "text": "A Cow can start borrowed and become owned later. `to_mut()` returns `&mut` to the owned value: if the Cow is still `Borrowed` it first clones the data into `Owned`, and if it is already `Owned` it does nothing. This is the same idea as `Rc::make_mut`, for one owner instead of many: reading never copies, the first write copies once. The borrowed original is never changed.",
+          "code": "use std::borrow::Cow;\n\nfn main() {\n    let data = [3, 1, 2];\n    let mut c = Cow::Borrowed(&data[..]);\n    println!(\"{}\", matches!(c, Cow::Borrowed(_)));\n    c.to_mut().sort();\n    println!(\"{} {:?} {:?}\", matches!(c, Cow::Owned(_)), c, data);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "true\ntrue [1, 2, 3] [3, 1, 2]\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. Two owners share the vector, so `make_mut` clones it for `a` before pushing 3: `a` is [1, 2, 3], `b` still [1, 2], and they no longer share (`ptr_eq` is false). `clean(\"one two\")` has a space, so it builds an owned String \"one_two\"; `clean(\"plain\")` returns its input as `Borrowed`, so the last test is true.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 2, 3] [1, 2] false\none_two plain true\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "A Cow that borrows must borrow from something that outlives it. Returning `Cow::Borrowed(&s)` where `s` is a local String is E0515, \"cannot return value referencing local variable\": the String is dropped at the end of the function. The fix is `Cow::Owned(s)`, which moves the String into the Cow.",
+          "code": "use std::borrow::Cow;\nfn tag() -> Cow<'static, str> {\n    let s = String::from(\"tag\");\n    Cow::Borrowed(&s)\n}\nfn main() {\n    println!(\"{}\", tag());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 4,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot return value referencing local variable `s`",
+                "code": "E0515"
+              }
+            ],
+            "compiler": "error[E0515]: cannot return value referencing local variable `s`\n --> main.rs:4:5\n  |\n4 |     Cow::Borrowed(&s)\n  |     ^^^^^^^^^^^^^^--^\n  |     |             |\n  |     |             `s` is borrowed here\n  |     returns a value referencing data owned by the current function\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0515`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Rc::ptr_eq compares identity, == compares values; get_mut gives &mut only to a sole owner; try_unwrap returns the value if you are the last owner, else the Rc in Err.",
+            "Rc::make_mut changes shared data with clone on write: in place when unshared, otherwise the Rc gets its own copy and others keep the old one.",
+            "Cow<str> is Borrowed or Owned: return it when a function only sometimes changes its input; to_mut copies on first write, into_owned gives a String.",
+            "A Borrowed Cow still follows the borrow rules: it cannot point at a local that is dropped (E0515)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "std: Rc (ptr_eq, get_mut, make_mut, try_unwrap)",
+          "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html"
+        },
+        {
+          "title": "std: Cow",
+          "url": "https://doc.rust-lang.org/std/borrow/enum.Cow.html"
+        },
+        {
+          "title": "The Rust Book: Rc<T>, the reference counted smart pointer",
+          "url": "https://doc.rust-lang.org/book/ch15-04-rc.html"
+        },
+        {
+          "title": "Error index: E0515 (return of a reference to a local)",
+          "url": "https://doc.rust-lang.org/error_codes/E0515.html"
         }
       ]
     },
@@ -11330,6 +11479,148 @@
       "hints": [
         "forget and ManuallyDrop both skip the destructor.",
         "let _ = value drops the value at once."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-cow-a",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "ptr_eq asks about identity, == about the values. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::borrow::Cow;\nuse std::rc::Rc;\nfn main() {\n    let a = Rc::new(5);\n    let b = Rc::clone(&a);\n    let c = Rc::new(5);\n    println!(\"{} {} {}\", Rc::ptr_eq(&a, &b), Rc::ptr_eq(&a, &c), *a == *c);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Only a clone points at the same allocation.",
+        "Two separate Rc::new calls make two allocations with equal contents."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "true false true\n"
+    },
+    {
+      "id": "rust-s1-cow-b",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Two Rcs share a vector and one of them calls make_mut before pushing. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::borrow::Cow;\nuse std::rc::Rc;\nfn main() {\n    let mut a = Rc::new(vec![1, 2]);\n    let b = Rc::clone(&a);\n    Rc::make_mut(&mut a).push(3);\n    println!(\"{:?} {}\", b, Rc::strong_count(&b));\n}\n```",
+      "choices": [
+        "[1, 2] 1: the pushing Rc was given its own copy",
+        "[1, 2, 3] 2: both owners see the push",
+        "It panics because the value is shared",
+        "rustc rejects it because an Rc is read-only"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "make_mut is allowed to change shared data.",
+        "Look at what happens to the owner that did not call it."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-cow-c",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "rustc rejects this function because a Cow borrows from a local String. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::borrow::Cow;\nfn tag() -> Cow<'static, str> {\n    let s = String::from(\"tag\");\n    Cow::Borrowed(&s)\n}\nfn main() {\n    println!(\"{}\", tag());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0515"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The message says it cannot return a value referencing a local variable.",
+        "It is the same error as returning &local."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-cow-d",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A Cow is borrowed until it is written to. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::borrow::Cow;\nuse std::rc::Rc;\nfn main() {\n    let mut c: Cow<str> = Cow::Borrowed(\"abc\");\n    println!(\"{}\", c.len());\n    c.to_mut().push('d');\n    println!(\"{c} {}\", matches!(c, Cow::Owned(_)));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Reading a Cow works the same in both cases.",
+        "The first to_mut on a Borrowed value makes it Owned."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "3\nabcd true\n"
+    },
+    {
+      "id": "rust-s1-cow-e",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows a b?\n```rust\nuse std::borrow::Cow;\nfn tidy(s: &str) -> Cow<'_, str> {\n    if s.contains('\\t') {\n        Cow::Owned(s.replace('\\t', \" \"))\n    } else {\n        s\n    }\n}\nfn main() {\n    println!(\"{}\", tidy(\"a\\tb\"));\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "Both branches must have the type the function returns.",
+        "The else branch returns a plain &str."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-cow-f",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the function that gives this Rc its own copy before changing it.\n```rust\nuse std::rc::Rc;\n\nfn main() {\n    let mut a = Rc::new(vec![1]);\n    let b = Rc::clone(&a);\n    Rc::___(&mut a).push(2);\n    println!(\"{:?} {:?}\", a, b);\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "make_mut"
+          ]
+        ]
+      },
+      "hints": [
+        "It clones only when someone else shares the value.",
+        "The name says what it does to a shared value: it makes it mutable."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-cow-g",
+      "conceptIds": [
+        "rust-cow"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Each snippet is inside fn main with Rc and Cow imported. Which snippets print true?",
+      "choices": [
+        "let a = Rc::new(1); let b = Rc::clone(&a); println!(\"{}\", Rc::ptr_eq(&a, &b));",
+        "let a = Rc::new(1); let b = Rc::new(1); println!(\"{}\", Rc::ptr_eq(&a, &b));",
+        "let mut a = Rc::new(1); let _b = Rc::clone(&a); println!(\"{}\", Rc::get_mut(&mut a).is_some());",
+        "let mut a = Rc::new(1); println!(\"{}\", Rc::get_mut(&mut a).is_some());",
+        "let s = String::from(\"x\"); let c: Cow<str> = Cow::Borrowed(&s); println!(\"{}\", matches!(c, Cow::Owned(_)));"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          3
+        ]
+      },
+      "hints": [
+        "get_mut needs a sole owner.",
+        "A Cow built with Cow::Borrowed is Borrowed until written to."
       ],
       "difficulty": 3
     },

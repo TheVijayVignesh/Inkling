@@ -89,6 +89,14 @@
       "code": "b851fd8770ad",
       "output": "B\n"
     },
+    "rust-s1-cow-a": {
+      "code": "8ccb520b97cc",
+      "output": "true false true\n"
+    },
+    "rust-s1-cow-d": {
+      "code": "bca9c08ddce6",
+      "output": "3\nabcd true\n"
+    },
     "rust-s1-drop-raii-a": {
       "code": "cbebba11d110",
       "output": "end\ndrop c\ndrop b\ndrop a\n"

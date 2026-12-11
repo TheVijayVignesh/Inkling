@@ -6,7 +6,7 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: rustc 1.97.1 (edition 2024), native (aarch64-apple-darwin), sandboxed; the app shows these recorded runs. Predict-output keys are filled by
 compiling once and running the program three times (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (2).
 
-318 questions over 44 concepts. mcq correct positions: {"0":11,"1":13,"2":16,"3":12}.
+325 questions over 45 concepts. mcq correct positions: {"0":12,"1":13,"2":16,"3":12}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -328,6 +328,13 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-performance-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-performance-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-performance-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-cow-a` | predict_output | execution (rustc, native) | key filled: "true false true\n" |
+| `rust-s1-cow-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-cow-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-cow-d` | predict_output | execution (rustc, native) | key filled: "3\nabcd true\n" |
+| `rust-s1-cow-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 6 fixed = intended |
+| `rust-s1-cow-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-cow-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
 
 ## Lesson steps
 
@@ -375,6 +382,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 - rust-unsafe-ub guess: execution (rustc, native)
 - rust-macros guess: execution (rustc, native)
 - rust-performance guess: execution (rustc, native)
+- rust-cow guess: execution (rustc, native)
 - primer selfcheck 8: execution (rustc, native)
 - primer selfcheck 9: execution (rustc, native)
 - primer selfcheck 10: execution (rustc, native)
