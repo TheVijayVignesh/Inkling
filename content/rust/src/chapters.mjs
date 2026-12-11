@@ -59,6 +59,7 @@ export const concepts = [
   { id: 'rust-compiler-errors', chapter: 6, new: true, title: 'Reading compiler errors and Clippy', prerequisites: ['rust-testing'], buildsOn: ['rust-lifetimes', 'rust-traits'] },
   { id: 'rust-threads', chapter: 7, new: true, title: 'Threads', prerequisites: ['rust-closures'], buildsOn: ['rust-box-rc'] },
   { id: 'rust-sync', chapter: 7, new: true, title: 'Shared state and channels', prerequisites: ['rust-threads'] },
+  { id: 'rust-sync-deep', chapter: 7, new: true, title: 'Deadlock, poisoning and Condvar', prerequisites: ['rust-sync'] },
   { id: 'rust-send-sync', chapter: 7, new: true, title: 'Send, Sync and atomics', prerequisites: ['rust-sync'] },
   { id: 'rust-async', chapter: 7, new: true, title: 'Async and await', prerequisites: ['rust-send-sync'], buildsOn: ['rust-assoc-types'] },
   { id: 'rust-unsafe-ub', chapter: 8, new: true, title: 'Unsafe Rust and undefined behaviour', prerequisites: ['rust-send-sync', 'rust-drop-raii'] },

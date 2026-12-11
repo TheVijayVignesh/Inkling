@@ -337,6 +337,14 @@
       "code": "ad5c33689760",
       "output": "24\n"
     },
+    "rust-s1-sync-deep-a": {
+      "code": "720bb098e0f2",
+      "output": "true false\n"
+    },
+    "rust-s1-sync-deep-d": {
+      "code": "d1062d273e98",
+      "output": "true\n"
+    },
     "rust-s1-sync-h": {
       "code": "415b918571e1",
       "output": "3 false\n3 true\nfalse\n"

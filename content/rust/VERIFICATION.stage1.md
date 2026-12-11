@@ -6,7 +6,7 @@ checked when the pack was built; the build fails on any mismatch.
 Execution engine: rustc 1.97.1 (edition 2024), native (aarch64-apple-darwin), sandboxed; the app shows these recorded runs. Predict-output keys are filled by
 compiling once and running the program three times (src/keys.json); docs-verified checks are listed in UNVERIFIED.json (2).
 
-339 questions over 47 concepts. mcq correct positions: {"0":13,"1":13,"2":17,"3":12}.
+346 questions over 48 concepts. mcq correct positions: {"0":14,"1":13,"2":17,"3":12}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -328,10 +328,10 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-performance-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-performance-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-performance-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-variance-hrtb-a` | predict_output | execution (rustc, native) | key filled: "static owned\n" |
+| `rust-s1-variance-hrtb-a` | predict_output | execution (rustc, native) | key matches the stored key: "static owned\n" |
 | `rust-s1-variance-hrtb-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-variance-hrtb-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-variance-hrtb-d` | predict_output | execution (rustc, native) | key filled: "xp\n" |
+| `rust-s1-variance-hrtb-d` | predict_output | execution (rustc, native) | key matches the stored key: "xp\n" |
 | `rust-s1-variance-hrtb-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-variance-hrtb-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-variance-hrtb-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
@@ -349,6 +349,13 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-collections-practice-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 5 fixed = intended |
 | `rust-s1-collections-practice-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-collections-practice-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
+| `rust-s1-sync-deep-a` | predict_output | execution (rustc, native) | key filled: "true false\n" |
+| `rust-s1-sync-deep-b` | mcq | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-sync-deep-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
+| `rust-s1-sync-deep-d` | predict_output | execution (rustc, native) | key filled: "true\n" |
+| `rust-s1-sync-deep-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 12 fixed = intended |
+| `rust-s1-sync-deep-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-sync-deep-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
 
 ## Lesson steps
 
@@ -399,6 +406,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 - rust-variance-hrtb guess: execution (rustc, native)
 - rust-cow guess: execution (rustc, native)
 - rust-collections-practice guess: execution (rustc, native)
+- rust-sync-deep guess: execution (rustc, native)
 - primer selfcheck 8: execution (rustc, native)
 - primer selfcheck 9: execution (rustc, native)
 - primer selfcheck 10: execution (rustc, native)
