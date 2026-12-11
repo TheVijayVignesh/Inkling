@@ -446,6 +446,17 @@
       ]
     },
     {
+      "id": "rust-reading-parsers",
+      "language": "rust",
+      "title": "Reading parsers and index-linked lists",
+      "prerequisites": [
+        "rust-compiler-errors",
+        "rust-box-rc"
+      ],
+      "stage": 1,
+      "chapter": 6
+    },
+    {
       "id": "rust-threads",
       "language": "rust",
       "title": "Threads",
@@ -6049,6 +6060,131 @@
         {
           "title": "The Rust Reference: Diagnostic attributes (allow, expect)",
           "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-reading-parsers",
+      "conceptId": "rust-reading-parsers",
+      "mentalModel": "Two shapes that real crates use, read as a technique. A recursive-descent parser has one function per precedence level (loosest first: expr for +, term for *, atom for a digit or a parenthesis that restarts at expr), each calling the next level down for its operands and looping while it sees its own operator, and all share one cursor passed as &mut usize that ends at the first unused character. A loop that keeps a running value groups left to right; recursion on the right of - or / groups right to left, a classic bug. An index-linked list keeps its nodes in a Vec and links by Option<usize>; when reading it, check that every operation updates head, tail and both neighbours, that no link points at a removed slot, and that no reference into the Vec lives across a push (E0499).",
+      "snippet": "fn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"(1+2)*3\", &mut 0)); }",
+      "gotcha": "A reference into the Vec of nodes blocks pushing to it (E0499): hold indices, not references.",
+      "questionIds": [
+        "rust-s1-reading-parsers-a",
+        "rust-s1-reading-parsers-b",
+        "rust-s1-reading-parsers-c",
+        "rust-s1-reading-parsers-d",
+        "rust-s1-reading-parsers-e",
+        "rust-s1-reading-parsers-f",
+        "rust-s1-reading-parsers-g"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "9\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. This is a recursive-descent calculator: one function per level, and a position `i` shared by all of them. What does it print for `1+2*3`?",
+          "code": "fn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"1+2*3\", &mut 0)); }",
+          "choices": [
+            "7",
+            "9",
+            "6",
+            "It panics"
+          ],
+          "correct": 0,
+          "reveal": "`expr` handles `+` and calls `term` for each operand, and `term` handles `*` and calls `atom`. So in `1+2*3` the operands of `+` are `1` and the whole term `2*3`: the multiplication is finished first, 1 + 6 = 7. The level that is called deepest binds tightest: that is how precedence is written without any table."
+        },
+        {
+          "kind": "explain",
+          "title": "Reading it: one function per level, one shared cursor",
+          "text": "To read a parser, find the levels and the cursor. Here there are three levels, from loosest to tightest: `expr` (`+`), `term` (`*`) and `atom` (a digit, or a parenthesis that starts again at `expr`). Each function first calls the next level down for its left operand, then loops while it sees its own operator. All of them advance the same `i` (passed as `&mut usize`), so when a function returns, `i` points at the first character it did not use. Adding an operator is adding or editing one level.",
+          "code": "fn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"2*(3+4)\", &mut 0)); }",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "14\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Loop or recursion: associativity",
+          "text": "The shape of the loop decides how equal operators group. A loop that keeps the running value (`v -= x` for each next operand) is left-associative: `10 - 4 - 3` is `(10 - 4) - 3`, which is 3. If the function instead calls itself for the rest (`first - rest(...)`), the grouping becomes `10 - (4 - 3)`, which is 9, a classic bug in hand-written parsers. In a parser you are reading, check how each level combines its operands: the recursion on the right of `-` or `/` is where the trouble starts.",
+          "code": "fn left(t: &[i64]) -> i64 {\n    let mut v = t[0];\n    for x in &t[1..] { v -= x; }\n    v\n}\nfn right(t: &[i64]) -> i64 {\n    if t.len() == 1 { t[0] } else { t[0] - right(&t[1..]) }\n}\nfn main() {\n    println!(\"{} {}\", left(&[10, 4, 3]), right(&[10, 4, 3]));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 9\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "A list linked by indices",
+          "text": "Rust cannot easily build a linked list from references: nodes would point at each other, and the borrow checker forbids it. The usual answer is an arena: all nodes live in one `Vec<Node>`, and a link is the index of another node, as `Option<usize>` (None is the end). Reading such code, find the fields that name the ends (`head`, and `tail` in a doubly linked list) and every place that changes a link. `push_front` stores the old head in the new node and makes the new index the head, so the list reads newest first.",
+          "code": "struct Node { val: i32, next: Option<usize> }\nstruct List { nodes: Vec<Node>, head: Option<usize> }\nimpl List {\n    fn push_front(&mut self, val: i32) {\n        self.nodes.push(Node { val, next: self.head });\n        self.head = Some(self.nodes.len() - 1);\n    }\n    fn to_vec(&self) -> Vec<i32> {\n        let (mut out, mut cur) = (vec![], self.head);\n        while let Some(i) = cur { out.push(self.nodes[i].val); cur = self.nodes[i].next; }\n        out\n    }\n}\nfn main() { let mut l = List { nodes: vec![], head: None }; for v in 1..=3 { l.push_front(v); } println!(\"{:?}\", l.to_vec()); }",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[3, 2, 1]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "What to check in index-linked code",
+          "text": "An index is only a number, so nothing stops it from being stale. Check four things. First, each operation updates every field that depends on it: pushing to an empty list must set both `head` and `tail`; removing the last node must reset both. Second, links on both sides of a removed node are repaired (`prev.next` and `next.prev`). Third, a removed slot is either never reused or put on a free list, so no link still points at it. Fourth, a returned `&` into the Vec is gone before the Vec is pushed to."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `expr` calls `term`, which calls `atom`; `atom` sees `(`, skips it, and starts again at `expr`, which reads 1, sees +, reads 2, stops at `)` and returns 3. `atom` skips the `)` and gives 3 back to `term`, which now sees `*` and multiplies by the next atom, 3. The result is 9, and `i` ends at 7, the length of the input.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "9\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Indices avoid pointers, but a reference into the Vec still borrows the whole Vec. Holding `&mut nodes[0]` while calling `nodes.push` is E0499, \"cannot borrow `nodes` as mutable more than once\": the push might move every node. Work with indices (`nodes[i].next = Some(j)`) and finish with a reference before the next push.",
+          "code": "struct Node { val: i32, next: Option<usize> }\nfn main() {\n    let mut nodes = vec![Node { val: 1, next: None }];\n    let first = &mut nodes[0];\n    nodes.push(Node { val: 2, next: None });\n    first.next = Some(1);\n    println!(\"{} {}\", nodes.len(), nodes[0].val);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 5,
+                "col": 5,
+                "severity": "error",
+                "message": "cannot borrow `nodes` as mutable more than once at a time",
+                "code": "E0499"
+              }
+            ],
+            "compiler": "error[E0499]: cannot borrow `nodes` as mutable more than once at a time\n --> main.rs:5:5\n  |\n4 |     let first = &mut nodes[0];\n  |                      ----- first mutable borrow occurs here\n5 |     nodes.push(Node { val: 2, next: None });\n  |     ^^^^^ second mutable borrow occurs here\n6 |     first.next = Some(1);\n  |     -------------------- first borrow later used here\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0499`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "To read a recursive-descent parser: list the levels (loosest first), find the shared cursor, and see which operator each loop handles.",
+            "The deepest function called binds tightest; a loop over operands groups left to right, recursion on the right gives right-to-left.",
+            "An index-linked list keeps nodes in a Vec and links by Option<usize>; check every operation updates head, tail and both neighbours.",
+            "A reference into the Vec blocks pushes to it (E0499): hold indices, not references."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Book: Storing lists of values with vectors",
+          "url": "https://doc.rust-lang.org/book/ch08-01-vectors.html"
+        },
+        {
+          "title": "The Rust Book: Using Box<T> (the cons list)",
+          "url": "https://doc.rust-lang.org/book/ch15-01-box.html"
+        },
+        {
+          "title": "Error index: E0499 (two mutable borrows at once)",
+          "url": "https://doc.rust-lang.org/error_codes/E0499.html"
         }
       ]
     },
@@ -13179,6 +13315,147 @@
       "hints": [
         "The last label shows where the borrow is still needed.",
         "A borrow ends at its last use: make that use come earlier."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-reading-parsers-a",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The levels of this parser are expr, then term, then atom. What does it print?\n```rust\nfn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"2*3+4\", &mut 0)); }\n```",
+      "answerKey": null,
+      "hints": [
+        "term finishes 2*3 before expr adds.",
+        "atom reads a single digit."
+      ],
+      "difficulty": 1
+    },
+    {
+      "id": "rust-s1-reading-parsers-b",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This parser handles + and *. Which function must change so that `-` is accepted at the same level as `+`, as in 9-4+1?\n```rust\nfn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"9-4+1\", &mut 0)); }\n```",
+      "choices": [
+        "expr",
+        "term",
+        "atom",
+        "main"
+      ],
+      "answerKey": {
+        "correct": 0
+      },
+      "hints": [
+        "The operator belongs to the level that loops over it.",
+        "The level of + is the loosest one."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-reading-parsers-c",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "After expr returns, `i` is the number of characters the parser used. What does this program print? (Answer with a number.)\n```rust\nfn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); *i += 1; return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { let mut i = 0; expr(b\"1+2)3\", &mut i); println!(\"{i}\"); }\n```",
+      "answerKey": {
+        "accept": [
+          "3"
+        ],
+        "match": "number"
+      },
+      "hints": [
+        "A level stops at a character that is not its operator.",
+        "The text is 1+2)3."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-reading-parsers-d",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "How operands are combined decides the grouping. What does this program show?\n```rust\nfn left(t: &[i64]) -> i64 {\n    let mut v = t[0];\n    for x in &t[1..] { v -= x; }\n    v\n}\nfn right(t: &[i64]) -> i64 {\n    if t.len() == 1 { t[0] } else { t[0] - right(&t[1..]) }\n}\nfn main() {\n    println!(\"{} {}\", left(&[20, 5, 2]), right(&[20, 5, 2]));\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "left subtracts one operand after another.",
+        "right subtracts the result of the rest."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-reading-parsers-e",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This parser should print 9 for (1+2)*3 but prints 3. Which one line should change?\n```rust\nfn expr(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = term(t, i);\n    while *i < t.len() && t[*i] == b'+' { *i += 1; v += term(t, i); }\n    v\n}\nfn term(t: &[u8], i: &mut usize) -> i64 {\n    let mut v = atom(t, i);\n    while *i < t.len() && t[*i] == b'*' { *i += 1; v *= atom(t, i); }\n    v\n}\nfn atom(t: &[u8], i: &mut usize) -> i64 {\n    if t[*i] == b'(' { *i += 1; let v = expr(t, i); return v; }\n    *i += 1;\n    (t[*i - 1] - b'0') as i64\n}\nfn main() { println!(\"{}\", expr(b\"(1+2)*3\", &mut 0)); }\n```",
+      "answerKey": {
+        "lines": [
+          12
+        ]
+      },
+      "hints": [
+        "After the inner expression the cursor is still on a character.",
+        "The closing parenthesis must be consumed before returning."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-reading-parsers-f",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the field that holds the index of the following node.\n```rust\nstruct Node { val: i32, next: Option<usize> }\nstruct List { nodes: Vec<Node>, head: Option<usize> }\nimpl List {\n    fn push_front(&mut self, val: i32) {\n        self.nodes.push(Node { val, next: self.head });\n        self.head = Some(self.nodes.len() - 1);\n    }\n    fn to_vec(&self) -> Vec<i32> {\n        let (mut out, mut cur) = (vec![], self.head);\n        while let Some(i) = cur { out.push(self.nodes[i].val); cur = self.nodes[i].___; }\n        out\n    }\n}\nfn main() { let mut l = List { nodes: vec![], head: None }; for v in 1..=3 { l.push_front(v); } println!(\"{:?}\", l.to_vec()); }\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "next"
+          ]
+        ]
+      },
+      "hints": [
+        "The loop follows the chain one node at a time.",
+        "It is the field read in the same expression a line above."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-reading-parsers-g",
+      "conceptIds": [
+        "rust-reading-parsers"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these inputs does the parser of this lesson evaluate to 9?",
+      "choices": [
+        "(1+2)*3",
+        "1+2*3",
+        "3*(1+2)",
+        "1+(2*4)",
+        "(1+2*3)"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Work out each as the parser does: tightest level first.",
+        "Parentheses start again at the loosest level."
       ],
       "difficulty": 3
     },

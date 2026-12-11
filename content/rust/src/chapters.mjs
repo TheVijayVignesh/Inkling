@@ -58,6 +58,7 @@ export const concepts = [
   { id: 'rust-modules-cargo', chapter: 6, new: true, title: 'Modules, crates and Cargo', prerequisites: ['rust-traits'], buildsOn: ['rust-structs'] },
   { id: 'rust-testing', chapter: 6, new: true, title: 'Testing', prerequisites: ['rust-modules-cargo', 'rust-result'] },
   { id: 'rust-compiler-errors', chapter: 6, new: true, title: 'Reading compiler errors and Clippy', prerequisites: ['rust-testing'], buildsOn: ['rust-lifetimes', 'rust-traits'] },
+  { id: 'rust-reading-parsers', chapter: 6, new: true, title: 'Reading parsers and index-linked lists', prerequisites: ['rust-compiler-errors', 'rust-box-rc'] },
   { id: 'rust-threads', chapter: 7, new: true, title: 'Threads', prerequisites: ['rust-closures'], buildsOn: ['rust-box-rc'] },
   { id: 'rust-sync', chapter: 7, new: true, title: 'Shared state and channels', prerequisites: ['rust-threads'] },
   { id: 'rust-sync-deep', chapter: 7, new: true, title: 'Deadlock, poisoning and Condvar', prerequisites: ['rust-sync'] },

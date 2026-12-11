@@ -297,6 +297,14 @@
       "code": "547931c7836b",
       "output": "0 true\n1 true\n"
     },
+    "rust-s1-reading-parsers-a": {
+      "code": "443d3315ac3f",
+      "output": "10\n"
+    },
+    "rust-s1-reading-parsers-d": {
+      "code": "376847dbbcd9",
+      "output": "13 17\n"
+    },
     "rust-s1-result-a": {
       "code": "2369f016b2d2",
       "output": "ok 8\nerr negative\n"
