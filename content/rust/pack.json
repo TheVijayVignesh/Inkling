@@ -7713,7 +7713,7 @@
       },
       "hints": [
         "The other operand, 2.0, is a decimal.",
-        "The default decimal type is f64."
+        "Use the default decimal type, the one that 2.0 already has."
       ],
       "difficulty": 2
     },
@@ -10318,12 +10318,13 @@
       "prompt": "rustc rejects this program (E0507). Which one line should change so that it shows hi?\n```rust\nfn take(o: &Option<String>) -> String {\n    match *o {\n        Some(s) => s,\n        None => String::new(),\n    }\n}\n\nfn main() {\n    println!(\"{}\", take(&Some(String::from(\"hi\"))));\n}\n```",
       "answerKey": {
         "lines": [
-          2
+          2,
+          3
         ]
       },
       "hints": [
         "The value is only borrowed, so s cannot take it.",
-        "Make a copy of the Option to match on; the copy owns its String."
+        "Either match on a copy that owns its String, or bind s by reference and copy the text."
       ],
       "difficulty": 3
     },
@@ -12231,7 +12232,7 @@
       },
       "hints": [
         "The same word starts a loop.",
-        "It is written as for followed by the lifetime in angle brackets."
+        "It introduces a higher-ranked trait bound (HRTB), placed in front of the lifetime list."
       ],
       "difficulty": 3
     },

@@ -168,7 +168,7 @@ export default [
         ['Count 0 as a value too.', 'If the maximum were 3, the values would be 0, 1, 2 and 3.'],
         { checks: [{ code: main('println!("{}", u8::MAX as u32 + 1);'), output: '256' }] },
       ),
-      fb('d', 2, 'Fill the blank so the program converts the whole number to a decimal and shows 3.5.', L('fn main() {', '    let n = 7;', '    println!("{}", n as ___ / 2.0);', '}'), [['f64']], '3.5', ['The other operand, 2.0, is a decimal.', 'The default decimal type is f64.']),
+      fb('d', 2, 'Fill the blank so the program converts the whole number to a decimal and shows 3.5.', L('fn main() {', '    let n = 7;', '    println!("{}", n as ___ / 2.0);', '}'), [['f64']], '3.5', ['The other operand, 2.0, is a decimal.', 'Use the default decimal type, the one that 2.0 already has.']),
       mcq(
         'e',
         3,

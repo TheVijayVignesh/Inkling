@@ -50,7 +50,7 @@ export default [
         '3',
         ['The closure is called on x and then on y, which live for different times.', 'Make the bound hold for any lifetime instead of one chosen by the caller.'],
       ),
-      fb('f', 3, 'Fill the blank with the keyword that makes the bound hold for every lifetime of the borrow.', L('fn total<T>(c: T) -> u32', 'where', '    ___<\'a> &\'a T: IntoIterator<Item = &\'a u32>,', '{', '    let mut sum = 0;', '    for x in &c {', '        sum += *x;', '    }', '    sum', '}', 'fn main() {', '    println!("{}", total(vec![4, 5]));', '}'), [['for']], '9', ['The same word starts a loop.', 'It is written as for followed by the lifetime in angle brackets.']),
+      fb('f', 3, 'Fill the blank with the keyword that makes the bound hold for every lifetime of the borrow.', L('fn total<T>(c: T) -> u32', 'where', '    ___<\'a> &\'a T: IntoIterator<Item = &\'a u32>,', '{', '    let mut sum = 0;', '    for x in &c {', '        sum += *x;', '    }', '    sum', '}', 'fn main() {', '    println!("{}", total(vec![4, 5]));', '}'), [['for']], '9', ['The same word starts a loop.', 'It introduces a higher-ranked trait bound (HRTB), placed in front of the lifetime list.']),
       multi(
         'g',
         3,
