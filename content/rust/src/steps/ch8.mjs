@@ -214,7 +214,7 @@ export default {
       'true true two_words\n8 8 8\n1 true',
     ),
     gotcha(
-      'Clippy\'s perf group catches common waste. Here `vec![3, 1, 2]` allocates on the heap although the data is only read, and Clippy says `useless_vec`: use an array, `[3, 1, 2]`, which lives on the stack. The program compiles and shows the same answer either way; the lint is about cost, not correctness. Other perf lints: `manual_memcpy`, `needless_collect`, `redundant_clone`.',
+      'Clippy\'s perf group catches common waste. Here `vec![3, 1, 2]` allocates on the heap although the data is only read, and Clippy says `useless_vec`: use an array, `[3, 1, 2]`, which lives on the stack. The program compiles and shows the same answer either way; the lint is about cost, not correctness. Another perf lint is `manual_memcpy`; `needless_collect` and `redundant_clone` exist too, but sit in the opt-in nursery group (false positives).',
       pfVec,
       { lints: 'clippy', output: '6', warnings: ['clippy::useless_vec'] },
     ),
@@ -222,7 +222,7 @@ export default {
       'Measure in a release build with a benchmark or profiler before optimising; algorithms and data layout beat micro-tweaks.',
       'Avoid needless allocation: with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when unchanged.',
       'Iterator chains compile to loops (zero-cost) and avoid per-item bounds checks; size_of shows layout, and niches make Option<Box<T>> and Option<&T> free.',
-      'Clippy\'s perf lints (useless_vec, manual_memcpy, needless_collect) point at waste.',
+      'Clippy\'s perf lints (useless_vec, manual_memcpy) point at waste.',
     ),
   ],
 };

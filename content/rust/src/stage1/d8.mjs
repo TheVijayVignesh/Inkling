@@ -45,7 +45,7 @@ export default [
       fix(
         'e',
         3,
-        'A thread panicked while holding the lock, and the next line panics too. Which one line should change so that the program shows 2?',
+        'A worker thread panicked while holding the lock (the panic stands for a real crash and stays), and the main thread now panics too. Which one line should change so that the main thread still shows 2?',
         poisonBad,
         [12],
         { line: 12, text: '    let n = *m.lock().unwrap_or_else(|e| e.into_inner());' },

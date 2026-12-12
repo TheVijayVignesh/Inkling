@@ -44,10 +44,10 @@ export default [
       mcq(
         'b',
         2,
-        q('The future is polled once, which stops it at its await, and is then dropped. Which is true? (The program shows start, cleanup and then end.)', jobCancel),
+        q('The future is polled once, which stops it at its await, and is then dropped. Which is true? (The program shows cleanup and then end.)', jobCancel),
         ['The locals alive at the await are dropped, and the code after it never runs', 'The rest of the function still runs before the drop', 'The future stays paused and can be polled again after the drop', 'Dropping an unfinished future is a compile error'],
         0,
-        ['Look for which line prints and which does not exist.', 'cleanup is printed by Drop for the guard.'],
+        ['cleanup appears before end, so the guard was dropped by drop(f).', 'cleanup is printed by Drop for the guard.'],
         { checks: [{ code: jobCancel, output: 'cleanup\nend' }] },
       ),
       sa(

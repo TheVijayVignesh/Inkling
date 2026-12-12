@@ -221,7 +221,7 @@ export default {
     ),
     explain(
       'Atomics and memory ordering',
-      'An atomic integer (`AtomicUsize`, `AtomicBool`...) can be changed through `&self` from many threads without a lock: `fetch_add`, `load`, `store`, `swap`, `compare_exchange`. Each takes an `Ordering`. `Relaxed` guarantees only that this one operation is indivisible. `Release` on a store and `Acquire` on a load that sees it make a "happens-before" link: everything the writer did before the store is visible to the reader after the load. `SeqCst` is the strongest and simplest, and the safe default.',
+      'An atomic integer (`AtomicUsize`, `AtomicBool`...) can be changed through `&self` from many threads without a lock: `fetch_add`, `load`, `store`, `swap`, `compare_exchange`. Each takes an `Ordering`. `Relaxed` guarantees only that this one operation is indivisible. `Release` on a store and `Acquire` on a load that sees it make a "happens-before" link: everything the writer did before the store is visible to the reader after the load. `SeqCst` adds one global order over all SeqCst operations. It is the strongest, but not a cure: an algorithm that Acquire and Release cannot make correct is rarely fixed by it, so use it when you can name the global order you need.',
       L('use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};', 'use std::sync::Arc;', 'use std::thread;', '', 'fn main() {', '    let data = Arc::new(AtomicUsize::new(0));', '    let ready = Arc::new(AtomicBool::new(false));', '    let (d, r) = (Arc::clone(&data), Arc::clone(&ready));', '    let h = thread::spawn(move || {', '        d.store(42, Ordering::Relaxed);', '        r.store(true, Ordering::Release);', '    });', '    while !ready.load(Ordering::Acquire) { std::hint::spin_loop(); }', '    println!("{}", data.load(Ordering::Relaxed));', '    h.join().unwrap();', '}'),
       '42',
     ),
@@ -238,7 +238,7 @@ export default {
     recap(
       'Send: may move to another thread. Sync: &T may be shared between threads. Both are automatic; Rc has neither, RefCell and Cell are Send only, Mutex<T> is Sync.',
       'Data races are impossible in safe Rust because the compiler checks these traits at spawn and scope (E0277 names the type that lacks one).',
-      'Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data, SeqCst when unsure.',
+      'Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data, SeqCst only when you need one global order.',
       'Arc<Mutex<T>> or Arc<RwLock<T>> is the shape for shared mutable state.',
     ),
   ],
@@ -273,7 +273,7 @@ export default {
     ),
     explain(
       'Runtimes, blocking, Send (reading)',
-      'Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled.',
+      'Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or smol for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled.',
     ),
     watch(
       'Follow the snippet. `run()` returns a future without running; `block_on` pins it and polls it. Inside, `add(1, 2).await` polls the inner future, which finishes at once with 3, so x is 3; the second await gives 3 + 10 = 13. Nothing here ever returns Pending, so one poll finishes everything and `block_on` returns 13.',
@@ -288,7 +288,7 @@ export default {
     recap(
       'A Future is a lazy state machine: poll gives Ready(value) or Pending; an async fn returns one without running its body.',
       '.await polls the inner future and yields when it is pending; it is allowed only inside async code (E0728), and a future you forget to await never runs (unused_must_use).',
-      'Std defines Future, Context and Waker but no executor: a tiny block_on works from std, real programs use tokio or async-std.',
+      'Std defines Future, Context and Waker but no executor: a tiny block_on works from std, real programs use a runtime such as tokio or smol.',
       'Do not block inside async code; futures moved across threads must be Send.',
     ),
   ],

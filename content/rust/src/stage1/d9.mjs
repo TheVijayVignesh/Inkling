@@ -50,7 +50,7 @@ export default [
         '9',
         ['After the inner expression the cursor is still on a character.', 'The closing parenthesis must be consumed before returning.'],
       ),
-      fb('f', 3, 'Fill the blank with the field that holds the index of the following node.', listHole, [['next']], '[3, 2, 1]', ['The loop follows the chain one node at a time.', 'It is the field read in the same expression a line above.']),
+      fb('f', 3, 'Fill the blank with the field that holds the index of the following node.', listHole, [['next']], '[3, 2, 1]', ['The loop follows the chain one node at a time.', 'Node has two fields: one is the value, the other is the link.']),
       multi(
         'g',
         3,

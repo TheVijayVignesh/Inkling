@@ -6122,7 +6122,7 @@
         {
           "kind": "explain",
           "title": "A list linked by indices",
-          "text": "Rust cannot easily build a linked list from references: nodes would point at each other, and the borrow checker forbids it. The usual answer is an arena: all nodes live in one `Vec<Node>`, and a link is the index of another node, as `Option<usize>` (None is the end). Reading such code, find the fields that name the ends (`head`, and `tail` in a doubly linked list) and every place that changes a link. `push_front` stores the old head in the new node and makes the new index the head, so the list reads newest first.",
+          "text": "A singly linked list of `Box`es is easy, but a list whose nodes are pointed at from two sides (a doubly linked list, a graph) cannot be built from `Box` or `&` alone: each node would need two owners, or two references the borrow checker cannot reconcile. The usual answer is an arena: all nodes live in one `Vec<Node>`, and a link is the index of another node, as `Option<usize>` (None is the end). Reading such code, find the fields that name the ends (`head`, and `tail` in a doubly linked list) and every place that changes a link. `push_front` stores the old head in the new node and makes the new index the head, so the list reads newest first.",
           "code": "struct Node { val: i32, next: Option<usize> }\nstruct List { nodes: Vec<Node>, head: Option<usize> }\nimpl List {\n    fn push_front(&mut self, val: i32) {\n        self.nodes.push(Node { val, next: self.head });\n        self.head = Some(self.nodes.len() - 1);\n    }\n    fn to_vec(&self) -> Vec<i32> {\n        let (mut out, mut cur) = (vec![], self.head);\n        while let Some(i) = cur { out.push(self.nodes[i].val); cur = self.nodes[i].next; }\n        out\n    }\n}\nfn main() { let mut l = List { nodes: vec![], head: None }; for v in 1..=3 { l.push_front(v); } println!(\"{:?}\", l.to_vec()); }",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6651,7 +6651,7 @@
         {
           "kind": "explain",
           "title": "Atomics and memory ordering",
-          "text": "An atomic integer (`AtomicUsize`, `AtomicBool`...) can be changed through `&self` from many threads without a lock: `fetch_add`, `load`, `store`, `swap`, `compare_exchange`. Each takes an `Ordering`. `Relaxed` guarantees only that this one operation is indivisible. `Release` on a store and `Acquire` on a load that sees it make a \"happens-before\" link: everything the writer did before the store is visible to the reader after the load. `SeqCst` is the strongest and simplest, and the safe default.",
+          "text": "An atomic integer (`AtomicUsize`, `AtomicBool`...) can be changed through `&self` from many threads without a lock: `fetch_add`, `load`, `store`, `swap`, `compare_exchange`. Each takes an `Ordering`. `Relaxed` guarantees only that this one operation is indivisible. `Release` on a store and `Acquire` on a load that sees it make a \"happens-before\" link: everything the writer did before the store is visible to the reader after the load. `SeqCst` adds one global order over all SeqCst operations. It is the strongest, but not a cure: an algorithm that Acquire and Release cannot make correct is rarely fixed by it, so use it when you can name the global order you need.",
           "code": "use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};\nuse std::sync::Arc;\nuse std::thread;\n\nfn main() {\n    let data = Arc::new(AtomicUsize::new(0));\n    let ready = Arc::new(AtomicBool::new(false));\n    let (d, r) = (Arc::clone(&data), Arc::clone(&ready));\n    let h = thread::spawn(move || {\n        d.store(42, Ordering::Relaxed);\n        r.store(true, Ordering::Release);\n    });\n    while !ready.load(Ordering::Acquire) { std::hint::spin_loop(); }\n    println!(\"{}\", data.load(Ordering::Relaxed));\n    h.join().unwrap();\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6692,7 +6692,7 @@
           "points": [
             "Send: may move to another thread. Sync: &T may be shared between threads. Both are automatic; Rc has neither, RefCell and Cell are Send only, Mutex<T> is Sync.",
             "Data races are impossible in safe Rust because the compiler checks these traits at spawn and scope (E0277 names the type that lacks one).",
-            "Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data, SeqCst when unsure.",
+            "Atomics change through &self with an Ordering: Relaxed for an isolated counter, Release/Acquire to publish data, SeqCst only when you need one global order.",
             "Arc<Mutex<T>> or Arc<RwLock<T>> is the shape for shared mutable state."
           ]
         }
@@ -6791,7 +6791,7 @@
         {
           "kind": "explain",
           "title": "Runtimes, blocking, Send (reading)",
-          "text": "Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or async-std for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled."
+          "text": "Reading material, as the course builds offline. Real programs use a runtime crate such as tokio or smol for the executor, timers and async files and sockets (std has none, so you can choose). Never block the thread inside async code (a long computation, `std::thread::sleep`, a blocking read): it freezes every other task on that thread. A future moved between threads must be `Send`, so it cannot hold an `Rc` or a `MutexGuard` across an `.await`. Dropping a future cancels it at its last `.await`. Async closures (`async |x| ...`) are stable since 1.85; `Pin` promises a future will not move while polled."
         },
         {
           "kind": "watch",
@@ -6826,7 +6826,7 @@
           "points": [
             "A Future is a lazy state machine: poll gives Ready(value) or Pending; an async fn returns one without running its body.",
             ".await polls the inner future and yields when it is pending; it is allowed only inside async code (E0728), and a future you forget to await never runs (unused_must_use).",
-            "Std defines Future, Context and Waker but no executor: a tiny block_on works from std, real programs use tokio or async-std.",
+            "Std defines Future, Context and Waker but no executor: a tiny block_on works from std, real programs use a runtime such as tokio or smol.",
             "Do not block inside async code; futures moved across threads must be Send."
           ]
         }
@@ -6898,7 +6898,7 @@
         {
           "kind": "explain",
           "title": "A hand-written join: concurrency without threads",
-          "text": "`join2` polls two futures in turn until both are `Ready`, remembering which one is done so that it never polls a finished one. When `a` is Pending, `b` gets to run, and the other way round, on a single thread: that is concurrency (progress on several things by interleaving), as opposed to parallelism (several things at the same instant on several cores). It only works because each task gives control back at its `.await`; a task that computes for a long time without awaiting blocks all the others. `futures::join!` and the executors in tokio and async-std are this loop plus a waker.",
+          "text": "`join2` polls two futures in turn until both are `Ready`, remembering which one is done so that it never polls a finished one. When `a` is Pending, `b` gets to run, and the other way round, on a single thread: that is concurrency (progress on several things by interleaving), as opposed to parallelism (several things at the same instant on several cores). It only works because each task gives control back at its `.await`; a task that computes for a long time without awaiting blocks all the others. `futures::join!` is this loop driven by a real waker instead of a busy loop, and executors such as tokio add a queue of the tasks that were woken.",
           "code": "use std::{future::Future, pin::{pin, Pin}, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield {\n    type Output = ();\n    fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> {\n        if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending }\n    }\n}\nasync fn task(name: &str, n: u32) { for i in 1..=n { println!(\"{name}{i}\"); Yield(false).await; } }\nfn join2(a: impl Future<Output = ()>, b: impl Future<Output = ()>) {\n    let (mut a, mut b) = (pin!(a), pin!(b));\n    let (mut cx, mut done) = (Context::from_waker(Waker::noop()), [false; 2]);\n    while !(done[0] && done[1]) {\n        if !done[0] { done[0] = a.as_mut().poll(&mut cx).is_ready(); }\n        if !done[1] { done[1] = b.as_mut().poll(&mut cx).is_ready(); }\n    }\n}\nfn main() { join2(task(\"a\", 2), task(\"b\", 3)); }",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6920,7 +6920,7 @@
         {
           "kind": "explain",
           "title": "Cancellation: dropping a future at an await",
-          "text": "A future that is dropped before it finishes is cancelled: the code after the `.await` it stopped at never runs, and the locals alive at that point are dropped in the normal way. This is how a timeout or `select!` abandons the loser. A future is cancel safe when being dropped at any await leaves nothing lost or half done; reading bytes into a buffer you own and then awaiting is not (the bytes in the buffer vanish with it). A future that was never polled has not started, so dropping it runs none of its body.",
+          "text": "A future that is dropped before it finishes is cancelled: the code after the `.await` it stopped at never runs, and the locals alive at that point are dropped in the normal way. This is how a timeout or `select!` abandons the loser. A future is cancel safe when being dropped at any await leaves nothing lost or half done; a future that has already read some bytes into its own buffer and then awaits more is not (the bytes it read vanish with it). A future that was never polled has not started, so dropping it runs none of its body.",
           "code": "use std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nstruct Guard;\nimpl Drop for Guard { fn drop(&mut self) { println!(\"cleanup\"); } }\nasync fn job() { let _g = Guard; println!(\"start\"); Yield(false).await; println!(\"finished\"); }\nfn main() {\n    let mut f = Box::pin(job());\n    let _ = f.as_mut().poll(&mut Context::from_waker(Waker::noop()));\n    drop(f);\n    println!(\"cancelled\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7256,7 +7256,7 @@
     {
       "id": "rust-lesson-performance",
       "conceptId": "rust-performance",
-      "mentalModel": "Measure in a release build with a benchmark or profiler before optimising: algorithms and data layout beat micro-tweaks. Avoid needless allocation (with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when nothing changes). Iterator chains compile to the same code as a loop (zero-cost) and avoid per-item bounds checks. size_of shows layout: padding means (u8, u32) is 8 bytes, and niches make Option<Box<T>> and Option<&T> the size of their payload. Clippy's perf lints (useless_vec, manual_memcpy, needless_collect, redundant_clone) point at waste.",
+      "mentalModel": "Measure in a release build with a benchmark or profiler before optimising: algorithms and data layout beat micro-tweaks. Avoid needless allocation (with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when nothing changes). Iterator chains compile to the same code as a loop (zero-cost) and avoid per-item bounds checks. size_of shows layout: padding means (u8, u32) is 8 bytes, and niches make Option<Box<T>> and Option<&T> the size of their payload. Clippy's perf lints (useless_vec, manual_memcpy) point at waste; needless_collect and redundant_clone are opt-in nursery lints.",
       "snippet": "use std::borrow::Cow;\nuse std::mem::size_of;\n\nfn clean(s: &str) -> Cow<'_, str> {\n    if s.contains(' ') { Cow::Owned(s.replace(' ', \"_\")) } else { Cow::Borrowed(s) }\n}\n\nfn main() {\n    let a = clean(\"plain\");\n    let b = clean(\"two words\");\n    println!(\"{} {} {}\", matches!(a, Cow::Borrowed(_)), matches!(b, Cow::Owned(_)), b);\n    println!(\"{} {} {}\", size_of::<u64>(), size_of::<Option<Box<i32>>>(), size_of::<Box<i32>>());\n    let mut v = Vec::with_capacity(100);\n    v.push(1);\n    println!(\"{} {}\", v.len(), v.capacity() >= 100);\n}",
       "gotcha": "vec![..] for data that is only read allocates for nothing: Clippy says useless_vec.",
       "questionIds": [
@@ -7345,7 +7345,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Clippy's perf group catches common waste. Here `vec![3, 1, 2]` allocates on the heap although the data is only read, and Clippy says `useless_vec`: use an array, `[3, 1, 2]`, which lives on the stack. The program compiles and shows the same answer either way; the lint is about cost, not correctness. Other perf lints: `manual_memcpy`, `needless_collect`, `redundant_clone`.",
+          "text": "Clippy's perf group catches common waste. Here `vec![3, 1, 2]` allocates on the heap although the data is only read, and Clippy says `useless_vec`: use an array, `[3, 1, 2]`, which lives on the stack. The program compiles and shows the same answer either way; the lint is about cost, not correctness. Another perf lint is `manual_memcpy`; `needless_collect` and `redundant_clone` exist too, but sit in the opt-in nursery group (false positives).",
           "code": "fn main() {\n    let v = vec![3, 1, 2];\n    let total: i32 = v.iter().sum();\n    println!(\"{total}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7368,7 +7368,7 @@
             "Measure in a release build with a benchmark or profiler before optimising; algorithms and data layout beat micro-tweaks.",
             "Avoid needless allocation: with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when unchanged.",
             "Iterator chains compile to loops (zero-cost) and avoid per-item bounds checks; size_of shows layout, and niches make Option<Box<T>> and Option<&T> free.",
-            "Clippy's perf lints (useless_vec, manual_memcpy, needless_collect) point at waste."
+            "Clippy's perf lints (useless_vec, manual_memcpy) point at waste."
           ]
         }
       ],
@@ -11204,7 +11204,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the wrapper that makes a BinaryHeap give the smallest number first.\n```rust\nuse std::cmp::Reverse;\nuse std::collections::BinaryHeap;\n\nfn main() {\n    let mut h = BinaryHeap::new();\n    for n in [4, 1, 3] {\n        h.push(___(n));\n    }\n    let Reverse(least) = h.pop().unwrap();\n    println!(\"{least}\");\n}\n```",
+      "prompt": "Fill the blank with the wrapper from std::cmp that makes a BinaryHeap give the smallest number first.\n```rust\nuse std::collections::BinaryHeap;\n\nfn main() {\n    let mut h = BinaryHeap::new();\n    for n in [4, 1, 3] {\n        h.push(std::cmp::___(n));\n    }\n    let least = h.pop().unwrap().0;\n    println!(\"{least}\");\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -11213,8 +11213,8 @@
         ]
       },
       "hints": [
-        "It reverses the order of the item it wraps.",
-        "The pattern on the line below names it."
+        "It wraps the item and flips how two items compare.",
+        "Its name is the word for turning an order around."
       ],
       "difficulty": 3
     },
@@ -12204,8 +12204,7 @@
       "prompt": "rustc rejects this program (E0597) because one fixed lifetime must cover both calls. Which one line should change so that it shows 3?\n```rust\nfn twice<'a, F: Fn(&'a str) -> &'a str>(f: F) -> usize {\n    let x = String::from(\" a \");\n    let y = String::from(\" bb \");\n    f(&x).len() + f(&y).len()\n}\nfn main() {\n    println!(\"{}\", twice(|s| s.trim()));\n}\n```",
       "answerKey": {
         "lines": [
-          1,
-          4
+          1
         ]
       },
       "hints": [
@@ -13427,7 +13426,7 @@
       },
       "hints": [
         "The loop follows the chain one node at a time.",
-        "It is the field read in the same expression a line above."
+        "Node has two fields: one is the value, the other is the link."
       ],
       "difficulty": 3
     },
@@ -13835,7 +13834,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "A thread panicked while holding the lock, and the next line panics too. Which one line should change so that the program shows 2?\n```rust\nuse std::sync::{Arc, Mutex};\nuse std::thread;\nfn main() {\n    let m = Arc::new(Mutex::new(1));\n    let m2 = Arc::clone(&m);\n    let _ = thread::spawn(move || {\n        let mut g = m2.lock().unwrap();\n        *g += 1;\n        panic!(\"boom\");\n    })\n    .join();\n    let n = *m.lock().unwrap();\n    println!(\"{n}\");\n}\n```",
+      "prompt": "A worker thread panicked while holding the lock (the panic stands for a real crash and stays), and the main thread now panics too. Which one line should change so that the main thread still shows 2?\n```rust\nuse std::sync::{Arc, Mutex};\nuse std::thread;\nfn main() {\n    let m = Arc::new(Mutex::new(1));\n    let m2 = Arc::clone(&m);\n    let _ = thread::spawn(move || {\n        let mut g = m2.lock().unwrap();\n        *g += 1;\n        panic!(\"boom\");\n    })\n    .join();\n    let n = *m.lock().unwrap();\n    println!(\"{n}\");\n}\n```",
       "answerKey": {
         "lines": [
           12
@@ -14199,7 +14198,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The future is polled once, which stops it at its await, and is then dropped. Which is true? (The program shows start, cleanup and then end.)\n```rust\n#![allow(unused_mut, unused_variables)]\nuse std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nstruct Guard;\nimpl Drop for Guard { fn drop(&mut self) { println!(\"cleanup\"); } }\nasync fn job() { let _g = Guard; Yield(false).await; }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut f = Box::pin(job());\n    let _ = f.as_mut().poll(&mut cx);\n    drop(f);\n    println!(\"end\");\n}\n```",
+      "prompt": "The future is polled once, which stops it at its await, and is then dropped. Which is true? (The program shows cleanup and then end.)\n```rust\n#![allow(unused_mut, unused_variables)]\nuse std::{future::Future, pin::Pin, task::{Context, Poll, Waker}};\nstruct Yield(bool);\nimpl Future for Yield { type Output = (); fn poll(mut self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } }\nstruct Guard;\nimpl Drop for Guard { fn drop(&mut self) { println!(\"cleanup\"); } }\nasync fn job() { let _g = Guard; Yield(false).await; }\nfn main() {\n    let mut cx = Context::from_waker(Waker::noop());\n    let mut f = Box::pin(job());\n    let _ = f.as_mut().poll(&mut cx);\n    drop(f);\n    println!(\"end\");\n}\n```",
       "choices": [
         "The locals alive at the await are dropped, and the code after it never runs",
         "The rest of the function still runs before the drop",
@@ -14210,7 +14209,7 @@
         "correct": 0
       },
       "hints": [
-        "Look for which line prints and which does not exist.",
+        "cleanup appears before end, so the guard was dropped by drop(f).",
         "cleanup is printed by Drop for the guard."
       ],
       "difficulty": 2
@@ -14602,7 +14601,7 @@
       },
       "hints": [
         "The operator after the separator decides how many are allowed.",
-        "It is a star, not a plus."
+        "Of the three operators, + needs at least one item and ? allows at most one."
       ],
       "difficulty": 3
     },

@@ -69,7 +69,7 @@ export default {
     ),
     explain(
       'A list linked by indices',
-      'Rust cannot easily build a linked list from references: nodes would point at each other, and the borrow checker forbids it. The usual answer is an arena: all nodes live in one `Vec<Node>`, and a link is the index of another node, as `Option<usize>` (None is the end). Reading such code, find the fields that name the ends (`head`, and `tail` in a doubly linked list) and every place that changes a link. `push_front` stores the old head in the new node and makes the new index the head, so the list reads newest first.',
+      'A singly linked list of `Box`es is easy, but a list whose nodes are pointed at from two sides (a doubly linked list, a graph) cannot be built from `Box` or `&` alone: each node would need two owners, or two references the borrow checker cannot reconcile. The usual answer is an arena: all nodes live in one `Vec<Node>`, and a link is the index of another node, as `Option<usize>` (None is the end). Reading such code, find the fields that name the ends (`head`, and `tail` in a doubly linked list) and every place that changes a link. `push_front` stores the old head in the new node and makes the new index the head, so the list reads newest first.',
       listProg,
       '[3, 2, 1]',
     ),

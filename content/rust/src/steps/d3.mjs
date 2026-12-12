@@ -55,7 +55,7 @@ export default {
     ),
     explain(
       'A hand-written join: concurrency without threads',
-      '`join2` polls two futures in turn until both are `Ready`, remembering which one is done so that it never polls a finished one. When `a` is Pending, `b` gets to run, and the other way round, on a single thread: that is concurrency (progress on several things by interleaving), as opposed to parallelism (several things at the same instant on several cores). It only works because each task gives control back at its `.await`; a task that computes for a long time without awaiting blocks all the others. `futures::join!` and the executors in tokio and async-std are this loop plus a waker.',
+      '`join2` polls two futures in turn until both are `Ready`, remembering which one is done so that it never polls a finished one. When `a` is Pending, `b` gets to run, and the other way round, on a single thread: that is concurrency (progress on several things by interleaving), as opposed to parallelism (several things at the same instant on several cores). It only works because each task gives control back at its `.await`; a task that computes for a long time without awaiting blocks all the others. `futures::join!` is this loop driven by a real waker instead of a busy loop, and executors such as tokio add a queue of the tasks that were woken.',
       asyncDeepSnippet,
       'a1\nb1\na2\nb2\nb3',
     ),
@@ -67,7 +67,7 @@ export default {
     ),
     explain(
       'Cancellation: dropping a future at an await',
-      'A future that is dropped before it finishes is cancelled: the code after the `.await` it stopped at never runs, and the locals alive at that point are dropped in the normal way. This is how a timeout or `select!` abandons the loser. A future is cancel safe when being dropped at any await leaves nothing lost or half done; reading bytes into a buffer you own and then awaiting is not (the bytes in the buffer vanish with it). A future that was never polled has not started, so dropping it runs none of its body.',
+      'A future that is dropped before it finishes is cancelled: the code after the `.await` it stopped at never runs, and the locals alive at that point are dropped in the normal way. This is how a timeout or `select!` abandons the loser. A future is cancel safe when being dropped at any await leaves nothing lost or half done; a future that has already read some bytes into its own buffer and then awaits more is not (the bytes it read vanish with it). A future that was never polled has not started, so dropping it runs none of its body.',
       L(USEP, ...YIELD, 'struct Guard;', 'impl Drop for Guard { fn drop(&mut self) { println!("cleanup"); } }', 'async fn job() { let _g = Guard; println!("start"); Yield(false).await; println!("finished"); }', 'fn main() {', '    let mut f = Box::pin(job());', '    let _ = f.as_mut().poll(&mut Context::from_waker(Waker::noop()));', '    drop(f);', '    println!("cancelled");', '}'),
       'start\ncleanup\ncancelled',
     ),

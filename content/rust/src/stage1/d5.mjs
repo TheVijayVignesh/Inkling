@@ -49,7 +49,7 @@ export default [
         'abc',
         ['A queue gives back the oldest item first.', 'The name of the method says which end it takes from.'],
       ),
-      fb('f', 3, 'Fill the blank with the wrapper that makes a BinaryHeap give the smallest number first.', L('use std::cmp::Reverse;', 'use std::collections::BinaryHeap;', '', 'fn main() {', '    let mut h = BinaryHeap::new();', '    for n in [4, 1, 3] {', '        h.push(___(n));', '    }', '    let Reverse(least) = h.pop().unwrap();', '    println!("{least}");', '}'), [['Reverse']], '1', ['It reverses the order of the item it wraps.', 'The pattern on the line below names it.']),
+      fb('f', 3, 'Fill the blank with the wrapper from std::cmp that makes a BinaryHeap give the smallest number first.', L('use std::collections::BinaryHeap;', '', 'fn main() {', '    let mut h = BinaryHeap::new();', '    for n in [4, 1, 3] {', '        h.push(std::cmp::___(n));', '    }', '    let least = h.pop().unwrap().0;', '    println!("{least}");', '}'), [['Reverse']], '1', ['It wraps the item and flips how two items compare.', 'Its name is the word for turning an order around.']),
       multi(
         'g',
         3,

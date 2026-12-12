@@ -45,7 +45,7 @@ export default [
         3,
         'rustc rejects this program (E0597) because one fixed lifetime must cover both calls. Which one line should change so that it shows 3?',
         twiceBad,
-        [1, 4],
+        [1],
         { line: 1, text: 'fn twice<F: for<\'a> Fn(&\'a str) -> &\'a str>(f: F) -> usize {' },
         '3',
         ['The closure is called on x and then on y, which live for different times.', 'Make the bound hold for any lifetime instead of one chosen by the caller.'],

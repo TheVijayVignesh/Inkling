@@ -121,7 +121,7 @@ export default [
         '3',
         ['The rule must list both arguments.', 'The expansion adds them.'],
       ),
-      fb('f', 3, 'Fill the blank with the repetition operator that allows zero or more items.', L('macro_rules! count {', '    ($($x:expr),___) => { 0 $(+ { let _ = $x; 1 })* };', '}', 'fn main() {', '    println!("{} {}", count!(5, 6, 7), count!());', '}'), [['*']], '3 0', ['The operator after the separator decides how many are allowed.', 'It is a star, not a plus.']),
+      fb('f', 3, 'Fill the blank with the repetition operator that allows zero or more items.', L('macro_rules! count {', '    ($($x:expr),___) => { 0 $(+ { let _ = $x; 1 })* };', '}', 'fn main() {', '    println!("{} {}", count!(5, 6, 7), count!());', '}'), [['*']], '3 0', ['The operator after the separator decides how many are allowed.', 'Of the three operators, + needs at least one item and ? allows at most one.']),
       multi(
         'g',
         3,
@@ -147,7 +147,7 @@ export default [
     concept: 'rust-performance',
     lesson: {
       mentalModel:
-        'Measure in a release build with a benchmark or profiler before optimising: algorithms and data layout beat micro-tweaks. Avoid needless allocation (with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when nothing changes). Iterator chains compile to the same code as a loop (zero-cost) and avoid per-item bounds checks. size_of shows layout: padding means (u8, u32) is 8 bytes, and niches make Option<Box<T>> and Option<&T> the size of their payload. Clippy\'s perf lints (useless_vec, manual_memcpy, needless_collect, redundant_clone) point at waste.',
+        'Measure in a release build with a benchmark or profiler before optimising: algorithms and data layout beat micro-tweaks. Avoid needless allocation (with_capacity, &str and &[T] parameters, clone only when needed, Cow to borrow when nothing changes). Iterator chains compile to the same code as a loop (zero-cost) and avoid per-item bounds checks. size_of shows layout: padding means (u8, u32) is 8 bytes, and niches make Option<Box<T>> and Option<&T> the size of their payload. Clippy\'s perf lints (useless_vec, manual_memcpy) point at waste; needless_collect and redundant_clone are opt-in nursery lints.',
       snippet: perfSnippet,
       gotcha: 'vec![..] for data that is only read allocates for nothing: Clippy says useless_vec.',
     },
