@@ -370,10 +370,10 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-sync-deep-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 12 fixed = intended |
 | `rust-s1-sync-deep-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-sync-deep-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-reading-parsers-a` | predict_output | execution (rustc, native) | key filled: "10\n" |
+| `rust-s1-reading-parsers-a` | predict_output | execution (rustc, native) | key matches the stored key: "10\n" |
 | `rust-s1-reading-parsers-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-reading-parsers-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-reading-parsers-d` | predict_output | execution (rustc, native) | key filled: "13 17\n" |
+| `rust-s1-reading-parsers-d` | predict_output | execution (rustc, native) | key matches the stored key: "13 17\n" |
 | `rust-s1-reading-parsers-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 12 fixed = intended |
 | `rust-s1-reading-parsers-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-reading-parsers-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
