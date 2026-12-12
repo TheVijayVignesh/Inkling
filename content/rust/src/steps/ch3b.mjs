@@ -150,7 +150,7 @@ export default {
       'Some("a") words #7',
     ),
     gotcha(
-      'Two impls must never overlap. The blanket `impl<T: Debug> Describe for T` already covers `i32`, so a second, specific `impl Describe for i32` conflicts: E0119, "conflicting implementations of trait `Describe` for type `i32`". Rust has no way to say "this one wins", because it would break the guarantee that adding an impl is not a breaking change. Drop one of them.',
+      'Two impls must never overlap. The blanket `impl<T: Debug> Describe for T` already covers `i32`, so a second, specific `impl Describe for i32` conflicts: E0119, "conflicting implementations of trait `Describe` for type `i32`". Stable Rust has no way to say "this one wins" (that feature, specialization, is still unstable), so it rejects any overlap. Drop one of them.',
       asConflict,
       undefined,
       { code: 'E0119', line: 7 },

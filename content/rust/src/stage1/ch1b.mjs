@@ -222,7 +222,7 @@ export default [
         [3, 4],
         { line: 3, text: '    let w = s[0..5].to_string();' },
         'hello',
-        ['A String owns its text: it survives clear().', 'The fix is where w is made.'],
+        ['w still borrows s on the last line, and clear() needs to change s before that.', 'The fix is where w is made.'],
       ),
       fb('f', 3, 'Fill the blank with a range so the slice is [20, 30].', L('fn main() {', '    let nums = [10, 20, 30, 40];', '    let mid = &nums[___];', '    println!("{mid:?}");', '}'), [['1..3', '1..=2']], '[20, 30]', ['Items are numbered from 0.', 'The end of `..` is not included.']),
       multi(

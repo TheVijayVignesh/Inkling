@@ -44,7 +44,7 @@ export default {
       file: 'src/main.rs',
       prompt: 'In main.rs, the recorded run lists `Éclair` and `éclair` as two separate rows with 3 occurrences each, although they are the same word. Click the line that leaves the two spellings different.',
       answerKey: { file: 'src/main.rs', range: [lower, lower] },
-      hints: ['The two words differ only in their first letter, which is not in A to Z.', 'Look for the method that makes letters lower case.'],
+      hints: ['The two words differ only in their first letter, which is not in A to Z.', 'For each method that changes letters, read in its documentation which letters it changes.'],
       difficulty: 2,
       verify: {
         fix: { line: lower, text: '        .to_lowercase()' },

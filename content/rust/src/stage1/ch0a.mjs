@@ -117,7 +117,7 @@ export default [
         [2, 3],
         { line: 2, text: '    let mut lives = 3;' },
         '2 lives left',
-        ['A variable that changes later must say so where it is created.', 'The fix is in the declaration, not in the assignment.'],
+        ['A variable that changes later must say so where it is created.', 'The usual fix is in the declaration, not in the assignment.'],
       ),
       multi(
         'f',
@@ -165,7 +165,7 @@ export default [
         'A u8 holds whole numbers from 0 up to its maximum, 255. How many different values can a u8 hold? Answer with the number.',
         ['256'],
         'number',
-        ['Count 0 as a value too.', 'The maximum is 255, so there are 255 values above zero.'],
+        ['Count 0 as a value too.', 'If the maximum were 3, the values would be 0, 1, 2 and 3.'],
         { checks: [{ code: main('println!("{}", u8::MAX as u32 + 1);'), output: '256' }] },
       ),
       fb('d', 2, 'Fill the blank so the program converts the whole number to a decimal and shows 3.5.', L('fn main() {', '    let n = 7;', '    println!("{}", n as ___ / 2.0);', '}'), [['f64']], '3.5', ['The other operand, 2.0, is a decimal.', 'The default decimal type is f64.']),

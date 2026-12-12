@@ -83,7 +83,7 @@ export default {
     ),
     explainCE(
       'The compiler reads your typo',
-      'Before the program exists, rustc checks every name you use. Here line 3 asks to show `nme`, but the only name is `name`, so the build stops and nothing runs. Read the message from the top: `error[E0425]` is the kind of error (look it up by that code), the arrow `-->` gives file:line:column, and the labelled lines show the exact spot. A `help` line often suggests the fix. Read the first error first.',
+      'Before the program exists, rustc checks every name you use. Here line 3 asks to show `nme` (a name inside the braces of a hole shows that variable, as lesson 2 explains), but the only name is `name`, so the build stops and nothing runs. Read the message from the top: `error[E0425]` is the kind of error (look it up by that code), the arrow `-->` gives file:line:column, and the labelled lines show the exact spot. A `help` line often suggests the fix. Read the first error first.',
       helloTypo,
       { code: 'E0425', line: 3 },
     ),
@@ -200,7 +200,7 @@ export default {
     ),
     explain(
       'as converts; overflow is checked',
-      '`value as f64` converts a number to another type on purpose. Converting down loses information: `300_i32 as u8` is 44, because a u8 only holds 0 to 255, and `3.99 as i32` is 3, the fraction dropped. Arithmetic itself can overflow: 250 + 10 does not fit in a u8. In a debug build (what cargo run does) overflow stops the program with a panic; in a release build it wraps silently. To choose the behaviour, use `checked_add` (returns None if it does not fit), `wrapping_add` or `saturating_add`.',
+      '`value as f64` converts a number to another type on purpose. Converting down loses information: `300_i32 as u8` is 44, because a u8 only holds 0 to 255, and `3.99 as i32` is 3, the fraction dropped. Arithmetic itself can overflow: 250 + 10 does not fit in a u8. In a debug build (what cargo run does) overflow stops the program with a panic; in a release build it wraps silently. To choose the behaviour, use `checked_add` (returns None if it does not fit), `wrapping_add` or `saturating_add`. In the example, `{:?}` shows a value the way a programmer reads it (lesson 4 explains it), and `None` means "no value": the sum did not fit.',
       numChecked,
       'None\n4\n255',
     ),

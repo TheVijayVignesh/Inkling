@@ -608,7 +608,7 @@
         {
           "kind": "explain",
           "title": "The compiler reads your typo",
-          "text": "Before the program exists, rustc checks every name you use. Here line 3 asks to show `nme`, but the only name is `name`, so the build stops and nothing runs. Read the message from the top: `error[E0425]` is the kind of error (look it up by that code), the arrow `-->` gives file:line:column, and the labelled lines show the exact spot. A `help` line often suggests the fix. Read the first error first.",
+          "text": "Before the program exists, rustc checks every name you use. Here line 3 asks to show `nme` (a name inside the braces of a hole shows that variable, as lesson 2 explains), but the only name is `name`, so the build stops and nothing runs. Read the message from the top: `error[E0425]` is the kind of error (look it up by that code), the arrow `-->` gives file:line:column, and the labelled lines show the exact spot. A `help` line often suggests the fix. Read the first error first.",
           "code": "fn main() {\n    let name = \"Ferris\";\n    println!(\"Hello, {nme}!\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -941,7 +941,7 @@
         {
           "kind": "explain",
           "title": "as converts; overflow is checked",
-          "text": "`value as f64` converts a number to another type on purpose. Converting down loses information: `300_i32 as u8` is 44, because a u8 only holds 0 to 255, and `3.99 as i32` is 3, the fraction dropped. Arithmetic itself can overflow: 250 + 10 does not fit in a u8. In a debug build (what cargo run does) overflow stops the program with a panic; in a release build it wraps silently. To choose the behaviour, use `checked_add` (returns None if it does not fit), `wrapping_add` or `saturating_add`.",
+          "text": "`value as f64` converts a number to another type on purpose. Converting down loses information: `300_i32 as u8` is 44, because a u8 only holds 0 to 255, and `3.99 as i32` is 3, the fraction dropped. Arithmetic itself can overflow: 250 + 10 does not fit in a u8. In a debug build (what cargo run does) overflow stops the program with a panic; in a release build it wraps silently. To choose the behaviour, use `checked_add` (returns None if it does not fit), `wrapping_add` or `saturating_add`. In the example, `{:?}` shows a value the way a programmer reads it (lesson 4 explains it), and `None` means \"no value\": the sum did not fit.",
           "code": "fn main() {\n    let big: u8 = 250;\n    println!(\"{:?}\", big.checked_add(10));\n    println!(\"{}\", big.wrapping_add(10));\n    println!(\"{}\", big.saturating_add(10));\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4427,7 +4427,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Two impls must never overlap. The blanket `impl<T: Debug> Describe for T` already covers `i32`, so a second, specific `impl Describe for i32` conflicts: E0119, \"conflicting implementations of trait `Describe` for type `i32`\". Rust has no way to say \"this one wins\", because it would break the guarantee that adding an impl is not a breaking change. Drop one of them.",
+          "text": "Two impls must never overlap. The blanket `impl<T: Debug> Describe for T` already covers `i32`, so a second, specific `impl Describe for i32` conflicts: E0119, \"conflicting implementations of trait `Describe` for type `i32`\". Stable Rust has no way to say \"this one wins\" (that feature, specialization, is still unstable), so it rejects any overlap. Drop one of them.",
           "code": "trait Describe {\n    fn describe(&self) -> String;\n}\nimpl<T: std::fmt::Debug> Describe for T {\n    fn describe(&self) -> String { format!(\"<{:?}>\", self) }\n}\nimpl Describe for i32 {\n    fn describe(&self) -> String { \"int\".to_string() }\n}\nfn main() {\n    println!(\"{}\", 5.describe());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7607,7 +7607,7 @@
       },
       "hints": [
         "A variable that changes later must say so where it is created.",
-        "The fix is in the declaration, not in the assignment."
+        "The usual fix is in the declaration, not in the assignment."
       ],
       "difficulty": 3
     },
@@ -7692,7 +7692,7 @@
       },
       "hints": [
         "Count 0 as a value too.",
-        "The maximum is 255, so there are 255 values above zero."
+        "If the maximum were 3, the values would be 0, 1, 2 and 3."
       ],
       "difficulty": 2
     },
@@ -8215,7 +8215,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "This function never gives back the number it promises. On which line does rustc report the problem?\n```rust\nfn cube(n: i32) -> i32 {\n    let c = n * n * n;\n    c;\n}\n\nfn main() {\n    println!(\"{}\", cube(3));\n}\n```",
+      "prompt": "This function never gives back the number it promises. On which line does the `-->` arrow of the error point?\n```rust\nfn cube(n: i32) -> i32 {\n    let c = n * n * n;\n    c;\n}\n\nfn main() {\n    println!(\"{}\", cube(3));\n}\n```",
       "choices": [
         "Line 2, where c is created",
         "Line 3, where c is mentioned alone",
@@ -9134,7 +9134,7 @@
         ]
       },
       "hints": [
-        "A String owns its text: it survives clear().",
+        "w still borrows s on the last line, and clear() needs to change s before that.",
         "The fix is where w is made."
       ],
       "difficulty": 3
@@ -10603,6 +10603,7 @@
       "prompt": "rustc rejects this program (E0308). Which one line should change so that it shows ADA ada?\n```rust\nfn shout(s: String) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let name = String::from(\"ada\");\n    let loud = shout(&name);\n    println!(\"{loud} {name}\");\n}\n```",
       "answerKey": {
         "lines": [
+          1,
           7
         ]
       },
@@ -15478,7 +15479,7 @@
       },
       "hints": [
         "The two words differ only in their first letter, which is not in A to Z.",
-        "Look for the method that makes letters lower case."
+        "For each method that changes letters, read in its documentation which letters it changes."
       ],
       "difficulty": 2
     },

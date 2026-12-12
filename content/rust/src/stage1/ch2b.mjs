@@ -233,7 +233,7 @@ export default [
         3,
         'rustc rejects this program (E0308). Which one line should change so that it shows ADA ada?',
         shoutBad,
-        [7],
+        [1, 7],
         { line: 7, text: '    let loud = shout(name.clone());' },
         'ADA ada',
         ['shout takes an owned String.', 'name is still needed on the next line, so hand over a copy.'],

@@ -34,7 +34,7 @@ export default [
       mcq(
         'b',
         2,
-        q('This function never gives back the number it promises. On which line does rustc report the problem?', cubeSemi),
+        q('This function never gives back the number it promises. On which line does the `-->` arrow of the error point?', cubeSemi),
         ['Line 2, where c is created', 'Line 3, where c is mentioned alone', 'Line 7, where cube is called', 'Line 1, the signature'],
         3,
         ['rustc points at the place that promised a value.', 'What does the body give back after line 3?'],
