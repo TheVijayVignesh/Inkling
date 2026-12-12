@@ -77,7 +77,7 @@ export default function App() {
   return <><Field value={text} onChange={setText} /><p>[{text}]</p></>;
 }
 `,
-        [4],
+        [4, 8],
         { line: 4, text: '  return <input value={value} onChange={(e) => onChange(e.target.value)} />;' },
         { actions: [{ input: 'input', value: 'bye' }], texts: ['[hi]', '[bye]'] },
         ['What does the parent\'s callback expect to receive?'],
@@ -641,7 +641,7 @@ export default function App() {
       spot(
         'c',
         2,
-        'Clicking `close` in the modal also prints `row opened`. Which line is wrong?',
+        'Clicking `close` in the modal also prints `row opened`. The modal must stay inside the row. Which line is wrong?',
         J`
 import { createPortal } from 'react-dom';
 

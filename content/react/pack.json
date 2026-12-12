@@ -909,7 +909,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and click each control. The console prints in the order React calls the handlers: the innermost element first."
+          "text": "Render the snippet and click Send. The handler cancels the browser's reload with `preventDefault()` and reads the field through the form element, so the console prints `sent Ada` and the page stays. Change the text and send again."
         },
         {
           "kind": "gotcha",
@@ -988,7 +988,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "The most common first bug: updating a plain `let` (or mutating state directly, `count = count + 1`) and wondering why the screen did not change. A change only reaches the screen through the setter. If a value changes while the page is running and shows on the screen, it belongs in `useState`; if it is computed from other values, compute it in the body instead (lesson 11). The setter also must not be called during rendering.",
+          "text": "The most common first bug: updating a plain `let` and wondering why the screen did not change. Assigning to the state variable itself (`count++`) is no better: it is a `const`, so it fails with an error (in the example, when the button is clicked). A change only reaches the screen through the setter. If a value changes while the page is running and shows on the screen, it belongs in `useState`; if it is computed from other values, compute it in the body instead (lesson 11). The setter also must not be called during rendering.",
           "code": "import { useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => { count++; }}>Clicked {count}</button>;\n}"
         },
         {
@@ -1304,7 +1304,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and edit the input: both components show one value, because it lives in `App`. In the Experiment console, give `Preview` its own `useState` copy and watch it stop following."
+          "text": "Render the snippet and type in the input: the only state is `query`, and the visible fruits and the count are worked out from it in the body, so they always match what you typed. In the Experiment console, keep `visible` in a second `useState` instead and watch it stop following the input."
         },
         {
           "kind": "gotcha",
@@ -1389,7 +1389,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet, click the counter a few times and then click \"tick\": the counter goes back to 0 although `tick` has nothing to do with it. Move `Counter` out of `App` in the Experiment console and render again to see the state survive."
+          "text": "Render the snippet, type a draft for Ada, then click \"Bo\": the heading changes and the draft is empty, because `key={to}` makes the chat for Bo a different component. Remove the `key` in the Experiment console and render again: the draft typed for Ada stays in the box for Bo."
         },
         {
           "kind": "gotcha",
@@ -1465,7 +1465,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet. Click the second counter, then \"tick\": the counter resets because its key is new on every render. Change the key to a constant in the Experiment console and render again."
+          "text": "Render the snippet. Click the Cake counter, then \"delete first\": Tea goes and Cake keeps its count, because each row is keyed by its name. Change the key to the index in the Experiment console and repeat: the count stays in the second slot and lands on Jam."
         },
         {
           "kind": "gotcha",
@@ -1544,7 +1544,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and read the console: with Strict Mode on, the body runs twice and the effect runs as connect, disconnect, connect. Remove the wrapper in the Experiment console to see the single calls a production build makes."
+          "text": "Render the snippet and read the console: with Strict Mode on, the body runs twice and the effect runs as start, stop, start. Remove the wrapper in the Experiment console to see the single calls a production build makes."
         },
         {
           "kind": "gotcha",
@@ -1786,7 +1786,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and click the button: the console prints a \"search\" line only when the query changes, not on every render. Then move `options` out of the effect in the Experiment console and watch the effect run on every render."
+          "text": "Render the snippet and click both buttons: the counter renders `Search` again, but a `GET` line is printed only when \"milk\" changes the query. Then move `options` out of the effect into the body of `Search`, list `options` instead of `query`, and watch the effect run on every click of the counter."
         },
         {
           "kind": "gotcha",
@@ -2123,7 +2123,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and press the button: each press adds to `clicks.current`, which the console reports, but the label stays the same until something else renders. Then change the ref to `useState` in the Experiment console and compare."
+          "text": "Render the snippet: during the render the console shows `null`, because the input does not exist yet. Press the button: the handler runs after the commit, `inputRef.current` is the input, and focusing it prints `focused: true`. In the Experiment console, call `focus()` in the body instead and watch it fail."
         },
         {
           "kind": "gotcha",
@@ -2283,7 +2283,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and use the buttons. The text and the buttons both come from one `active` value in `App`. Add a fourth item to the array in the Experiment console and render: nothing else needs to change."
+          "text": "Render the snippet and type in the input: `query` lives in `App`, `Filter` shows it and reports each change through `onChange`, and `List` filters with it, so the two siblings always agree. Add a fourth drink to the array in the Experiment console and render: nothing else needs to change."
         },
         {
           "kind": "gotcha",
@@ -2362,7 +2362,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and press the button: the state lives in `ThemeProvider`, and `Toggle` reads and changes it through context, without any props passed down."
+          "text": "Render the snippet: the same `Hi` says Hello outside the provider, from the default of `createContext`, and Bonjour inside `<Lang value=\"fr\">`, without any props passed down. Wrap the first `Hi` in its own provider in the Experiment console and render again."
         },
         {
           "kind": "gotcha",
@@ -2613,7 +2613,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and press the buttons: the two `useToggle` calls are independent, and each remembers its own value. Change the start value in the Experiment console and render again."
+          "text": "Render the snippet and press the buttons: the two `useCounter` calls are independent, and each remembers its own count and adds its own step. Change a step in the Experiment console and render again."
         },
         {
           "kind": "gotcha",
@@ -2774,7 +2774,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and type: the paragraph shows the state, and the state is what the input shows. Check the console to see the type of each value. Try a number input with `Number(e.target.value)` in the Experiment console."
+          "text": "Render the snippet and type: the paragraph shows the state, and the state is what the input shows. Pick \"pro\": the `<select>` is controlled the same way, through `value` on the `<select>` itself. Try a number input with `Number(e.target.value)` in the Experiment console."
         },
         {
           "kind": "gotcha",
@@ -2859,7 +2859,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and submit the form: the console shows `pending` become true while the action runs and false when it ends. The button reads it without any props from the form."
+          "text": "Render the snippet and press Go: `isPending` from `useActionState` disables the button while the action waits, and the paragraph then shows what the action returned, `Hello, Ada`. Change the name and press Go again: the new answer replaces the state."
         },
         {
           "kind": "gotcha",
@@ -3447,7 +3447,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet: the boundary shows its fallback and the root options report the error. Remove the boundary in the Experiment console and see the error become uncaught and the page blank."
+          "text": "Render the snippet and click \"break\": `Risky` throws while rendering, the boundary shows its fallback in its place, and the button outside the boundary keeps working. Remove the boundary in the Experiment console and see the error become uncaught and the page blank."
         },
         {
           "kind": "gotcha",
@@ -4429,7 +4429,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. Which line is wrong?\n```jsx\nconst tags = ['red'];\n\nfunction Tags({ list }) {\n  const all = list; all.push('new');\n  return <p>{all.length} tags</p>;\n}\n\nexport default function App() {\n  return <><Tags list={tags} /><Tags list={tags} /></>;\n}\n```",
+      "prompt": "Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. `App` passes the shared list on purpose. Which line is wrong?\n```jsx\nconst tags = ['red'];\n\nfunction Tags({ list }) {\n  const all = list; all.push('new');\n  return <p>{all.length} tags</p>;\n}\n\nexport default function App() {\n  return <><Tags list={tags} /><Tags list={tags} /></>;\n}\n```",
       "answerKey": {
         "lines": [
           4
@@ -6418,7 +6418,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?",
+      "prompt": "An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?\n```jsx\nconst [count, setCount] = useState(0);\nuseEffect(() => {\n  const id = setInterval(() => setCount(count + 1), 100);\n  return () => clearInterval(id);\n}, []);\n// <p>{count}</p>\n```",
       "choices": [
         "It keeps counting up: 1, 2, 3, 4 ...",
         "`1`, and it stays there",
@@ -6875,7 +6875,7 @@
         ]
       },
       "hints": [
-        "The hook name has a word between `use` and `Effect`: where does the effect sit relative to the layout?"
+        "The ordinary effect waits for the paint. Its sibling with the same arguments runs right after React has changed the DOM, while the browser waits."
       ],
       "difficulty": 2
     },
@@ -6980,7 +6980,8 @@
       "prompt": "Typing in the field crashes the page instead of updating the text. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nfunction Field({ value, onChange }) {\n  return <input value={value} onChange={(e) => onChange(e)} />;\n}\nexport default function App() {\n  const [text, setText] = useState('hi');\n  return <><Field value={text} onChange={setText} /><p>[{text}]</p></>;\n}\n```",
       "answerKey": {
         "lines": [
-          4
+          4,
+          8
         ]
       },
       "hints": [
@@ -7568,7 +7569,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "Clicking `close` in the modal also prints `row opened`. Which line is wrong?\n```jsx\nimport { createPortal } from 'react-dom';\n\nfunction Modal() {\n  return createPortal(<div><button onClick={() => console.log('close')}>close</button></div>, document.body);\n}\nexport default function App() {\n  return <div onClick={() => console.log('row opened')}><Modal /></div>;\n}\n```",
+      "prompt": "Clicking `close` in the modal also prints `row opened`. The modal must stay inside the row. Which line is wrong?\n```jsx\nimport { createPortal } from 'react-dom';\n\nfunction Modal() {\n  return createPortal(<div><button onClick={() => console.log('close')}>close</button></div>, document.body);\n}\nexport default function App() {\n  return <div onClick={() => console.log('row opened')}><Modal /></div>;\n}\n```",
       "answerKey": {
         "lines": [
           4
@@ -7726,7 +7727,8 @@
       "prompt": "React warns that an input changed from uncontrolled to controlled when the first character is typed. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [user, setUser] = useState({});\n  return <>\n    <input value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} />\n    <p>[{user.name}]</p>\n  </>;\n}\n```",
       "answerKey": {
         "lines": [
-          4
+          4,
+          6
         ]
       },
       "hints": [
@@ -7834,7 +7836,8 @@
       "prompt": "The user typed a new address, but the action logs an empty email. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function App() {\n  const [email, setEmail] = useState('');\n  function subscribe(formData) {\n    console.log('subscribing', JSON.stringify(email));\n  }\n  return <form action={subscribe}><input name=\"email\" defaultValue=\"ada@example.com\" /><button>Join</button></form>;\n}\n```",
       "answerKey": {
         "lines": [
-          6
+          6,
+          8
         ]
       },
       "hints": [
@@ -8005,7 +8008,8 @@
       "prompt": "The query by label fails: the input has no accessible name. Which line is wrong?\n```jsx\nimport { render, screen } from '@testing-library/react';\n\nrender(<>\n  <label>Name</label>\n  <input id=\"n\" />\n</>);\nconsole.log(screen.getByLabelText('Name').tagName);\n```",
       "answerKey": {
         "lines": [
-          4
+          4,
+          5
         ]
       },
       "hints": [
@@ -8780,7 +8784,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "The save failure should be handled in the component, but it is reported as an uncaught error. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function Save() {\n  const [msg, setMsg] = useState('');\n  const save = () => { throw new Error('save failed'); };\n  return <>\n    <button onClick={() => { save(); }}>save</button>\n    <p>{msg}</p>\n  </>;\n}\n```",
+      "prompt": "The save failure should be handled in the component, but it is reported as an uncaught error. `save` stands for a real request that can fail, and stays as it is. Which line is wrong?\n```jsx\nimport { useState } from 'react';\n\nexport default function Save() {\n  const [msg, setMsg] = useState('');\n  const save = () => { throw new Error('save failed'); };\n  return <>\n    <button onClick={() => { save(); }}>save</button>\n    <p>{msg}</p>\n  </>;\n}\n```",
       "answerKey": {
         "lines": [
           7
@@ -8836,7 +8840,7 @@
         "correct": 1
       },
       "hints": [
-        "The word in the name says whether something caught it."
+        "A boundary handled the error, so the page did not crash. Which option is named for that case?"
       ],
       "difficulty": 3
     },
@@ -9491,7 +9495,7 @@
         ]
       },
       "hints": [
-        "What identifies the route component between renders?"
+        "What makes React treat `User` for id 2 as a different component from `User` for id 1?"
       ],
       "difficulty": 3
     },

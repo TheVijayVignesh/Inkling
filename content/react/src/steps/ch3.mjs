@@ -93,7 +93,7 @@ export default function App() {
 `,
       { actions: [{ click: 'li ~ li button' }], output: 'picked 2 Cake' },
     ),
-    watch('Render the snippet and use the buttons. The text and the buttons both come from one `active` value in `App`. Add a fourth item to the array in the Experiment console and render: nothing else needs to change.'),
+    watch('Render the snippet and type in the input: `query` lives in `App`, `Filter` shows it and reports each change through `onChange`, and `List` filters with it, so the two siblings always agree. Add a fourth drink to the array in the Experiment console and render: nothing else needs to change.'),
     gotcha(
       'Copying a prop into state breaks the one-way flow. `useState(initial)` uses the prop once, on the first render, so when the parent later passes a new value, the child keeps the old one and the two disagree. Either make the child controlled (read the prop, call a callback), or reset it deliberately with a `key`.',
       J`
@@ -182,7 +182,7 @@ export default function App() { return <ThemeProvider><Toggle show /></ThemeProv
 `,
       { actions: clicks(1), texts: ['light', 'dark'] },
     ),
-    watch('Render the snippet and press the button: the state lives in `ThemeProvider`, and `Toggle` reads and changes it through context, without any props passed down.'),
+    watch('Render the snippet: the same `Hi` says Hello outside the provider, from the default of `createContext`, and Bonjour inside `<Lang value="fr">`, without any props passed down. Wrap the first `Hi` in its own provider in the Experiment console and render again.'),
     gotcha(
       'A component outside the provider silently gets the default. If the default looks like a real value, a missing provider is invisible: here the header says `guest` while the page below says `Ada`. A default of `null` makes the mistake loud (the component crashes when it reads the value), which is often what you want for a context that must have a provider.',
       J`
@@ -482,7 +482,7 @@ export default function App() { return <Listener />; }
       'The Rules of Hooks',
       'React keeps each hook\'s state in a list for the component and finds it by the order of the calls: the first `useState` is slot 0, the second slot 1. So the order must be the same on every render. Rules: call hooks only at the top level of a component or custom hook (never in `if`, loops, nested functions, after an early `return`, or in `try`/`catch`), and only from components or other hooks, never from ordinary functions or event handlers. The `use` prefix lets the linter check both. A hook skipped on one render shifts every later slot, and React stops with an error.',
     ),
-    watch('Render the snippet and press the buttons: the two `useToggle` calls are independent, and each remembers its own value. Change the start value in the Experiment console and render again.'),
+    watch('Render the snippet and press the buttons: the two `useCounter` calls are independent, and each remembers its own count and adds its own step. Change a step in the Experiment console and render again.'),
     gotcha(
       'A hook called under a condition makes the number of hooks change between renders. When `show` turns true, the component calls one more `useState` than before and React throws "Rendered more hooks than during the previous render". The reverse (a hook skipped after an early return) gives "Rendered fewer hooks than expected". Move the condition inside the hook, or into a child component.',
       J`

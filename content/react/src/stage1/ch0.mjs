@@ -373,7 +373,7 @@ export default function App() {
       spot(
         'e',
         3,
-        'Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. Which line is wrong?',
+        'Two `Tags` are shown, and both should say `2 tags`, but the second says `3 tags`. `App` passes the shared list on purpose. Which line is wrong?',
         J`
 const tags = ['red'];
 

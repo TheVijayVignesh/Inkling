@@ -496,7 +496,7 @@ export default function App() {
 `,
       { actions: clicks(1), output: 'removing 7\ndiv saw it' },
     ),
-    watch('Render the snippet and click each control. The console prints in the order React calls the handlers: the innermost element first.'),
+    watch('Render the snippet and click Send. The handler cancels the browser\'s reload with `preventDefault()` and reads the field through the form element, so the console prints `sent Ada` and the page stays. Change the text and send again.'),
     gotcha(
       '`onClick={save()}` runs `save` during rendering, once on every render, instead of on a click, and passes its return value (usually `undefined`) as the handler, so a click then does nothing. The usual symptom is an action firing on page load. Write `onClick={save}` or `onClick={() => save(id)}`. The same applies to `onChange={update(id)}` and to every other event prop.',
       J`
@@ -573,7 +573,7 @@ export default function App() {
     ),
     watch('Render the snippet and click the button. The console prints "render" each time: the click set state, React called the component again, and the new value is on the screen. Check the console to see every call.'),
     gotcha(
-      'The most common first bug: updating a plain `let` (or mutating state directly, `count = count + 1`) and wondering why the screen did not change. A change only reaches the screen through the setter. If a value changes while the page is running and shows on the screen, it belongs in `useState`; if it is computed from other values, compute it in the body instead (lesson 11). The setter also must not be called during rendering.',
+      'The most common first bug: updating a plain `let` and wondering why the screen did not change. Assigning to the state variable itself (`count++`) is no better: it is a `const`, so it fails with an error (in the example, when the button is clicked). A change only reaches the screen through the setter. If a value changes while the page is running and shows on the screen, it belongs in `useState`; if it is computed from other values, compute it in the body instead (lesson 11). The setter also must not be called during rendering.',
       J`
 import { useState } from 'react';
 

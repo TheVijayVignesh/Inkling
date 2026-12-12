@@ -356,7 +356,7 @@ export default function App() {
 `,
       { actions: [{ input: 'input', value: 'hello' }], texts: ['You typed: hi', 'You typed: hello'] },
     ),
-    watch('Render the snippet and edit the input: both components show one value, because it lives in `App`. In the Experiment console, give `Preview` its own `useState` copy and watch it stop following.'),
+    watch('Render the snippet and type in the input: the only state is `query`, and the visible fruits and the count are worked out from it in the body, so they always match what you typed. In the Experiment console, keep `visible` in a second `useState` instead and watch it stop following the input.'),
     gotcha(
       'A copy kept in state goes stale. `useState(items[0])` takes a copy once; later edits to `items` create new objects and the copy still shows the old name. The same happens with `useState(props.value)` when the prop changes later: the initial value is used only on the first render. Store ids, or derive.',
       J`
@@ -460,7 +460,7 @@ export default function App() {
 `,
       { actions: [{ click: '#c' }, { click: '#c' }, { click: '#t' }], texts: ['tick 0n 0', 'tick 0n 1', 'tick 0n 2', 'tick 1n 0'] },
     ),
-    watch('Render the snippet, click the counter a few times and then click "tick": the counter goes back to 0 although `tick` has nothing to do with it. Move `Counter` out of `App` in the Experiment console and render again to see the state survive.'),
+    watch('Render the snippet, type a draft for Ada, then click "Bo": the heading changes and the draft is empty, because `key={to}` makes the chat for Bo a different component. Remove the `key` in the Experiment console and render again: the draft typed for Ada stays in the box for Bo.'),
     gotcha(
       'Two different things rendered at the same position with the same type share state. Switch a chat from Ada to Bo with the same `<Chat to={to} />` and the draft you typed for Ada is still in the box for Bo. That is correct React behaviour, and the bug is in the code that wanted a fresh form: give it `key={to}`.',
       J`
@@ -553,7 +553,7 @@ export default function App() {
 `,
       { actions: [{ click: '#c' }, { click: '#t' }], texts: ['tick 0n 0', 'tick 0n 1', 'tick 1n 0'] },
     ),
-    watch('Render the snippet. Click the second counter, then "tick": the counter resets because its key is new on every render. Change the key to a constant in the Experiment console and render again.'),
+    watch('Render the snippet. Click the Cake counter, then "delete first": Tea goes and Cake keeps its count, because each row is keyed by its name. Change the key to the index in the Experiment console and repeat: the count stays in the second slot and lands on Jam.'),
     gotcha(
       'The bug that shows up in real apps: a sortable list keyed by index where each row has its own state or an uncontrolled input. After sorting, the rows come out in the right order but the typed text or checked state sits at the old position. A key by id fixes it. If a key is missing at the item level, React warns (lesson 5); a key at the wrong level, such as inside the component, warns as well.',
       J`
@@ -642,7 +642,7 @@ createRoot(document.getElementById('root')).render(<StrictMode><Chat /></StrictM
 `,
       { output: 'connect\ndisconnect\nconnect' },
     ),
-    watch('Render the snippet and read the console: with Strict Mode on, the body runs twice and the effect runs as connect, disconnect, connect. Remove the wrapper in the Experiment console to see the single calls a production build makes.'),
+    watch('Render the snippet and read the console: with Strict Mode on, the body runs twice and the effect runs as start, stop, start. Remove the wrapper in the Experiment console to see the single calls a production build makes.'),
     gotcha(
       'A module-level counter (or list) mutated while rendering is the classic Strict Mode failure: ids that skip numbers, a "render count" that doubles, an array that fills twice. Do not "fix" it by removing Strict Mode or by checking a flag: make the render pure by passing the value in as a prop, deriving it from state, or moving the change into an event handler or effect.',
       J`

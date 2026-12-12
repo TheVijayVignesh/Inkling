@@ -504,7 +504,7 @@ export default function App() {
       spot(
         'e',
         3,
-        'The save failure should be handled in the component, but it is reported as an uncaught error. Which line is wrong?',
+        'The save failure should be handled in the component, but it is reported as an uncaught error. `save` stands for a real request that can fail, and stays as it is. Which line is wrong?',
         J`
 import { useState } from 'react';
 
@@ -537,7 +537,7 @@ export default function Save() {
         'A boundary catches an error from a child that threw while rendering. Which of the two root options of `createRoot` receives that error?',
         ['`onUncaughtError`', '`onCaughtError`', 'Both of them, one after the other', 'Neither: only the boundary sees it'],
         1,
-        ['The word in the name says whether something caught it.'],
+        ['A boundary handled the error, so the page did not crash. Which option is named for that case?'],
         {
           checks: [{
             files: app(J`

@@ -80,7 +80,7 @@ export default function App() {
 `,
       { actions: [{ submit: 'form' }], output: 'Ada on' },
     ),
-    watch('Render the snippet and type: the paragraph shows the state, and the state is what the input shows. Check the console to see the type of each value. Try a number input with `Number(e.target.value)` in the Experiment console.'),
+    watch('Render the snippet and type: the paragraph shows the state, and the state is what the input shows. Pick "pro": the `<select>` is controlled the same way, through `value` on the `<select>` itself. Try a number input with `Number(e.target.value)` in the Experiment console.'),
     gotcha(
       'Two warnings come from the same mistake: an input whose `value` is sometimes missing. `useState()` with no argument starts at `undefined`, so the input begins uncontrolled and switches to controlled on the first keystroke, and React warns about it. Start with `useState("")`. And `value` without `onChange` makes a read-only field (React warns too). A controlled input always has a defined `value` and an `onChange`.',
       J`
@@ -166,7 +166,7 @@ export default function App() {
 `,
       { actions: [{ submit: 'form' }], output: 'pending false\npending true\npending false' },
     ),
-    watch('Render the snippet and submit the form: the console shows `pending` become true while the action runs and false when it ends. The button reads it without any props from the form.'),
+    watch('Render the snippet and press Go: `isPending` from `useActionState` disables the button while the action waits, and the paragraph then shows what the action returned, `Hello, Ada`. Change the name and press Go again: the new answer replaces the state.'),
     gotcha(
       'Mixing the two styles: reading a field from state that the form never updates. The input below has a `name` and no `onChange`, so the state `name` stays empty and the action logs an empty string, although the user typed. Read the value from `formData` (`formData.get("name")`), or make the field controlled. The matching trap is a form with no pending state: nothing stops a second click from submitting twice.',
       J`

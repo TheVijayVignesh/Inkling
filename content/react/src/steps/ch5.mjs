@@ -433,7 +433,7 @@ createRoot(document.getElementById('root'), {
 `,
       { output: 'caught: boom', text: 'failed' },
     ),
-    watch('Render the snippet: the boundary shows its fallback and the root options report the error. Remove the boundary in the Experiment console and see the error become uncaught and the page blank.'),
+    watch('Render the snippet and click "break": `Risky` throws while rendering, the boundary shows its fallback in its place, and the button outside the boundary keeps working. Remove the boundary in the Experiment console and see the error become uncaught and the page blank.'),
     gotcha(
       'The mistake: expecting a boundary to catch an error thrown in `onClick`. The click handler runs outside rendering, so React treats the error as uncaught, the boundary shows nothing, and the console shows it. Catch it in the handler (`try`/`catch`) and keep the failure in state: `const [error, setError] = useState(null)`, then render the message.',
       J`

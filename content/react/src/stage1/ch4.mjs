@@ -137,7 +137,7 @@ export default function App() {
   </>;
 }
 `,
-        [4],
+        [4, 6],
         { line: 4, text: "  const [user, setUser] = useState({ name: '' });" },
         { actions: [{ input: 'input', value: 'x' }], texts: ['[]', '[x]'] },
         ['What is `user.name` before anything is typed?'],
@@ -237,7 +237,7 @@ export default function App() {
   return <form action={subscribe}><input name="email" defaultValue="ada@example.com" /><button>Join</button></form>;
 }
 `,
-        [6],
+        [6, 8],
         { line: 6, text: "    console.log('subscribing', JSON.stringify(formData.get('email')));" },
         { actions: [{ input: 'input', value: 'bo@example.com' }, { submit: 'form' }], output: 'subscribing "bo@example.com"' },
         ['Where does the text typed by the user actually live in this form?'],
@@ -386,7 +386,7 @@ render(<>
 </>);
 console.log(screen.getByLabelText('Name').tagName);
 `,
-        [4],
+        [4, 5],
         { line: 4, text: '  <label htmlFor="n">Name</label>' },
         { output: 'INPUT' },
         ['How does the label point at its input?'],

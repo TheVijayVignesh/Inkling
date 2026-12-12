@@ -176,7 +176,7 @@ export default function App() {
       'Do not lie to the linter',
       'The rule `react-hooks/exhaustive-deps` checks the list against what the effect reads. A warning is not a style opinion: a missing value means the effect keeps old values (lesson 18), an extra changing value means it runs too often. Silencing the rule with a comment, or writing `[]` to make a warning go away, hides a bug instead of removing it. Change the code so that the right list is also the list you want: move values inside, pass primitives, or split one effect into two. An effect that sets state each time it runs, with a dependency that changes every render, loops until React logs "Maximum update depth exceeded".',
     ),
-    watch('Render the snippet and click the button: the console prints a "search" line only when the query changes, not on every render. Then move `options` out of the effect in the Experiment console and watch the effect run on every render.'),
+    watch('Render the snippet and click both buttons: the counter renders `Search` again, but a `GET` line is printed only when "milk" changes the query. Then move `options` out of the effect into the body of `Search`, list `options` instead of `query`, and watch the effect run on every click of the counter.'),
     gotcha(
       'Writing `[]` with a lint comment "to run once" is the usual lie. This effect reads `level`, so the first value stays in the effect for good: after the click the screen says 1 and the effect reports the old one. If you really want an effect to run once, it must read nothing that changes.',
       J`
@@ -620,7 +620,7 @@ export default function App() {
 `,
       { actions: clicks(1), output: 'attached P\ndetached' },
     ),
-    watch('Render the snippet and press the button: each press adds to `clicks.current`, which the console reports, but the label stays the same until something else renders. Then change the ref to `useState` in the Experiment console and compare.'),
+    watch('Render the snippet: during the render the console shows `null`, because the input does not exist yet. Press the button: the handler runs after the commit, `inputRef.current` is the input, and focusing it prints `focused: true`. In the Experiment console, call `focus()` in the body instead and watch it fail.'),
     gotcha(
       'Two classic mistakes: showing `ref.current` on screen and expecting it to update, and reading `ref.current` in the render body of a DOM ref (it is `null` on the first render). Both come from treating a ref like state. A value the user sees belongs in `useState`; a ref is for values that only your handlers and effects use.',
       J`

@@ -441,7 +441,14 @@ useEffect(() => {
       mcq(
         'g',
         3,
-        'An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?',
+        `An interval is started once and adds 1 to the count every 100 ms. What does the page show half a second later?\n${F(J`
+const [count, setCount] = useState(0);
+useEffect(() => {
+  const id = setInterval(() => setCount(count + 1), 100);
+  return () => clearInterval(id);
+}, []);
+// <p>{count}</p>
+`)}`,
         ['It keeps counting up: 1, 2, 3, 4 ...', '`1`, and it stays there', '`0`, and it stays there', 'It counts up to 5 and stops'],
         1,
         ['Which render created the function that the interval calls, and what is `count` in it?'],
@@ -931,7 +938,7 @@ export default function App() {
 `,
         [['useLayoutEffect'], ['useLayoutEffect']],
         { output: 'before paint' },
-        ['The hook name has a word between `use` and `Effect`: where does the effect sit relative to the layout?'],
+        ['The ordinary effect waits for the paint. Its sibling with the same arguments runs right after React has changed the DOM, while the browser waits.'],
       ),
       mcq(
         'd',

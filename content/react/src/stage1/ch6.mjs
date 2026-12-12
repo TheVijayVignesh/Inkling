@@ -495,7 +495,7 @@ export default function App() {
         [9],
         { line: 9, text: '  return <><button onClick={() => setId(2)}>next</button><User key={id} id={id} /></>;' },
         { actions: [{ input: 'input', value: 'draft' }, { click: 'button' }], texts: ['nextUser 1[]', 'nextUser 1[draft]', 'nextUser 2[]'] },
-        ['What identifies the route component between renders?'],
+        ['What makes React treat `User` for id 2 as a different component from `User` for id 1?'],
       ),
       multi(
         'e',
