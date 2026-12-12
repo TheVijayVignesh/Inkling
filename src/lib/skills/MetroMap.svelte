@@ -150,7 +150,7 @@
   </div>
   <p class="prose legend">
     A concept is mastered at {Math.round(RULES.masteryThreshold * 100)}% over {RULES.masteryMinQuestions} different questions
-    of {RULES.masteryMinTypes}+ kinds. Choose a station to see what it builds on and what builds on it.
+    of {RULES.masteryMinTypes} kinds, or fewer when a concept has fewer to ask. Choose a station to see what it builds on and what builds on it.
   </p>
   <div class="scroller">
     <div class="lines" class:focus={!!selected} bind:this={linesEl}>

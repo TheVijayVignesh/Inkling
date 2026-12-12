@@ -140,7 +140,7 @@
         {#if prev}
           <p class="prose">
             Unlocks when every concept practised in <a href="#/stage?n={n - 1}">Stage {n - 1}</a> reaches {threshold} on its Stage {n - 1}
-            questions, with at least {RULES.masteryMinQuestions} different questions of {RULES.masteryMinTypes} or more kinds.
+            questions, counting up to {RULES.masteryMinQuestions} different questions of up to {RULES.masteryMinTypes} kinds each (fewer when a concept has fewer to ask).
           </p>
           {#if prev.concepts.length}
             {@const done = prev.concepts.filter((c) => c.mastered || c.masteredAt !== null).length}
@@ -161,7 +161,7 @@
         {/if}
       {:else if n < 4}
         <p class="prose">
-          {st.clearedAt !== null ? 'Cleared.' : `Clears when every concept below reaches ${threshold} on this stage's questions (at least ${RULES.masteryMinQuestions} questions of ${RULES.masteryMinTypes}+ kinds).`}
+          {st.clearedAt !== null ? 'Cleared.' : `Clears when every concept below reaches ${threshold} on this stage's questions (up to ${RULES.masteryMinQuestions} questions of up to ${RULES.masteryMinTypes} kinds each, fewer when a concept has fewer to ask).`}
           Clearing it unlocks <a href="#/stage?n={n + 1}">Stage {n + 1}: {STAGE_TITLES[(n + 1) as Stage]}</a>.
         </p>
       {/if}
