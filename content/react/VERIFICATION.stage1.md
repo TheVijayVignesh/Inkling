@@ -269,7 +269,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-testing-h` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-ssr-hydration-a` | mcq | reasoning | see reasoning |
 | `react-s1-ssr-hydration-b` | predict_output | execution (React, jsdom) | output matches the run |
-| `react-s1-ssr-hydration-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 9 fixed = intended |
+| `react-s1-ssr-hydration-c` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 8 fixed = intended |
 | `react-s1-ssr-hydration-d` | fill_blank | execution (React, jsdom) | filled code gives the expected result (+1 alternative answers) |
 | `react-s1-ssr-hydration-e` | mcq | execution (React, jsdom) | 1 check(s) pass |
 | `react-s1-ssr-hydration-f` | multi_select | reasoning | see reasoning |

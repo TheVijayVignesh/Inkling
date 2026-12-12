@@ -108,7 +108,7 @@ export default function App() {
         'e',
         3,
         `Which prop makes the \`memo\` wrapper useless, because it is new on every render of the parent?\n${F(J`
-const Row = memo(Row);
+const Row = memo(RowBody);
 // <Row id={7} />
 // <Row label="tea" />
 // <Row items={ITEMS} />        // ITEMS is declared at the top of the file
@@ -361,22 +361,22 @@ export default function App() {
       fb(
         'b',
         2,
-        'Fill the blank with the function that marks the update as a transition.',
+        'Fill the blank with the hook that returns `[isPending, start]`, where `start` marks an update as a transition.',
         J`
-import { useState, useTransition } from 'react';
+import * as React from 'react';
 
 export default function App() {
-  const [tab, setTab] = useState('home');
-  const [isPending, startTransition] = useTransition();
+  const [tab, setTab] = React.useState('home');
+  const [isPending, start] = React.___();
   return <>
-    <button onClick={() => ___(() => setTab('posts'))}>posts</button>
+    <button onClick={() => start(() => setTab('posts'))}>posts</button>
     <p>{tab}</p>
   </>;
 }
 `,
-        [['startTransition']],
+        [['useTransition']],
         { actions: clicks(1), texts: ['postshome', 'postsposts'] },
-        ['The second element of the array `useTransition` returns.'],
+        ['It is named after what `start` begins.'],
       ),
       mcq(
         'c',
@@ -391,7 +391,7 @@ export default function App() {
         'd',
         3,
         'Which statements about transitions and deferred values are true? Pick every one.',
-        ['`isPending` is true while a transition is in progress', '`useDeferredValue` keeps returning the previous value during an urgent update, then catches up', 'A transition is shown with the Suspense fallback', 'React can interrupt a transition when something urgent arrives', 'Deferring the value of a controlled input keeps typing smooth'],
+        ['`isPending` is true while a transition is in progress', '`useDeferredValue` keeps returning the previous value during an urgent update, then catches up', 'A transition is shown with the Suspense fallback', 'React can interrupt a transition when something urgent arrives', 'Giving the input a deferred copy as its own `value` keeps typing smooth'],
         [0, 1, 3],
         ['Which kinds of update are urgent, and what do transitions avoid showing?'],
         { reasoning: 'react.dev useTransition reference: isPending, transitions are interruptible and keep already revealed content instead of showing a Suspense fallback; useDeferredValue reference: during an urgent update it returns the old value first and re-renders with the new one in the background.' },
@@ -401,11 +401,11 @@ export default function App() {
         3,
         'Fill the blank so the list can lag behind the input without making the input slow.',
         J`
-import { useDeferredValue, useState } from 'react';
+import * as React from 'react';
 
 export default function App() {
-  const [q, setQ] = useState('');
-  const deferred = ___(q);
+  const [q, setQ] = React.useState('');
+  const deferred = React.___(q);
   return <>
     <input value={q} onChange={(e) => setQ(e.target.value)} />
     <p>list for [{deferred}]</p>

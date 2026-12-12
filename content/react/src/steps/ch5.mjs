@@ -83,7 +83,7 @@ export default function App() {
 `,
       { actions: [{ click: 'button' }, { click: 'button ~ button' }], output: 'computing\ncomputing' },
     ),
-    watch('Render the snippet and click both buttons: the console prints "computing" only when `n` changes, not when the other state does. Remove the `useMemo` in the Experiment console to see the calculation run on every render.'),
+    watch('Render the snippet and click the number a few times: `row tea` is printed only once, because `pick` is the same function on every render and `memo` skips the row. Click `tea` to see the handler still works. In the Experiment console, replace `pick` by an inline arrow and the row prints on every click.'),
     gotcha(
       '`memo` defeated by an inline function is the classic: the row is wrapped, but the parent writes `onPick={() => ...}` in its JSX, which is a new function each render, so every row renders on every update and the `memo` costs time and saves nothing. Look at the props of every `memo` component and ask which are created during rendering.',
       J`
@@ -504,7 +504,7 @@ export default function App() {
     ),
     explain(
       'Tearing and useSyncExternalStore',
-      'If a component reads an external value during rendering and the render is split across time, two components could read different values of the same store in one render: a tear. `useSyncExternalStore(subscribe, getSnapshot)` solves it. React calls `subscribe` once to be told about changes, calls `getSnapshot` to read the value, and makes sure every component sees a consistent one; a change to the store re-renders the components that read it. The snapshot must be cached: return the same value until the store really changes.',
+      'If a component reads an external value during rendering and the render is split across time, two components could read different values of the same store in one render: a tear. `useSyncExternalStore(subscribe, getSnapshot)` solves it. React calls `subscribe` to be told about changes (again only if you pass a different function, so define it outside the component), calls `getSnapshot` to read the value, and makes sure every component sees a consistent one; a change to the store re-renders the components that read it. The snapshot must be cached: return the same value until the store really changes.',
       J`
 import { useSyncExternalStore } from 'react';
 const store = { count: 0, listeners: new Set() };
@@ -535,7 +535,7 @@ export default function App() {
 `,
       { actions: clicks(1), html: '<div id="root"><button>toggle</button><input value="" style="display: none;"></div>' },
     ),
-    watch('Render the snippet, type in the input, press toggle twice: the text is still there because `Activity` kept the component alive. Replace `Activity` by `{shown && <Draft />}` in the Experiment console and the text is lost.'),
+    watch('Render the snippet and press +: both counters read the store through `useSyncExternalStore`, so a change re-renders both and they always agree. In the Experiment console, make one of them read `store.count` directly instead: it stays at 0 while the other counts.'),
     gotcha(
       'Reading an external store during render without `useSyncExternalStore` misses updates: the screen shows an old value until something unrelated renders, and with concurrent rendering two components may even show different values. The bug is quiet, since the first render is right. Subscribe through `useSyncExternalStore` (or a library that does), and return a cached snapshot, or React loops. For server rendering, pass `getServerSnapshot` as a third argument.',
       J`

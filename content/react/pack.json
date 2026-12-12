@@ -3128,7 +3128,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet and click both buttons: the console prints \"computing\" only when `n` changes, not when the other state does. Remove the `useMemo` in the Experiment console to see the calculation run on every render."
+          "text": "Render the snippet and click the number a few times: `row tea` is printed only once, because `pick` is the same function on every render and `memo` skips the row. Click `tea` to see the handler still works. In the Experiment console, replace `pick` by an inline arrow and the row prints on every click."
         },
         {
           "kind": "gotcha",
@@ -3516,7 +3516,7 @@
         {
           "kind": "explain",
           "title": "Tearing and useSyncExternalStore",
-          "text": "If a component reads an external value during rendering and the render is split across time, two components could read different values of the same store in one render: a tear. `useSyncExternalStore(subscribe, getSnapshot)` solves it. React calls `subscribe` once to be told about changes, calls `getSnapshot` to read the value, and makes sure every component sees a consistent one; a change to the store re-renders the components that read it. The snapshot must be cached: return the same value until the store really changes.",
+          "text": "If a component reads an external value during rendering and the render is split across time, two components could read different values of the same store in one render: a tear. `useSyncExternalStore(subscribe, getSnapshot)` solves it. React calls `subscribe` to be told about changes (again only if you pass a different function, so define it outside the component), calls `getSnapshot` to read the value, and makes sure every component sees a consistent one; a change to the store re-renders the components that read it. The snapshot must be cached: return the same value until the store really changes.",
           "code": "import { useSyncExternalStore } from 'react';\nconst store = { count: 0, listeners: new Set() };\nconst subscribe = (fn) => { store.listeners.add(fn); return () => store.listeners.delete(fn); };\nconst inc = () => { store.count += 1; store.listeners.forEach((fn) => fn()); };\n\nexport default function App() {\n  const count = useSyncExternalStore(subscribe, () => store.count);\n  return <button onClick={inc}>count {count}</button>;\n}"
         },
         {
@@ -3527,7 +3527,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet, type in the input, press toggle twice: the text is still there because `Activity` kept the component alive. Replace `Activity` by `{shown && <Draft />}` in the Experiment console and the text is lost."
+          "text": "Render the snippet and press +: both counters read the store through `useSyncExternalStore`, so a change re-renders both and they always agree. In the Experiment console, make one of them read `store.count` directly instead: it stays at 0 while the other counts."
         },
         {
           "kind": "gotcha",
@@ -3595,7 +3595,7 @@
         {
           "kind": "explain",
           "title": "Reading the syntax",
-          "text": "TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means \"a string or null\"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page, it stops the build. This lesson only needs these five forms; every example is checked by the real compiler.",
+          "text": "TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means \"a string or null\"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page: it is reported by the type checker (your editor, `tsc`, or a build step that runs it; Vite and esbuild only strip the types and do not check them). This lesson only needs these five forms; every example is checked by the real compiler.",
           "code": "type User = { name: string; age?: number };\n\nconst ada: User = { name: 'Ada' };\nlet id: string | null = null;\nid = 'u7';\nconsole.log(ada.name, id);"
         },
         {
@@ -3622,7 +3622,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "A DOM ref is `null` until the element is attached, so `ref.current.focus()` does not type-check: `'ref.current' is possibly 'null'`. The fix is the check the compiler asks for (`ref.current?.focus()`), not a cast. The same goes for state that starts as `null`. If you silence these with `!` or `as`, the error returns at runtime.",
+          "text": "A DOM ref is `null` until the element is attached, so `ref.current.focus()` does not type-check: `'ref.current' is possibly 'null'`. The fix is the check the compiler asks for (`ref.current?.focus()`), not a cast. The same goes for state that starts as `null`. If you silence these with `!` or `as`, nothing checks them any more: a ref read before its element is attached, or after it is removed, crashes at runtime.",
           "code": "import { useRef } from 'react';\n\nexport default function App() {\n  const ref = useRef<HTMLInputElement>(null);\n  return <>\n    <input ref={ref} />\n    <button onClick={() => ref.current.focus()}>focus</button>\n  </>;\n}"
         },
         {
@@ -3781,7 +3781,7 @@
         {
           "kind": "explain",
           "title": "Hydration mismatches",
-          "text": "If the client's first render differs from the server HTML, React cannot reuse the DOM: it reports a hydration error and rebuilds that part on the client. The usual cause is a value that differs between server and browser: `Date.now()`, `Math.random()`, `localStorage`, `window` size, or `typeof window`. Below, the \"server\" renders `server` and the \"client\" renders `client`, so React reports \"Hydration failed\" and shows the client version anyway. The error is in the console, not on the page, which is why it is easy to miss.",
+          "text": "If the client's first render differs from the server HTML, React cannot reuse the DOM: it reports a hydration error and rebuilds on the client everything up to the nearest `Suspense` boundary (the whole root if there is none). The usual cause is a value that differs between server and browser: `Date.now()`, `Math.random()`, `localStorage`, `window` size, or `typeof window`. Below, the \"server\" renders `server` and the \"client\" renders `client`, so React reports \"Hydration failed\" and shows the client version anyway. The error is in the console, not on the page, which is why it is easy to miss.",
           "code": "import { renderToString } from 'react-dom/server';\nimport { hydrateRoot } from 'react-dom/client';\n\nlet env = 'server';\nfunction App() { return <p>{env}</p>; }\nconst root = document.getElementById('root');\nroot.innerHTML = renderToString(<App />);\nenv = 'client';\nhydrateRoot(root, <App />);"
         },
         {
@@ -3792,7 +3792,7 @@
         },
         {
           "kind": "watch",
-          "text": "Render the snippet: the page first matches the server HTML and then switches to the client value, with no hydration error. In the Experiment console change the initial state to `\"client\"` and watch React report the mismatch."
+          "text": "Render the snippet: the first log is the HTML the server rendered, and `kept: true` shows that hydration reused the `<p>` already in the page instead of creating a new one. In the Experiment console pass a different name to `hydrateRoot` and watch React report the mismatch and replace the node."
         },
         {
           "kind": "gotcha",
@@ -8304,7 +8304,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Which prop makes the `memo` wrapper useless, because it is new on every render of the parent?\n```jsx\nconst Row = memo(Row);\n// <Row id={7} />\n// <Row label=\"tea\" />\n// <Row items={ITEMS} />        // ITEMS is declared at the top of the file\n// <Row onPick={() => pick()} />\n```",
+      "prompt": "Which prop makes the `memo` wrapper useless, because it is new on every render of the parent?\n```jsx\nconst Row = memo(RowBody);\n// <Row id={7} />\n// <Row label=\"tea\" />\n// <Row items={ITEMS} />        // ITEMS is declared at the top of the file\n// <Row onPick={() => pick()} />\n```",
       "choices": [
         "`id={7}`",
         "`label=\"tea\"`",
@@ -8609,16 +8609,16 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the function that marks the update as a transition.\n```jsx\nimport { useState, useTransition } from 'react';\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [isPending, startTransition] = useTransition();\n  return <>\n    <button onClick={() => ___(() => setTab('posts'))}>posts</button>\n    <p>{tab}</p>\n  </>;\n}\n```",
+      "prompt": "Fill the blank with the hook that returns `[isPending, start]`, where `start` marks an update as a transition.\n```jsx\nimport * as React from 'react';\n\nexport default function App() {\n  const [tab, setTab] = React.useState('home');\n  const [isPending, start] = React.___();\n  return <>\n    <button onClick={() => start(() => setTab('posts'))}>posts</button>\n    <p>{tab}</p>\n  </>;\n}\n```",
       "answerKey": {
         "blanks": [
           [
-            "startTransition"
+            "useTransition"
           ]
         ]
       },
       "hints": [
-        "The second element of the array `useTransition` returns."
+        "It is named after what `start` begins."
       ],
       "difficulty": 2
     },
@@ -8657,7 +8657,7 @@
         "`useDeferredValue` keeps returning the previous value during an urgent update, then catches up",
         "A transition is shown with the Suspense fallback",
         "React can interrupt a transition when something urgent arrives",
-        "Deferring the value of a controlled input keeps typing smooth"
+        "Giving the input a deferred copy as its own `value` keeps typing smooth"
       ],
       "answerKey": {
         "correct": [
@@ -8678,7 +8678,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank so the list can lag behind the input without making the input slow.\n```jsx\nimport { useDeferredValue, useState } from 'react';\n\nexport default function App() {\n  const [q, setQ] = useState('');\n  const deferred = ___(q);\n  return <>\n    <input value={q} onChange={(e) => setQ(e.target.value)} />\n    <p>list for [{deferred}]</p>\n  </>;\n}\n```",
+      "prompt": "Fill the blank so the list can lag behind the input without making the input slow.\n```jsx\nimport * as React from 'react';\n\nexport default function App() {\n  const [q, setQ] = React.useState('');\n  const deferred = React.___(q);\n  return <>\n    <input value={q} onChange={(e) => setQ(e.target.value)} />\n    <p>list for [{deferred}]</p>\n  </>;\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -9339,7 +9339,7 @@
       "prompt": "React reports a hydration failure: the first client render differs from the server HTML. Which line is wrong?\n```jsx\nimport { renderToString } from 'react-dom/server';\nimport { hydrateRoot } from 'react-dom/client';\n\nlet n = 1;\nfunction App() { return <p>{n}</p>; }\nconst root = document.getElementById('root');\nroot.innerHTML = renderToString(<App />);\nn = 2;\nhydrateRoot(root, <App />);\n```",
       "answerKey": {
         "lines": [
-          9
+          8
         ]
       },
       "hints": [

@@ -25,7 +25,7 @@ export default function App() {
 `, ['Both accept it', 'The compiler reports a type error; the page still renders `5`', 'The page crashes'], 1, 'Types exist only for the compiler: the browser never sees them, so the page renders. But TypeScript checks the program before it ships and reports that a number is not a string.', { files: { 'App.tsx': "type Props = { label: string };\n\nfunction Badge({ label }: Props) { return <b>{label}</b>; }\nexport default function App() {\n  return <Badge label={5} />;\n}" }, entry: 'App.tsx', text: '5', types: 'TS2322' }),
     explain(
       'Reading the syntax',
-      'TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means "a string or null"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page, it stops the build. This lesson only needs these five forms; every example is checked by the real compiler.',
+      'TypeScript is JavaScript with types written after names. `count: number` says what a variable or parameter holds; `string | null` means "a string or null"; `title?: string` makes a property optional; `type Props = { ... }` names a shape; `useState<User | null>(null)` gives a generic function its type in angle brackets. Types are erased before the code runs, so a type error never stops the page: it is reported by the type checker (your editor, `tsc`, or a build step that runs it; Vite and esbuild only strip the types and do not check them). This lesson only needs these five forms; every example is checked by the real compiler.',
       J`
 type User = { name: string; age?: number };
 
@@ -91,7 +91,7 @@ export default function App() {
     ),
     watch('Render the snippet: the page works whether or not the types are right. Try changing a prop to the wrong type in the Experiment console; the page still renders, and only the compiler (your editor, `tsc`, the build) complains.'),
     gotcha(
-      'A DOM ref is `null` until the element is attached, so `ref.current.focus()` does not type-check: `\'ref.current\' is possibly \'null\'`. The fix is the check the compiler asks for (`ref.current?.focus()`), not a cast. The same goes for state that starts as `null`. If you silence these with `!` or `as`, the error returns at runtime.',
+      'A DOM ref is `null` until the element is attached, so `ref.current.focus()` does not type-check: `\'ref.current\' is possibly \'null\'`. The fix is the check the compiler asks for (`ref.current?.focus()`), not a cast. The same goes for state that starts as `null`. If you silence these with `!` or `as`, nothing checks them any more: a ref read before its element is attached, or after it is removed, crashes at runtime.',
       J`
 import { useRef } from 'react';
 
@@ -289,7 +289,7 @@ console.log('same node kept:', before === root.firstChild);
     ),
     explain(
       'Hydration mismatches',
-      'If the client\'s first render differs from the server HTML, React cannot reuse the DOM: it reports a hydration error and rebuilds that part on the client. The usual cause is a value that differs between server and browser: `Date.now()`, `Math.random()`, `localStorage`, `window` size, or `typeof window`. Below, the "server" renders `server` and the "client" renders `client`, so React reports "Hydration failed" and shows the client version anyway. The error is in the console, not on the page, which is why it is easy to miss.',
+      'If the client\'s first render differs from the server HTML, React cannot reuse the DOM: it reports a hydration error and rebuilds on the client everything up to the nearest `Suspense` boundary (the whole root if there is none). The usual cause is a value that differs between server and browser: `Date.now()`, `Math.random()`, `localStorage`, `window` size, or `typeof window`. Below, the "server" renders `server` and the "client" renders `client`, so React reports "Hydration failed" and shows the client version anyway. The error is in the console, not on the page, which is why it is easy to miss.',
       J`
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
@@ -322,7 +322,7 @@ hydrateRoot(root, <App />);
 `,
       { text: 'client' },
     ),
-    watch('Render the snippet: the page first matches the server HTML and then switches to the client value, with no hydration error. In the Experiment console change the initial state to `"client"` and watch React report the mismatch.'),
+    watch('Render the snippet: the first log is the HTML the server rendered, and `kept: true` shows that hydration reused the `<p>` already in the page instead of creating a new one. In the Experiment console pass a different name to `hydrateRoot` and watch React report the mismatch and replace the node.'),
     gotcha(
       'Browser-only values in the first render are the classic mismatch: `typeof window !== "undefined" ? "client" : "server"` gives different output on each side, and `new Date().toLocaleTimeString()` differs by the second. The page still works because React rebuilds the part, but you lose the speed benefit, and some browsers show a flash. Render a stable placeholder, then fill the real value in an effect.',
       J`

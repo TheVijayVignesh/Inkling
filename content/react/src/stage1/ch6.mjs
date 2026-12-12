@@ -366,8 +366,8 @@ root.innerHTML = renderToString(<App />);
 n = 2;
 hydrateRoot(root, <App />);
 `,
-        [9],
-        { line: 9, text: 'n = 1;' },
+        [8],
+        { line: 8, text: 'n = 1;' },
         { text: '1' },
         ['What must be true of the data between the server render and the first client render?'],
       ),
