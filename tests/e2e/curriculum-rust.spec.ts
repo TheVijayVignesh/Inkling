@@ -1,6 +1,6 @@
 // The REAL Rust curriculum in the shipped app (public/content/rust, app on 4174, curriculum-* projects). Rust does not run in the
 // browser: every run is recorded when the content is built, so this covers what the learner sees of those records. The island and
-// its Today page (no bosses yet), a lesson whose code and checks render, the recorded compiler message of a program that does not
+// its Today page and Stage 4 (three bosses, each opening with its art and recorded console runs), a lesson whose code and checks render, the recorded compiler message of a program that does not
 // compile, a predict check graded against the recorded output, and a Stage 2 repo that opens in The Study with its recorded cargo runs.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -12,16 +12,16 @@ const ROOT = 'public/content/rust';
 const pack = JSON.parse(readFileSync(`${ROOT}/pack.json`, 'utf8')) as ContentPack;
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('Rust is on the world map after C++ and opens its page: no bosses yet, and Stage 4 says so too', async ({ page }) => {
+test('Rust is on the world map after C++ and opens its page: its three bosses are in the gallery and on Stage 4', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('island-rust')).toContainText(`${pack.concepts.length} concepts`);
   await expect(page.getByTestId('island-rust')).toContainText('after C++');
   await page.getByTestId('island-rust').click();
   await expect(page.getByTestId('track-title')).toHaveText('Rust');
-  expect(pack.issues).toHaveLength(0);
-  await expect(page.getByTestId('boss-gallery')).toContainText('No bosses yet.');
+  expect(pack.issues).toHaveLength(3);
+  for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);
   await page.goto('/#/stage?track=rust&n=4');
-  await expect(page.getByTestId('stage-bosses')).toContainText('No bosses yet.');
+  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
   await page.goto('/#/skills?track=rust');
   await expect(page.getByRole('heading', { name: 'Skill map' })).toBeVisible();
 });
@@ -92,13 +92,34 @@ async function seedUpTo(page: Page, stage: number) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('answering every auto-graded question opens each stage in turn (a concept a stage asks little about needs all of it), and Stage 4 opens onto "No bosses yet"', async ({ page }) => {
+test('answering every auto-graded question opens each stage in turn (a concept a stage asks little about needs all of it), and Stage 4 opens onto the bosses', async ({ page }) => {
   await seedUpTo(page, 3);
   await page.goto('/#/stage?track=rust&n=3');
   await expect(page.getByTestId('stage-status')).toContainText(/Cleared/i);
   await page.goto('/#/stage?track=rust&n=4');
   await expect(page.getByTestId('stage-status')).not.toContainText(/LOCKED/);
-  await expect(page.getByTestId('stage-bosses')).toContainText('No bosses yet.');
-  await page.goto('/#/track?track=rust');
-  await expect(page.getByTestId('boss-gallery')).toContainText('No bosses yet.');
+  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
+  await expect(page.getByTestId('stage-bosses')).not.toContainText('No bosses yet.');
 });
+
+// Each boss: the fight opens with its own art and arena, and the console shows the runs recorded on the buggy snapshot.
+for (const issue of pack.issues)
+  test(`the Rust boss "${issue.title}" loads with its own art and arena, and its console shows the recorded runs`, async ({ page }) => {
+    const repo = JSON.parse(readFileSync(`${ROOT}/repos/${issue.repoId}.json`, 'utf8')) as Repo;
+    expect(issue.art).toBeTruthy();
+    await seedUpTo(page, 3);
+    await page.goto(`/#/boss?id=${issue.id}`);
+    await expect(page.getByRole('heading', { name: issue.title })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the fight' }).click();
+    const bar = page.getByTestId('boss-bar');
+    const arena = await bar.getAttribute('data-arena');
+    expect(arena).toBeTruthy();
+    await expect(bar.locator(`svg[data-scene="${arena}"]`)).toHaveCount(1);
+    await page.getByRole('tab', { name: 'Console' }).click();
+    const con = page.getByTestId('rust-console');
+    await expect(con).toBeVisible();
+    // One tab per recorded command when there are several (strsim: the driver and cargo test); a single run has no tabs.
+    await expect(con.getByTestId('rustc-tab')).toHaveCount(repo.recorded!.length > 1 ? repo.recorded!.length : 0);
+    await expect(con.getByTestId('rust-command')).toContainText('$ cargo run --example driver');
+    await expect(con.getByTestId('rust-stdout')).toContainText(repo.recorded![0].stdout!.split('\n')[0]);
+  });
