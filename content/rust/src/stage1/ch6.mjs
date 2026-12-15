@@ -209,7 +209,7 @@ export default [
         ['Clippy suggests a method for this check.', 'The method name says what it asks.'],
         { lints: 'clippy' },
       ),
-      fb('f', 3, 'Fill the blank with the lint attribute that silences a warning without checking that it still fires.', L('fn main() {', '    #[___(unused_variables)]', '    let spare = 1;', '    println!("ok");', '}'), [['allow']], 'ok', ['The attribute that permits the code.', 'Its name is a synonym for permit.']),
+      fb('f', 3, 'Without the attribute, rustc warns "unused variable: `spare`" and adds "`#[warn(unused_variables)]` on by default". Fill the blank with the lint name so that the attribute silences exactly that warning.', L('fn main() {', '    #[allow(___)]', '    let spare = 1;', '    println!("ok");', '}'), [['unused_variables']], 'ok', ['The warning itself names the lint, in the note under it.', 'The name is two words joined by an underscore.']),
       multi(
         'g',
         3,

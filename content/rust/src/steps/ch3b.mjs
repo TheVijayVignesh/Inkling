@@ -94,7 +94,7 @@ export default {
     ),
     explain(
       'Dyn compatibility and upcasting',
-      'A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, take `Self` as an argument, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).',
+      'A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, have a parameter of type `Self` (a `self` receiver is fine), or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).',
       L('trait Animal { fn name(&self) -> String; }', 'trait Dog: Animal { fn bark(&self) -> String; }', 'struct Rex;', 'impl Animal for Rex { fn name(&self) -> String { "Rex".to_string() } }', 'impl Dog for Rex { fn bark(&self) -> String { "woof".to_string() } }', 'fn main() {', '    let d: &dyn Dog = &Rex;', '    let a: &dyn Animal = d;', '    println!("{} {}", d.bark(), a.name());', '}'),
       'woof Rex',
     ),

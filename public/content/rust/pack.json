@@ -1885,7 +1885,7 @@
         {
           "kind": "explain",
           "title": "Three ways out: borrow, clone, or give it back",
-          "text": "To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the snippet.",
+          "text": "To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the next part.",
           "code": "fn print_len(s: &String) {\n    println!(\"{} bytes\", s.len());\n}\n\nfn main() {\n    let word = String::from(\"crab\");\n    print_len(&word);\n    print_len(&word);\n    let copy = word.clone();\n    println!(\"{word} {copy}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4284,7 +4284,7 @@
         {
           "kind": "explain",
           "title": "Dyn compatibility and upcasting",
-          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, take `Self` as an argument, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
+          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, have a parameter of type `Self` (a `self` receiver is fine), or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
           "code": "trait Animal { fn name(&self) -> String; }\ntrait Dog: Animal { fn bark(&self) -> String; }\nstruct Rex;\nimpl Animal for Rex { fn name(&self) -> String { \"Rex\".to_string() } }\nimpl Dog for Rex { fn bark(&self) -> String { \"woof\".to_string() } }\nfn main() {\n    let d: &dyn Dog = &Rex;\n    let a: &dyn Animal = d;\n    println!(\"{} {}\", d.bark(), a.name());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6275,12 +6275,12 @@
         },
         {
           "kind": "gotcha",
-          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug: when main returns, the process ends and any thread still running is stopped mid-way. Keep the JoinHandle and call `join().unwrap()` (or use a scope, which joins for you).",
-          "code": "use std::thread;\n\nfn main() {\n    let h = thread::spawn(|| (1..=100).sum::<u32>());\n    let total = h.join().unwrap();\n    println!(\"{total}\");\n}",
+          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: main returns while the worker is still sleeping, the process ends, and the worker's line is never printed. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).",
+          "code": "use std::thread;\nuse std::time::Duration;\n\nfn main() {\n    thread::spawn(|| {\n        thread::sleep(Duration::from_millis(300));\n        println!(\"worker done\");\n    });\n    println!(\"main done\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
-            "stdout": "5050\n"
+            "stdout": "main done\n"
           }
         },
         {
@@ -7811,7 +7811,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Every letter here is a single character, but one of them is stored in two bytes. What does this program show?\n```rust\nfn main() {\n    let word = \"naïve\";\n    println!(\"{}\", word.len());\n}\n```",
+      "prompt": "Every letter here looks like a single character. What does this program show?\n```rust\nfn main() {\n    let word = \"naïve\";\n    println!(\"{}\", word.len());\n}\n```",
       "choices": [
         "4",
         "5",
@@ -8109,7 +8109,7 @@
       },
       "hints": [
         "List the values the range gives: does it include the end?",
-        "The variable `_` just ignores the value."
+        "The loop variable is not used in the body: count the values instead."
       ],
       "difficulty": 2
     },
@@ -12148,17 +12148,17 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the adapter that squares each number.\n```rust\nfn main() {\n    let v = vec![1, 2, 3];\n    let sq: Vec<i32> = v.iter().___(|x| x * x).collect();\n    println!(\"{:?}\", sq);\n}\n```",
+      "prompt": "Fill the blank with the adapter that parses each word as a number and keeps only the words that parsed, in one step.\n```rust\nfn main() {\n    let words = [\"4\", \"x\", \"9\"];\n    let nums: Vec<i32> = words.iter().___(|w| w.parse().ok()).collect();\n    println!(\"{:?}\", nums);\n}\n```",
       "answerKey": {
         "blanks": [
           [
-            "map"
+            "filter_map"
           ]
         ]
       },
       "hints": [
-        "An adapter that turns each item into another.",
-        "Its name is also the word for a chart of places."
+        "The closure returns an Option; one adapter keeps the Some values and unwraps them.",
+        "Its name joins the two adapters you would otherwise chain."
       ],
       "difficulty": 3
     },
@@ -13341,17 +13341,17 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the lint attribute that silences a warning without checking that it still fires.\n```rust\nfn main() {\n    #[___(unused_variables)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
+      "prompt": "Without the attribute, rustc warns \"unused variable: `spare`\" and adds \"`#[warn(unused_variables)]` on by default\". Fill the blank with the lint name so that the attribute silences exactly that warning.\n```rust\nfn main() {\n    #[allow(___)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
       "answerKey": {
         "blanks": [
           [
-            "allow"
+            "unused_variables"
           ]
         ]
       },
       "hints": [
-        "The attribute that permits the code.",
-        "Its name is a synonym for permit."
+        "The warning itself names the lint, in the note under it.",
+        "The name is two words joined by an underscore."
       ],
       "difficulty": 3
     },
@@ -17403,7 +17403,7 @@
       {
         "kind": "explain",
         "title": "Compile time versus run time: a panic",
-        "text": "Some mistakes cannot be seen before the program runs. This list has three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.",
+        "text": "Some mistakes cannot be seen before the program runs. `vec![1, 2, 3]` builds a list of three numbers (later chapters explain it) and `list[5]` asks for the item numbered 5, but this list has only three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.",
         "code": "fn main() {\n    let list = vec![1, 2, 3];\n    println!(\"start\");\n    println!(\"{}\", list[5]);\n    println!(\"end\");\n}",
         "run": {
           "std": "rustc 1.97.1 (edition 2024)",

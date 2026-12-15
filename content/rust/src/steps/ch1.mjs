@@ -98,7 +98,7 @@ export default {
     ),
     explain(
       'Three ways out: borrow, clone, or give it back',
-      'To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the snippet.',
+      'To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the next part.',
       owWaysOut,
       '4 bytes\n4 bytes\ncrab crab',
     ),

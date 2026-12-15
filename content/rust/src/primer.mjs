@@ -45,7 +45,7 @@ export default {
     ),
     explainPanic(
       'Compile time versus run time: a panic',
-      'Some mistakes cannot be seen before the program runs. This list has three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.',
+      'Some mistakes cannot be seen before the program runs. `vec![1, 2, 3]` builds a list of three numbers (later chapters explain it) and `list[5]` asks for the item numbered 5, but this list has only three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.',
       panicCode,
       'index out of bounds',
       'start',

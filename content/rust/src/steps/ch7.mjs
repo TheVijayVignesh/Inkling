@@ -131,9 +131,9 @@ export default {
       'len 3\nworker sum 10 [1, 2, 3, 4]',
     ),
     gotcha(
-      'The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug: when main returns, the process ends and any thread still running is stopped mid-way. Keep the JoinHandle and call `join().unwrap()` (or use a scope, which joins for you).',
-      L('use std::thread;', '', 'fn main() {', '    let h = thread::spawn(|| (1..=100).sum::<u32>());', '    let total = h.join().unwrap();', '    println!("{total}");', '}'),
-      '5050',
+      'The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: main returns while the worker is still sleeping, the process ends, and the worker\'s line is never printed. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).',
+      L('use std::thread;', 'use std::time::Duration;', '', 'fn main() {', '    thread::spawn(|| {', '        thread::sleep(Duration::from_millis(300));', '        println!("worker done");', '    });', '    println!("main done");', '}'),
+      'main done',
     ),
     recap(
       'thread::spawn runs a closure on a new thread and returns a JoinHandle; join() waits and gives Result<T, _>.',
