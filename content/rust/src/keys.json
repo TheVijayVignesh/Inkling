@@ -297,6 +297,18 @@
       "code": "547931c7836b",
       "output": "0 true\n1 true\n"
     },
+    "rust-s1-performance-deep-a": {
+      "code": "c436a285db5d",
+      "output": "30 true\n"
+    },
+    "rust-s1-performance-deep-g": {
+      "code": "f209269f2f63",
+      "output": "1 3 5\n"
+    },
+    "rust-s1-performance-deep-h": {
+      "code": "b2568eea2279",
+      "output": "2 1 20\n"
+    },
     "rust-s1-reading-parsers-a": {
       "code": "443d3315ac3f",
       "output": "10\n"

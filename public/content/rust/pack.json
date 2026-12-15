@@ -566,6 +566,17 @@
       ],
       "stage": 1,
       "chapter": 8
+    },
+    {
+      "id": "rust-performance-deep",
+      "language": "rust",
+      "title": "Performance without a clock: counting work",
+      "prerequisites": [
+        "rust-performance",
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "chapter": 8
     }
   ],
   "lessons": [
@@ -7548,6 +7559,144 @@
         {
           "title": "Clippy lints: perf group",
           "url": "https://rust-lang.github.io/rust-clippy/master/index.html#?groups=perf"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-performance-deep",
+      "conceptId": "rust-performance-deep",
+      "mentalModel": "Performance taught without a clock. A stopwatch varies with load, caches and the optimiser, so count instead: closure calls (position is O(n), binary_search_by about log2 n), allocations (a #[global_allocator] wrapping System that counts alloc and realloc), and bytes (size_of is exact; ordinary structs may be reordered to remove padding, repr(C) keeps the written order). A Vec grows geometrically, so with_capacity(n) removes the regrowth when n is known; capacity is room, not length. clone() costs one allocation per heap owner, Rc::clone none. For real timings use --release, a harness with variance, std::hint::black_box and a sampling profiler (read a flamegraph by width); lto, codegen-units and panic = \"abort\" are measured trade-offs, and #[inline] is a hint.",
+      "snippet": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed);\n    let v: Vec<i32> = (0..100).collect();\n    let b = N.load(Relaxed);\n    let mut w = Vec::new();\n    for i in 0..100 { w.push(i); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, v.len() + w.len());\n}",
+      "gotcha": "with_capacity(100) reserves room but the Vec is still empty: v[0] panics. Capacity is not length.",
+      "questionIds": [
+        "rust-s1-performance-deep-a",
+        "rust-s1-performance-deep-b",
+        "rust-s1-performance-deep-c",
+        "rust-s1-performance-deep-d",
+        "rust-s1-performance-deep-e",
+        "rust-s1-performance-deep-f",
+        "rust-s1-performance-deep-g",
+        "rust-s1-performance-deep-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "1 6 200\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A Vec starts empty and 20 integers are pushed one at a time. The program records every value the capacity takes. What does it show?",
+          "code": "fn main() {\n    let mut v: Vec<i32> = Vec::new();\n    let mut caps = vec![v.capacity()];\n    for i in 0..20 {\n        v.push(i);\n        if v.capacity() != *caps.last().unwrap() { caps.push(v.capacity()); }\n    }\n    println!(\"{:?}\", caps);\n}",
+          "choices": [
+            "[0, 4, 8, 16, 32]",
+            "[0, 20]",
+            "one capacity per push: 0, 1, 2, 3, up to 20",
+            "[0, 5, 10, 15, 20]"
+          ],
+          "correct": 0,
+          "reveal": "A Vec does not grow by one: when it is full it asks for roughly double the room, so the number of growths is logarithmic in the length and the cost per push stays small on average. The first jump is to 4 for this item size. The exact numbers are what the pinned standard library does, not a promise of the language; the guarantee is only \"amortised constant time\". `Vec::with_capacity(n)` skips all the steps when you know n."
+        },
+        {
+          "kind": "explain",
+          "title": "Count the work instead of timing it",
+          "text": "A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11. That is O(n) against O(log n), visible without a clock.",
+          "code": "use std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let hit = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 999 });\n    let lin = steps.replace(0);\n    let pos = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&999) });\n    println!(\"{hit:?} {lin} {pos:?} {}\", steps.get());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(999) 1000 Ok(999) 11\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Count allocations with a global allocator",
+          "text": "Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program's allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.",
+          "code": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed);\n    let v: Vec<i32> = (0..100).collect();\n    let b = N.load(Relaxed);\n    let mut w = Vec::new();\n    for i in 0..100 { w.push(i); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, v.len() + w.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 6 200\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Clone cost, counted",
+          "text": "`clone()` of a `Vec<String>` is not one copy: it allocates the outer buffer and then one buffer per String, so three strings cost four allocations. Cloning an `Rc` allocates nothing, it adds one to a counter. Cost follows the number of owners of heap memory, not the number of lines. In a hot loop reach for a borrow, an `Rc` or a `Cow` before `clone()`, and use `clone_from` to let an existing value reuse its buffer.",
+          "code": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let v = vec![String::from(\"a\"), String::from(\"b\"), String::from(\"c\")];\n    let a = N.load(Relaxed); let w = v.clone();\n    let b = N.load(Relaxed); let r = std::rc::Rc::new(v);\n    let c = N.load(Relaxed); let r2 = r.clone();\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - c, w.len() + r2.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 0 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Layout: sizes are exact numbers",
+          "text": "`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes. `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.",
+          "code": "use std::mem::size_of;\n#[allow(dead_code)]\nstruct Reordered { a: u8, b: u32, c: u8 }\n#[allow(dead_code)]\n#[repr(C)]\nstruct InOrder { a: u8, b: u32, c: u8 }\nfn main() {\n    println!(\"{} {}\", size_of::<Reordered>(), size_of::<InOrder>());\n    println!(\"{} {}\", size_of::<Vec<u8>>(), size_of::<[u8; 100]>());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "8 12\n24 100\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "When you do need time: profiles, black_box, inline",
+          "text": "Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = \"abort\"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness (criterion, or `cargo bench` on nightly) that repeats and reports variance, and wrap inputs and results in `std::hint::black_box` so the optimiser cannot delete work it proves unused. `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools)."
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a flamegraph",
+          "text": "A sampling profiler (perf, Instruments, cargo flamegraph) stops the program many times a second and records the call stack. In a flamegraph the width of a box is its share of the samples: that function and everything it called. The box on top with nothing above it is where time was spent itself. Look for wide plateaus, not tall towers (tall only means deep calls). Fix the widest one, then profile again, because the picture changes. The counts from this lesson find the cheap wins first."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `a` is the counter before anything runs. `(0..100).collect()` knows it will get 100 items, so it allocates once: `b - a` is 1. The loop then starts a Vec with no room: the first push allocates room for 4, and the pushes that overflow it ask for 8, 16, 32, 64 and 128, five reallocations, so the second number is 6. The last number is the two lengths added, 100 and 100.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 6 200\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`with_capacity(100)` reserves room for 100 items but the Vec is still empty: capacity is not length. The program prints `0 true`, then `v[0] = 1` panics with \"index out of bounds\". Reserving space makes later `push` calls cheap; it never creates items. To get 100 zeros use `vec![0; 100]` or `resize`.",
+          "code": "fn main() {\n    let mut v: Vec<u32> = Vec::with_capacity(100);\n    println!(\"{} {}\", v.len(), v.capacity() >= 100);\n    v[0] = 1;\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "0 true\n",
+            "stderr": "\nthread 'main' panicked at main.rs:4:6:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Do not teach or test with a stopwatch: count operations (closure calls), allocations (a counting global allocator) and bytes (size_of).",
+            "A Vec grows geometrically; with_capacity(n) avoids the regrowth when n is known. Capacity is room, not length.",
+            "clone() costs one allocation per owner of heap memory; Rc::clone, a borrow or a Cow costs none.",
+            "For real timings: --release, a harness with variance, black_box, and a sampling profiler read by width; change one thing, measure again."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Performance Book",
+          "url": "https://nnethercote.github.io/perf-book/"
+        },
+        {
+          "title": "std: GlobalAlloc",
+          "url": "https://doc.rust-lang.org/std/alloc/trait.GlobalAlloc.html"
+        },
+        {
+          "title": "std: hint::black_box",
+          "url": "https://doc.rust-lang.org/std/hint/fn.black_box.html"
+        },
+        {
+          "title": "The Rust Reference: Type layout",
+          "url": "https://doc.rust-lang.org/reference/type-layout.html"
         }
       ]
     }
@@ -15209,6 +15358,166 @@
         "Padding aligns the u32."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-a",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "with_capacity reserves room for 50 items. What does this program show?\n```rust\nfn main() {\n    let mut v: Vec<u32> = Vec::with_capacity(50);\n    let before = v.capacity();\n    for i in 0..30 { v.push(i); }\n    println!(\"{} {}\", v.len(), v.capacity() == before);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Thirty items fit in room for fifty.",
+        "A push that fits does not move the buffer or change the capacity."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "30 true\n"
+    },
+    {
+      "id": "rust-s1-performance-deep-b",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This sorted Vec has 1000 items and binary_search_by looks for 700. How many times does the closure run?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&700) });\n    println!(\"{found:?} {}\", steps.get());\n}\n```",
+      "choices": [
+        "1000, one per item",
+        "About 500",
+        "About 10",
+        "Exactly once"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The search throws away half of the remaining range at every step.",
+        "How many times can 1000 be halved before one item is left?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-performance-deep-c",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "repr(C) keeps the fields in the written order, with padding so each field is aligned. What number does this program print?\n```rust\nuse std::mem::size_of;\n\n#[allow(dead_code)]\n#[repr(C)]\nstruct Mixed { a: u8, b: u32, c: u16 }\n\nfn main() {\n    println!(\"{}\", size_of::<Mixed>());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The u32 must start at a multiple of 4.",
+        "The whole struct is padded up to the largest alignment, which is 4."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-d",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the std::hint function that stops the optimiser from using what it knows about a value.\n```rust\nuse std::hint;\n\nfn main() {\n    let total: u64 = (1..=40).sum();\n    println!(\"{}\", hint::___(total));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "black_box"
+          ]
+        ]
+      },
+      "hints": [
+        "It hands back the value it was given.",
+        "Benchmarks wrap inputs and results in it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-e",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but it counts a thousand. Which one line should change?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 700 });\n    println!(\"{found:?} {}\", steps.get() < 20);\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The input is sorted, which a one-by-one scan cannot use.",
+        "Return an Option, as the next line prints one."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-performance-deep-f",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements about measuring and building fast Rust are true? (The Cargo book, \"Profiles\", and the std docs for black_box and inline.)",
+      "choices": [
+        "The dev profile uses opt-level 0 and the release profile uses opt-level 3",
+        "A debug build gives a fair speed comparison between two designs",
+        "black_box hints the compiler not to assume anything about the value that passes through it",
+        "lto = true lets the optimiser work across crate boundaries",
+        "panic = \"abort\" keeps panics recoverable with catch_unwind",
+        "#[inline] guarantees the function is inlined"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Three of these are properties of the settings and functions named; the other three promise something they do not.",
+        "A hint is not an order."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-performance-deep-g",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The counter N from the lesson counts allocator calls. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let (v, s) = (vec![1, 2, 3], vec![String::from(\"a\"), String::from(\"b\")]);\n    let a = N.load(Relaxed); let w = v.clone();\n    let b = N.load(Relaxed); let t = s.clone();\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, w.len() + t.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Cloning a Vec of integers copies one buffer.",
+        "Each String owns a buffer of its own."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "1 3 5\n"
+    },
+    {
+      "id": "rust-s1-performance-deep-h",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A String of bytes starts with room for 8 and doubles when it is full. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed); let mut s = String::new();\n    for _ in 0..10 { s.push('x'); }\n    let b = N.load(Relaxed); let mut t = String::with_capacity(10);\n    for _ in 0..10 { t.push('x'); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, s.len() + t.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Ten bytes do not fit in room for eight.",
+        "with_capacity(10) asks for exactly what is needed, once."
+      ],
+      "difficulty": 5,
+      "expectedOutput": "2 1 20\n"
     },
     {
       "id": "rust-s2-inventory-q1",

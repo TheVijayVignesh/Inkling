@@ -13,5 +13,10 @@
     "id": "rust-s1-unsafe-deep-g",
     "docs": "https://doc.rust-lang.org/reference/items/external-blocks.html",
     "claim": "In edition 2024 an extern block must be written unsafe extern; an item declared safe in it can be called without unsafe, an unsafe item (the default) cannot. mem::transmute requires source and destination to be the same size (E0512 otherwise), pointer add must stay inside one allocation or one past its end, unsafe impl of Send is an unchecked promise by the implementer, and MaybeUninit::assume_init is an unsafe function."
+  },
+  {
+    "id": "rust-s1-performance-deep-f",
+    "docs": "https://doc.rust-lang.org/cargo/reference/profiles.html",
+    "claim": "In Cargo the dev profile defaults to opt-level 0 and the release profile to opt-level 3, so timing a debug build is not representative. lto enables link-time optimisation across crates. panic = \"abort\" ends the process instead of unwinding (catch_unwind cannot catch it). std::hint::black_box is a hint to the compiler to be pessimistic about what the value could be used for, and #[inline] is only a hint that the compiler may ignore."
   }
 ]

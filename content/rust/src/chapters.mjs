@@ -69,4 +69,5 @@ export const concepts = [
   { id: 'rust-unsafe-deep', chapter: 8, new: true, title: 'MaybeUninit, transmute, FFI and provenance', prerequisites: ['rust-unsafe-ub'], buildsOn: ['rust-send-sync'] },
   { id: 'rust-macros', chapter: 8, new: true, title: 'Macros', prerequisites: ['rust-modules-cargo'] },
   { id: 'rust-performance', chapter: 8, new: true, title: 'Performance and idioms', prerequisites: ['rust-iterator-patterns', 'rust-unsafe-ub'] },
+  { id: 'rust-performance-deep', chapter: 8, new: true, title: 'Performance without a clock: counting work', prerequisites: ['rust-performance', 'rust-unsafe-ub'] },
 ];
