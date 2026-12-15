@@ -8,5 +8,10 @@
     "id": "rust-s1-unsafe-ub-h",
     "docs": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
     "claim": "Behavior considered undefined includes data races, accessing a dangling or misaligned place through a pointer, and producing an invalid value such as a bool that is not 0 or 1 (also through transmute). Out-of-bounds safe indexing panics, and integer overflow panics in a debug build or wraps (wrapping_add wraps): none of those is undefined behaviour."
+  },
+  {
+    "id": "rust-s1-unsafe-deep-g",
+    "docs": "https://doc.rust-lang.org/reference/items/external-blocks.html",
+    "claim": "In edition 2024 an extern block must be written unsafe extern; an item declared safe in it can be called without unsafe, an unsafe item (the default) cannot. mem::transmute requires source and destination to be the same size (E0512 otherwise), pointer add must stay inside one allocation or one past its end, unsafe impl of Send is an unchecked promise by the implementer, and MaybeUninit::assume_init is an unsafe function."
   }
 ]

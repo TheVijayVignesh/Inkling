@@ -66,6 +66,7 @@ export const concepts = [
   { id: 'rust-async', chapter: 7, new: true, title: 'Async and await', prerequisites: ['rust-send-sync'], buildsOn: ['rust-assoc-types'] },
   { id: 'rust-async-deep', chapter: 7, new: true, title: 'Futures, Pin, join and cancellation', prerequisites: ['rust-async'] },
   { id: 'rust-unsafe-ub', chapter: 8, new: true, title: 'Unsafe Rust and undefined behaviour', prerequisites: ['rust-send-sync', 'rust-drop-raii'] },
+  { id: 'rust-unsafe-deep', chapter: 8, new: true, title: 'MaybeUninit, transmute, FFI and provenance', prerequisites: ['rust-unsafe-ub'], buildsOn: ['rust-send-sync'] },
   { id: 'rust-macros', chapter: 8, new: true, title: 'Macros', prerequisites: ['rust-modules-cargo'] },
   { id: 'rust-performance', chapter: 8, new: true, title: 'Performance and idioms', prerequisites: ['rust-iterator-patterns', 'rust-unsafe-ub'] },
 ];

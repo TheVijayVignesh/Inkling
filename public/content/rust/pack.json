@@ -534,6 +534,19 @@
       "chapter": 8
     },
     {
+      "id": "rust-unsafe-deep",
+      "language": "rust",
+      "title": "MaybeUninit, transmute, FFI and provenance",
+      "prerequisites": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "chapter": 8,
+      "buildsOn": [
+        "rust-send-sync"
+      ]
+    },
+    {
       "id": "rust-macros",
       "language": "rust",
       "title": "Macros",
@@ -7120,6 +7133,153 @@
         {
           "title": "Error index: E0133 (unsafe operation outside an unsafe block)",
           "url": "https://doc.rust-lang.org/error_codes/E0133.html"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-unsafe-deep",
+      "conceptId": "rust-unsafe-deep",
+      "mentalModel": "The unsafe tools a senior reader meets, each a promise the compiler cannot check. MaybeUninit<T> is a slot that may hold garbage: write every part, then assume_init (early is UB). transmute::<A, B> checks only that the sizes match (E0512) and the bits are yours to justify; prefer to_bits, from_le_bytes or a checked conversion, and check a byte is a discriminant before turning it into a repr(u8) enum. FFI: edition 2024 needs unsafe extern \"C\" { }, each item safe fn or unsafe fn, C types (c_char, usize, raw pointers), a CString kept alive while C uses it, and a # Safety section on a pub unsafe fn. A pointer is an address plus provenance: add stays inside the allocation or one past its end, and with_addr keeps the original provenance. unsafe impl Send is a promise written with its argument; a closure that names p.0 captures the field, not the wrapper.",
+      "snippet": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    fn strlen(s: *const c_char) -> usize;\n}\n\nfn c_len(s: &str) -> Option<usize> {\n    let c = CString::new(s).ok()?;\n    // SAFETY: c is a live, NUL-terminated C string for the whole call.\n    Some(unsafe { strlen(c.as_ptr()) })\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", c_len(\"inkling\"), c_len(\"a\\0b\"));\n}",
+      "gotcha": "unsafe impl Send is not enough if the closure names a field: move || *p.0 = 5 captures the raw pointer, not the wrapper (E0277); use the whole wrapper.",
+      "questionIds": [
+        "rust-s1-unsafe-deep-a",
+        "rust-s1-unsafe-deep-b",
+        "rust-s1-unsafe-deep-c",
+        "rust-s1-unsafe-deep-d",
+        "rust-s1-unsafe-deep-e",
+        "rust-s1-unsafe-deep-f",
+        "rust-s1-unsafe-deep-g",
+        "rust-s1-unsafe-deep-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Some(7) None\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. This declares a C function the 2021 way, without `unsafe` on the block. What happens when it is built with edition 2024?",
+          "code": "extern \"C\" {\n    fn abs(x: i32) -> i32;\n}\nfn main() {\n    println!(\"{}\", unsafe { abs(-7) });\n}",
+          "choices": [
+            "It shows 7",
+            "rustc rejects the block: extern blocks must be unsafe",
+            "It builds, then panics",
+            "It shows -7"
+          ],
+          "correct": 1,
+          "reveal": "In edition 2024 the declaration itself is a promise (the signature must match the real C function), so the block must say `unsafe extern \"C\" { ... }`. The old form is a hard error, not a warning. The call still needs its own `unsafe` unless the item is marked `safe fn`."
+        },
+        {
+          "kind": "explain",
+          "title": "MaybeUninit: memory you fill in pieces",
+          "text": "`MaybeUninit<T>` is a slot that may hold garbage, and the type system knows it: creating one is safe, reading it as a `T` is not. You write every part (`write`, or through `as_mut_ptr()`), and only then call `assume_init`, which is your promise that all of it is set. Calling it early, or reading an uninitialised integer any other way, is undefined behaviour. Do not use the deprecated `mem::uninitialized`. Real uses: filling an array from a loop or an FFI call without first writing dummy values.",
+          "code": "use std::mem::MaybeUninit;\n\nfn main() {\n    let mut slot = MaybeUninit::<[u32; 3]>::uninit();\n    let p = slot.as_mut_ptr() as *mut u32;\n    // SAFETY: the three writes fill every item of the array.\n    let arr = unsafe {\n        for i in 0..3 {\n            p.add(i).write(i as u32 * 10);\n        }\n        slot.assume_init()\n    };\n    println!(\"{:?}\", arr);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[0, 10, 20]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "transmute: the compiler checks only the size",
+          "text": "`transmute::<A, B>(a)` reinterprets the bytes of `a` as a `B`. rustc checks that both have the same size (E0512 otherwise) and nothing more: that the bits are a valid `B` is your promise. Most uses have a safe name (`f32::to_bits`, `u32::from_le_bytes`; rustc even warns \"unnecessary transmute\"). A fair use is a byte into a `#[repr(u8)]` enum after checking it is a discriminant. Any other byte makes an invalid enum, which is undefined behaviour, so the check before the transmute is the safety argument.",
+          "code": "use std::mem::transmute;\n#[repr(u8)]\n#[derive(Debug)]\n#[allow(dead_code)]\nenum Light { Red = 0, Green = 1 }\nfn from_byte(b: u8) -> Option<Light> {\n    if b <= 1 {\n        // SAFETY: Light is repr(u8) and 0 and 1 are exactly its discriminants.\n        Some(unsafe { transmute::<u8, Light>(b) })\n    } else {\n        None\n    }\n}\nfn main() {\n    println!(\"{:?} {:?}\", from_byte(1), from_byte(7));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(Green) None\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "FFI: every declaration is a promise",
+          "text": "Foreign code is outside the compiler's sight, so the signature you write is trusted. Edition 2024 requires `unsafe extern \"C\" { }`, and each item says how it is called: `safe fn` when any argument is fine (C's `abs`), `unsafe fn` otherwise. Types must match C: `c_char`, `usize`, raw pointers, never `String` or `&str`. A Rust string needs a trailing NUL, so build a `CString` and keep it alive while C holds its pointer. A `pub unsafe fn` documents its contract under `# Safety`.",
+          "code": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    pub safe fn abs(x: i32) -> i32;\n    pub unsafe fn strlen(s: *const c_char) -> usize;\n}\n\nfn main() {\n    let text = CString::new(\"inkling\").unwrap();\n    // SAFETY: text is a live, NUL-terminated C string.\n    let n = unsafe { strlen(text.as_ptr()) };\n    println!(\"{} {n}\", abs(-3));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointer provenance: an address is not enough",
+          "text": "A pointer is an address plus provenance: the right to touch one particular allocation. `add(n)` must stay inside that allocation or end one item past it (you may form that pointer, never read it); going further is undefined behaviour even if you never dereference. A pointer made from a bare integer has no right to anything, so use `with_addr` and `map_addr`, which keep the original's provenance. Two objects that happen to sit side by side are still two allocations.",
+          "code": "fn main() {\n    let a = [10, 20, 30];\n    let start = a.as_ptr();\n    // SAFETY: one past the end may be formed, never read.\n    let end = unsafe { start.add(a.len()) };\n    let q = start.with_addr(start.addr() + size_of::<i32>());\n    // SAFETY: q keeps the provenance of start and points at item 1.\n    println!(\"{} {}\", unsafe { end.offset_from(start) }, unsafe { *q });\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "unsafe impl Send: the justification is the code",
+          "text": "`unsafe impl Send for T {}` promises the compiler that moving a `T` to another thread is sound; it is how a raw-pointer wrapper crosses threads. Write the argument next to it: what the pointer refers to, why that outlives the threads, and why no two threads touch the same item. Here `thread::scope` guarantees the array outlives its threads and each thread gets its own slot. Without the argument the `unsafe` is just a silenced error.",
+          "code": "use std::thread;\nstruct SendPtr(*mut i32);\n// SAFETY: every SendPtr points at a slot that only one thread uses.\nunsafe impl Send for SendPtr {}\nimpl SendPtr {\n    fn set(&self, v: i32) { unsafe { *self.0 = v } } // SAFETY: slot is live, not shared\n}\nfn main() {\n    let mut data = [0; 3];\n    let base = data.as_mut_ptr();\n    thread::scope(|s| {\n        for i in 0..3 {\n            let p = SendPtr(unsafe { base.add(i) });\n            s.spawn(move || p.set(i as i32 + 1));\n        }\n    });\n    println!(\"{:?}\", data);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 2, 3]\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `c_len` first builds a `CString`: that fails with an error for text that contains a NUL byte, so \"a\\0b\" returns `None` and never reaches C. For \"inkling\" the `CString` owns seven bytes plus the terminator and stays alive to the end of the function, so the pointer handed to `strlen` is valid for the whole call and C counts 7.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(7) None\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Even with `unsafe impl Send for SendPtr`, this is E0277. A closure captures only the fields it names, so `move || *p.0 = 5` captures the raw pointer `p.0`, not the wrapper `p`, and a bare `*mut i32` is not `Send`. Make the closure use the whole wrapper: call a method that takes `&self`, or write `let p = p;` first.",
+          "code": "use std::thread;\n\nstruct SendPtr(*mut i32);\nunsafe impl Send for SendPtr {}\n\nfn main() {\n    let mut x = 0;\n    let p = SendPtr(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || unsafe { *p.0 = 5 });\n    });\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 10,
+                "col": 17,
+                "severity": "error",
+                "message": "`*mut i32` cannot be sent between threads safely",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `*mut i32` cannot be sent between threads safely\n   --> main.rs:10:17\n    |\n 10 |         s.spawn(move || unsafe { *p.0 = 5 });\n    |           ----- -------^^^^^^^^^^^^^^^^^^^^\n    |           |     |\n    |           |     `*mut i32` cannot be sent between threads safely\n    |           |     within this `{closure@main.rs:10:17: 10:24}`\n    |           required by a bound introduced by this call\n    |\n    = help: within `{closure@main.rs:10:17: 10:24}`, the trait `Send` is not implemented for `*mut i32`\nnote: required because it's used within this closure\n   --> main.rs:10:17\n    |\n 10 |         s.spawn(move || unsafe { *p.0 = 5 });\n    |                 ^^^^^^^\nnote: required by a bound in `Scope::<'scope, 'env>::spawn`\n   --> /rustc/library/std/src/thread/scoped.rs:203:28\n    |\n201 |     pub fn spawn<F, T>(&'scope self, f: F) -> ScopedJoinHandle<'scope, T>\n    |            ----- required by a bound in this associated function\n202 |     where\n203 |         F: FnOnce() -> T + Send + 'scope,\n    |                            ^^^^ required by this bound in `Scope::<'scope, 'env>::spawn`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "MaybeUninit is a slot that may be garbage: write every part, then assume_init. transmute checks the size (E0512) and nothing else; prefer to_bits, from_le_bytes or a checked conversion.",
+            "Edition 2024 FFI: unsafe extern \"C\" blocks, safe fn or unsafe fn per item, C types, a CString kept alive, a # Safety section on a pub unsafe fn.",
+            "A pointer carries provenance: stay inside the allocation (or one past) and use with_addr rather than rebuilding a pointer from an integer.",
+            "unsafe impl Send is a promise with an argument; a closure using p.0 captures the field, not the wrapper (E0277)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rustonomicon",
+          "url": "https://doc.rust-lang.org/nomicon/"
+        },
+        {
+          "title": "std: MaybeUninit",
+          "url": "https://doc.rust-lang.org/std/mem/union.MaybeUninit.html"
+        },
+        {
+          "title": "std: mem::transmute",
+          "url": "https://doc.rust-lang.org/std/mem/fn.transmute.html"
+        },
+        {
+          "title": "The Rust Reference: External blocks",
+          "url": "https://doc.rust-lang.org/reference/items/external-blocks.html"
         }
       ]
     },
@@ -14592,6 +14752,173 @@
       "hints": [
         "A panic is defined behaviour: the program stops in a way the language describes.",
         "Invalid values, dangling pointers and data races are on the Reference list."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-unsafe-deep-a",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Pointer arithmetic may reach one item past the end. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let a = [1, 2, 3, 4];\n    let p = a.as_ptr();\n    // SAFETY: the end pointer is only compared, never read.\n    let q = unsafe { p.add(4) };\n    // SAFETY: both pointers belong to a, and q minus 3 is item 1.\n    println!(\"{} {}\", unsafe { q.offset_from(p) }, unsafe { *q.sub(3) });\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "q is the pointer one past the last of four items.",
+        "offset_from counts items, and sub(3) goes back three items from q."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "4 2\n"
+    },
+    {
+      "id": "rust-s1-unsafe-deep-b",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does rustc do with this program?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let n: u64 = unsafe { transmute(1u32) };\n    println!(\"{n}\");\n}\n```",
+      "choices": [
+        "It shows 1",
+        "It shows 4294967296",
+        "It rejects it: the two types have different sizes (E0512)",
+        "It builds and the extra four bytes hold garbage"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "transmute is checked at compile time for one thing.",
+        "A u32 and a u64 are not the same number of bytes."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-unsafe-deep-c",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This wrapper holds a raw pointer and was never marked Send. rustc rejects moving it into a spawned closure. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::thread;\nstruct Handle(*mut u8);\nfn main() {\n    let mut x = 0u8;\n    let h = Handle(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || { let _h = h; });\n    });\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The complaint is about a trait the type does not implement.",
+        "It is the same family of error as the missing Send on Rc."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-deep-d",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that promises the value is now fully written.\n```rust\nuse std::mem::MaybeUninit;\n\nfn main() {\n    let mut x = MaybeUninit::<u32>::uninit();\n    x.write(5);\n    // SAFETY: x was just written.\n    println!(\"{}\", unsafe { x.___() });\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "assume_init"
+          ]
+        ]
+      },
+      "hints": [
+        "It is unsafe because the compiler cannot see the writes.",
+        "The method name states what you assume about the value."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-deep-e",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Handle implements Send, yet rustc rejects this program (E0277). Which one line should change so that it shows 5?\n```rust\nuse std::thread;\nstruct Handle(*mut u8);\n// SAFETY: the pointer is used by one thread only.\nunsafe impl Send for Handle {}\nfn main() {\n    let mut x = 0u8;\n    let h = Handle(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || unsafe { *h.0 = 5 });\n    });\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "The closure does not capture what you think it captures.",
+        "Name the whole wrapper inside the closure before using its field."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-unsafe-deep-f",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A byte is checked before it becomes an enum value. What does this program show?\n```rust\nuse std::mem::transmute;\n#[repr(u8)]\n#[allow(dead_code)]\nenum Level { Low = 1, High = 2 }\nfn from_byte(b: u8) -> Option<Level> {\n    if (1..=2).contains(&b) { Some(unsafe { transmute::<u8, Level>(b) }) } else { None }\n}\nfn main() {\n    let (a, b) = (from_byte(1), from_byte(0));\n    println!(\"{} {} {}\", matches!(a, Some(Level::Low)), matches!(a, Some(Level::High)), b.is_none());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The enum has discriminants 1 and 2 only.",
+        "from_byte(0) fails the range check."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "true false true\n"
+    },
+    {
+      "id": "rust-s1-unsafe-deep-g",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements about unsafe Rust in edition 2024 are true? (The Rust Reference, \"External blocks\", and the Rustonomicon.)",
+      "choices": [
+        "An extern block must be written unsafe extern",
+        "A safe fn declared in an unsafe extern block can be called without an unsafe block",
+        "transmute between types of different sizes compiles and zero-fills the rest",
+        "ptr.add may move any distance past an allocation as long as the pointer is never read",
+        "unsafe impl Send is a promise the compiler cannot check",
+        "MaybeUninit::assume_init is a safe function because MaybeUninit is a safe type"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Three of these are promises or rules in the Reference; the other three describe checks that do not exist.",
+        "add is allowed to reach one item past the end, not further."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-unsafe-deep-h",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Clippy warns about this function (clippy::missing_safety_doc). What does it ask for?\n```rust\npub unsafe fn peek(p: *const u8) -> u8 {\n    unsafe { *p }\n}\nfn main() {\n    let b = 7u8;\n    // SAFETY: &b is a valid, aligned pointer to a live u8.\n    println!(\"{}\", unsafe { peek(&b) });\n}\n```",
+      "choices": [
+        "A \"// SAFETY:\" comment inside the body",
+        "A \"# Safety\" section in the doc comment that states the caller's obligations",
+        "The attribute #[inline(never)] on the function",
+        "An assert! on the pointer at the top of the body"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The lint is about the people who call the function, not the one who wrote it.",
+        "The call site in main already has its own comment."
       ],
       "difficulty": 4
     },

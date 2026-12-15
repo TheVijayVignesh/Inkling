@@ -409,6 +409,14 @@
       "code": "d63304d95505",
       "output": "Woof Woof / Meow Meow\n"
     },
+    "rust-s1-unsafe-deep-a": {
+      "code": "8dee817df75a",
+      "output": "4 2\n"
+    },
+    "rust-s1-unsafe-deep-f": {
+      "code": "9a92570878d5",
+      "output": "true false true\n"
+    },
     "rust-s1-unsafe-ub-a": {
       "code": "62a6122c77ac",
       "output": "15\n"
