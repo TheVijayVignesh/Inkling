@@ -371,14 +371,14 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-generics-more-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 2 fixed = intended |
 | `rust-s1-generics-more-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-generics-more-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-performance-deep-a` | predict_output | execution (rustc, native) | key filled: "30 true\n" |
+| `rust-s1-performance-deep-a` | predict_output | execution (rustc, native) | key matches the stored key: "30 true\n" |
 | `rust-s1-performance-deep-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-performance-deep-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-performance-deep-d` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-performance-deep-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 6 fixed = intended |
 | `rust-s1-performance-deep-f` | multi_select | docs-verified (not run) | https://doc.rust-lang.org/cargo/reference/profiles.html |
-| `rust-s1-performance-deep-g` | predict_output | execution (rustc, native) | key filled: "1 3 5\n" |
-| `rust-s1-performance-deep-h` | predict_output | execution (rustc, native) | key filled: "2 1 20\n" |
+| `rust-s1-performance-deep-g` | predict_output | execution (rustc, native) | key matches the stored key: "1 3 5\n" |
+| `rust-s1-performance-deep-h` | predict_output | execution (rustc, native) | key matches the stored key: "2 1 20\n" |
 | `rust-s1-sync-deep-a` | predict_output | execution (rustc, native) | key matches the stored key: "true false\n" |
 | `rust-s1-sync-deep-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-sync-deep-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
