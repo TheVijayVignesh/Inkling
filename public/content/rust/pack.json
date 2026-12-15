@@ -534,6 +534,19 @@
       "chapter": 8
     },
     {
+      "id": "rust-unsafe-deep",
+      "language": "rust",
+      "title": "MaybeUninit, transmute, FFI and provenance",
+      "prerequisites": [
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "chapter": 8,
+      "buildsOn": [
+        "rust-send-sync"
+      ]
+    },
+    {
       "id": "rust-macros",
       "language": "rust",
       "title": "Macros",
@@ -549,6 +562,17 @@
       "title": "Performance and idioms",
       "prerequisites": [
         "rust-iterator-patterns",
+        "rust-unsafe-ub"
+      ],
+      "stage": 1,
+      "chapter": 8
+    },
+    {
+      "id": "rust-performance-deep",
+      "language": "rust",
+      "title": "Performance without a clock: counting work",
+      "prerequisites": [
+        "rust-performance",
         "rust-unsafe-ub"
       ],
       "stage": 1,
@@ -1885,7 +1909,7 @@
         {
           "kind": "explain",
           "title": "Three ways out: borrow, clone, or give it back",
-          "text": "To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the snippet.",
+          "text": "To use a value without taking it, lend it: `&word` is a reference, a borrow that leaves word as the owner (the next chapter is all about references). To get a second, independent value, `clone()` copies the text into new memory, which costs time and memory, so clone on purpose. A function can also take ownership and hand a value back as its return value, as `shout` does in the next part.",
           "code": "fn print_len(s: &String) {\n    println!(\"{} bytes\", s.len());\n}\n\nfn main() {\n    let word = String::from(\"crab\");\n    print_len(&word);\n    print_len(&word);\n    let copy = word.clone();\n    println!(\"{word} {copy}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -4284,7 +4308,7 @@
         {
           "kind": "explain",
           "title": "Dyn compatibility and upcasting",
-          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, take `Self` as an argument, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
+          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may use `Self` outside its `self` receiver (so neither `-> Self` nor `other: &Self`), lack a receiver, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
           "code": "trait Animal { fn name(&self) -> String; }\ntrait Dog: Animal { fn bark(&self) -> String; }\nstruct Rex;\nimpl Animal for Rex { fn name(&self) -> String { \"Rex\".to_string() } }\nimpl Dog for Rex { fn bark(&self) -> String { \"woof\".to_string() } }\nfn main() {\n    let d: &dyn Dog = &Rex;\n    let a: &dyn Animal = d;\n    println!(\"{} {}\", d.bark(), a.name());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6275,12 +6299,12 @@
         },
         {
           "kind": "gotcha",
-          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug: when main returns, the process ends and any thread still running is stopped mid-way. Keep the JoinHandle and call `join().unwrap()` (or use a scope, which joins for you).",
-          "code": "use std::thread;\n\nfn main() {\n    let h = thread::spawn(|| (1..=100).sum::<u32>());\n    let total = h.join().unwrap();\n    println!(\"{total}\");\n}",
+          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: nothing makes main wait, so it returns while the worker is still sleeping, the process ends, and the worker's line is lost. The sleep only makes the loss show on every run; without a join the order is not guaranteed either way. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).",
+          "code": "use std::thread;\nuse std::time::Duration;\n\nfn main() {\n    thread::spawn(|| {\n        thread::sleep(Duration::from_millis(300));\n        println!(\"worker done\");\n    });\n    println!(\"main done\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
-            "stdout": "5050\n"
+            "stdout": "main done\n"
           }
         },
         {
@@ -7124,6 +7148,153 @@
       ]
     },
     {
+      "id": "rust-lesson-unsafe-deep",
+      "conceptId": "rust-unsafe-deep",
+      "mentalModel": "The unsafe tools a senior reader meets, each a promise the compiler cannot check. MaybeUninit<T> is a slot that may hold garbage: write every part, then assume_init (early is UB). transmute::<A, B> checks only that the sizes match (E0512) and the bits are yours to justify; prefer to_bits, from_le_bytes or a checked conversion, and check a byte is a discriminant before turning it into a repr(u8) enum. FFI: edition 2024 needs unsafe extern \"C\" { }, each item safe fn or unsafe fn, C types (c_char, usize, raw pointers), a CString kept alive while C uses it, and a # Safety section on a pub unsafe fn. A pointer is an address plus provenance: add stays inside the allocation or one past its end, and with_addr keeps the original provenance. unsafe impl Send is a promise written with its argument; a closure that names p.0 captures the field, not the wrapper.",
+      "snippet": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    fn strlen(s: *const c_char) -> usize;\n}\n\nfn c_len(s: &str) -> Option<usize> {\n    let c = CString::new(s).ok()?;\n    // SAFETY: c is a live, NUL-terminated C string for the whole call.\n    Some(unsafe { strlen(c.as_ptr()) })\n}\n\nfn main() {\n    println!(\"{:?} {:?}\", c_len(\"inkling\"), c_len(\"a\\0b\"));\n}",
+      "gotcha": "unsafe impl Send is not enough if the closure names a field: move || *p.0 = 5 captures the raw pointer, not the wrapper (E0277); use the whole wrapper.",
+      "questionIds": [
+        "rust-s1-unsafe-deep-a",
+        "rust-s1-unsafe-deep-b",
+        "rust-s1-unsafe-deep-c",
+        "rust-s1-unsafe-deep-d",
+        "rust-s1-unsafe-deep-e",
+        "rust-s1-unsafe-deep-f",
+        "rust-s1-unsafe-deep-g",
+        "rust-s1-unsafe-deep-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "Some(7) None\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. This declares a C function the 2021 way, without `unsafe` on the block. What happens when it is built with edition 2024?",
+          "code": "extern \"C\" {\n    fn abs(x: i32) -> i32;\n}\nfn main() {\n    println!(\"{}\", unsafe { abs(-7) });\n}",
+          "choices": [
+            "It shows 7",
+            "rustc rejects the block: extern blocks must be unsafe",
+            "It builds, then panics",
+            "It shows -7"
+          ],
+          "correct": 1,
+          "reveal": "In edition 2024 the declaration itself is a promise (the signature must match the real C function), so the block must say `unsafe extern \"C\" { ... }`. The old form is a hard error, not a warning. The call still needs its own `unsafe` unless the item is marked `safe fn`."
+        },
+        {
+          "kind": "explain",
+          "title": "MaybeUninit: memory you fill in pieces",
+          "text": "`MaybeUninit<T>` is a slot that may hold garbage, and the type system knows it: creating one is safe, reading it as a `T` is not. You write every part (`write`, or through `as_mut_ptr()`), and only then call `assume_init`, which is your promise that all of it is set. Calling it early, or reading an uninitialised integer any other way, is undefined behaviour. Do not use the deprecated `mem::uninitialized`. Real uses: filling an array from a loop or an FFI call without first writing dummy values.",
+          "code": "use std::mem::MaybeUninit;\n\nfn main() {\n    let mut slot = MaybeUninit::<[u32; 3]>::uninit();\n    let p = slot.as_mut_ptr() as *mut u32;\n    // SAFETY: the three writes fill every item of the array.\n    let arr = unsafe {\n        for i in 0..3 {\n            p.add(i).write(i as u32 * 10);\n        }\n        slot.assume_init()\n    };\n    println!(\"{:?}\", arr);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[0, 10, 20]\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "transmute: the compiler checks only the size",
+          "text": "`transmute::<A, B>(a)` reinterprets the bytes of `a` as a `B`. rustc checks that both have the same size (E0512 otherwise) and nothing more: that the bits are a valid `B` is your promise. Most uses have a safe name (`f32::to_bits`, `u32::from_le_bytes`; rustc even warns \"unnecessary transmute\"). A fair use is a byte into a `#[repr(u8)]` enum after checking it is a discriminant. Any other byte makes an invalid enum, which is undefined behaviour, so the check before the transmute is the safety argument.",
+          "code": "use std::mem::transmute;\n#[repr(u8)]\n#[derive(Debug)]\n#[allow(dead_code)]\nenum Light { Red = 0, Green = 1 }\nfn from_byte(b: u8) -> Option<Light> {\n    if b <= 1 {\n        // SAFETY: Light is repr(u8) and 0 and 1 are exactly its discriminants.\n        Some(unsafe { transmute::<u8, Light>(b) })\n    } else {\n        None\n    }\n}\nfn main() {\n    println!(\"{:?} {:?}\", from_byte(1), from_byte(7));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(Green) None\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "FFI: every declaration is a promise",
+          "text": "Foreign code is outside the compiler's sight, so the signature you write is trusted. Edition 2024 requires `unsafe extern \"C\" { }`, and each item says how it is called: `safe fn` only when every possible argument is fine (C's `sqrt` returns NaN for a negative number), `unsafe fn` otherwise. C's `abs` looks harmless but is not: `abs(INT_MIN)` is undefined behaviour in C, so it could not be declared `safe fn`. Types must match C: `c_char`, `usize`, raw pointers, never `String` or `&str`. A Rust string needs a trailing NUL, so build a `CString` and keep it alive while C holds its pointer. A `pub unsafe fn` documents its contract under `# Safety`.",
+          "code": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    pub safe fn sqrt(x: f64) -> f64;\n    pub unsafe fn strlen(s: *const c_char) -> usize;\n}\n\nfn main() {\n    let text = CString::new(\"inkling\").unwrap();\n    // SAFETY: text is a live, NUL-terminated C string.\n    let n = unsafe { strlen(text.as_ptr()) };\n    println!(\"{} {n}\", sqrt(9.0));\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 7\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Pointer provenance: an address is not enough",
+          "text": "A pointer is an address plus provenance: the right to touch one particular allocation. `add(n)` must stay inside that allocation or end one item past it (you may form that pointer, never read it); going further is undefined behaviour even if you never dereference. An integer carries no provenance: `ptr::without_provenance` makes a pointer that may not be read, and an `as` cast from an integer works only if the original's provenance was exposed earlier (by an `as usize` cast), under rules the std docs call much less solid. Use `with_addr` and `map_addr`, which keep the original's provenance. Two objects that happen to sit side by side are still two allocations.",
+          "code": "fn main() {\n    let a = [10, 20, 30];\n    let start = a.as_ptr();\n    // SAFETY: one past the end may be formed, never read.\n    let end = unsafe { start.add(a.len()) };\n    let q = start.with_addr(start.addr() + size_of::<i32>());\n    // SAFETY: q keeps the provenance of start and points at item 1.\n    println!(\"{} {}\", unsafe { end.offset_from(start) }, unsafe { *q });\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "3 20\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "unsafe impl Send: the justification is the code",
+          "text": "`unsafe impl Send for T {}` promises the compiler that moving a `T` to another thread is sound; it is how a raw-pointer wrapper crosses threads. Write the argument next to it: what the pointer refers to, why that outlives the threads, and why no two threads touch the same item. Here `thread::scope` guarantees the array outlives its threads and each thread gets its own slot. `set` is an `unsafe fn` because anyone can build a `SendPtr` from any pointer: a safe `set` would let safe code write through a dangling one. Without the argument the `unsafe` is just a silenced error.",
+          "code": "use std::thread;\nstruct SendPtr(*mut i32);\n// SAFETY: moving the pointer is harmless; the only use is the unsafe set, whose callers keep a slot to one thread.\nunsafe impl Send for SendPtr {}\nimpl SendPtr {\n    unsafe fn set(&self, v: i32) { unsafe { *self.0 = v } } // caller: the slot is live, not shared\n}\nfn main() {\n    let mut data = [0; 3];\n    let base = data.as_mut_ptr();\n    thread::scope(|s| {\n        for i in 0..3 {\n            let p = SendPtr(unsafe { base.add(i) });\n            s.spawn(move || unsafe { p.set(i as i32 + 1) }); // SAFETY: slot i is this thread's alone\n        }\n    });\n    println!(\"{:?}\", data);\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "[1, 2, 3]\n"
+          }
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `c_len` first builds a `CString`: that fails with an error for text that contains a NUL byte, so \"a\\0b\" returns `None` and never reaches C. For \"inkling\" the `CString` owns seven bytes plus the terminator and stays alive to the end of the function, so the pointer handed to `strlen` is valid for the whole call and C counts 7.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(7) None\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "Even with `unsafe impl Send for SendPtr`, this is E0277. A closure captures only the fields it names, so `move || *p.0 = 5` captures the raw pointer `p.0`, not the wrapper `p`, and a bare `*mut i32` is not `Send`. Make the closure use the whole wrapper: call a method on `p`, or write `let p = p;` as the closure's first statement.",
+          "code": "use std::thread;\n\nstruct SendPtr(*mut i32);\nunsafe impl Send for SendPtr {}\n\nfn main() {\n    let mut x = 0;\n    let p = SendPtr(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || unsafe { *p.0 = 5 });\n    });\n    println!(\"{x}\");\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": null,
+            "diagnostics": [
+              {
+                "line": 10,
+                "col": 17,
+                "severity": "error",
+                "message": "`*mut i32` cannot be sent between threads safely",
+                "code": "E0277"
+              }
+            ],
+            "compiler": "error[E0277]: `*mut i32` cannot be sent between threads safely\n   --> main.rs:10:17\n    |\n 10 |         s.spawn(move || unsafe { *p.0 = 5 });\n    |           ----- -------^^^^^^^^^^^^^^^^^^^^\n    |           |     |\n    |           |     `*mut i32` cannot be sent between threads safely\n    |           |     within this `{closure@main.rs:10:17: 10:24}`\n    |           required by a bound introduced by this call\n    |\n    = help: within `{closure@main.rs:10:17: 10:24}`, the trait `Send` is not implemented for `*mut i32`\nnote: required because it's used within this closure\n   --> main.rs:10:17\n    |\n 10 |         s.spawn(move || unsafe { *p.0 = 5 });\n    |                 ^^^^^^^\nnote: required by a bound in `Scope::<'scope, 'env>::spawn`\n   --> /rustc/library/std/src/thread/scoped.rs:203:28\n    |\n201 |     pub fn spawn<F, T>(&'scope self, f: F) -> ScopedJoinHandle<'scope, T>\n    |            ----- required by a bound in this associated function\n202 |     where\n203 |         F: FnOnce() -> T + Send + 'scope,\n    |                            ^^^^ required by this bound in `Scope::<'scope, 'env>::spawn`\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0277`.\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "MaybeUninit is a slot that may be garbage: write every part, then assume_init. transmute checks the size (E0512) and nothing else; prefer to_bits, from_le_bytes or a checked conversion.",
+            "Edition 2024 FFI: unsafe extern \"C\" blocks, safe fn or unsafe fn per item, C types, a CString kept alive, a # Safety section on a pub unsafe fn.",
+            "A pointer carries provenance: stay inside the allocation (or one past) and use with_addr rather than rebuilding a pointer from an integer.",
+            "unsafe impl Send is a promise with an argument; a closure using p.0 captures the field, not the wrapper (E0277)."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rustonomicon",
+          "url": "https://doc.rust-lang.org/nomicon/"
+        },
+        {
+          "title": "std: MaybeUninit",
+          "url": "https://doc.rust-lang.org/std/mem/union.MaybeUninit.html"
+        },
+        {
+          "title": "std: mem::transmute",
+          "url": "https://doc.rust-lang.org/std/mem/fn.transmute.html"
+        },
+        {
+          "title": "The Rust Reference: External blocks",
+          "url": "https://doc.rust-lang.org/reference/items/external-blocks.html"
+        }
+      ]
+    },
+    {
       "id": "rust-lesson-macros",
       "conceptId": "rust-macros",
       "mentalModel": "A macro_rules! macro is a list of rules matched like a match: fragments such as $x:expr, $n:ident, $t:ty and $t:tt capture syntax, and $( ... ),* repeats a pattern. It runs at compile time and can write items a function cannot. Macros are hygienic (their names and the caller's never clash), may recurse, are expanded in file order (used before defined: \"cannot find macro\"), and report \"no rules expected the token\" when no rule matches; macro errors have no E-code. An expr fragment keeps its precedence but is pasted wherever $x appears. Procedural macros (derive, attribute, function-like) run Rust at compile time in their own crate.",
@@ -7388,6 +7559,144 @@
         {
           "title": "Clippy lints: perf group",
           "url": "https://rust-lang.github.io/rust-clippy/master/index.html#?groups=perf"
+        }
+      ]
+    },
+    {
+      "id": "rust-lesson-performance-deep",
+      "conceptId": "rust-performance-deep",
+      "mentalModel": "Performance taught without a clock. A stopwatch varies with load, caches and the optimiser, so count instead: closure calls (position is O(n), binary_search_by about log2 n), allocations (a #[global_allocator] wrapping System that counts alloc and realloc), and bytes (size_of is exact; ordinary structs may be reordered to remove padding, repr(C) keeps the written order). A Vec grows geometrically, so with_capacity(n) removes the regrowth when n is known; capacity is room, not length. clone() costs one allocation per heap owner, Rc::clone none. For real timings use --release, a harness with variance, std::hint::black_box and a sampling profiler (read a flamegraph by width); lto, codegen-units and panic = \"abort\" are measured trade-offs, and #[inline] is a hint.",
+      "snippet": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed);\n    let v: Vec<i32> = (0..100).collect();\n    let b = N.load(Relaxed);\n    let mut w = Vec::new();\n    for i in 0..100 { w.push(i); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, v.len() + w.len());\n}",
+      "gotcha": "with_capacity(100) reserves room but the Vec is still empty: v[0] panics. Capacity is not length.",
+      "questionIds": [
+        "rust-s1-performance-deep-a",
+        "rust-s1-performance-deep-b",
+        "rust-s1-performance-deep-c",
+        "rust-s1-performance-deep-d",
+        "rust-s1-performance-deep-e",
+        "rust-s1-performance-deep-f",
+        "rust-s1-performance-deep-g",
+        "rust-s1-performance-deep-h"
+      ],
+      "run": {
+        "std": "rustc 1.97.1 (edition 2024)",
+        "exit": 0,
+        "stdout": "1 6 200\n"
+      },
+      "steps": [
+        {
+          "kind": "guess",
+          "prompt": "A guess first. A Vec starts empty and 20 integers are pushed one at a time. The program records every value the capacity takes. What does it show?",
+          "code": "fn main() {\n    let mut v: Vec<i32> = Vec::new();\n    let mut caps = vec![v.capacity()];\n    for i in 0..20 {\n        v.push(i);\n        if v.capacity() != *caps.last().unwrap() { caps.push(v.capacity()); }\n    }\n    println!(\"{:?}\", caps);\n}",
+          "choices": [
+            "[0, 4, 8, 16, 32]",
+            "[0, 20]",
+            "one capacity per push: 0, 1, 2, 3, up to 20",
+            "[0, 5, 10, 15, 20]"
+          ],
+          "correct": 0,
+          "reveal": "A Vec does not grow by one: when it is full it asks for roughly double the room, so the number of growths is logarithmic in the length and the cost per push stays small on average. The first jump is to 4 for this item size. The exact numbers are what the pinned standard library does, not a promise of the language; the guarantee is only \"amortised constant time\". `Vec::with_capacity(n)` skips all the steps when you know n."
+        },
+        {
+          "kind": "explain",
+          "title": "Count the work instead of timing it",
+          "text": "A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11 here (about log2 of 1000; the exact count belongs to this std's implementation). That is O(n) against O(log n), visible without a clock.",
+          "code": "use std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let hit = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 999 });\n    let lin = steps.replace(0);\n    let pos = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&999) });\n    println!(\"{hit:?} {lin} {pos:?} {}\", steps.get());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "Some(999) 1000 Ok(999) 11\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Count allocations with a global allocator",
+          "text": "Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program's allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: with this std, one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.",
+          "code": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed);\n    let v: Vec<i32> = (0..100).collect();\n    let b = N.load(Relaxed);\n    let mut w = Vec::new();\n    for i in 0..100 { w.push(i); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, v.len() + w.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 6 200\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Clone cost, counted",
+          "text": "`clone()` of a `Vec<String>` is not one copy: it allocates the outer buffer and then one buffer per String, so three strings cost four allocations. Cloning an `Rc` allocates nothing, it adds one to a counter. Cost follows the number of owners of heap memory, not the number of lines. In a hot loop reach for a borrow, an `Rc` or a `Cow` before `clone()`, and use `clone_from` to let an existing value reuse its buffer.",
+          "code": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let v = vec![String::from(\"a\"), String::from(\"b\"), String::from(\"c\")];\n    let a = N.load(Relaxed); let w = v.clone();\n    let b = N.load(Relaxed); let r = std::rc::Rc::new(v);\n    let c = N.load(Relaxed); let r2 = r.clone();\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - c, w.len() + r2.len());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "4 0 6\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "Layout: sizes are exact numbers",
+          "text": "`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes with this rustc (the default layout is unspecified, so another compiler version may choose differently). `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.",
+          "code": "use std::mem::size_of;\n#[allow(dead_code)]\nstruct Reordered { a: u8, b: u32, c: u8 }\n#[allow(dead_code)]\n#[repr(C)]\nstruct InOrder { a: u8, b: u32, c: u8 }\nfn main() {\n    println!(\"{} {}\", size_of::<Reordered>(), size_of::<InOrder>());\n    println!(\"{} {}\", size_of::<Vec<u8>>(), size_of::<[u8; 100]>());\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "8 12\n24 100\n"
+          }
+        },
+        {
+          "kind": "explain",
+          "title": "When you do need time: profiles, black_box, inline",
+          "text": "Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = \"abort\"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness that repeats and reports variance (criterion through `cargo bench`; the built-in `#[bench]` needs nightly), and wrap inputs and results in `std::hint::black_box` so the optimiser is discouraged from deleting work it proves unused (the docs call it best effort, not a guarantee). `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools)."
+        },
+        {
+          "kind": "explain",
+          "title": "Reading a flamegraph",
+          "text": "A sampling profiler (perf, Instruments, cargo flamegraph) stops the program many times a second and records the call stack. In a flamegraph the width of a box is its share of the samples: that function and everything it called. The box on top with nothing above it is where time was spent itself. Look for wide plateaus, not tall towers (tall only means deep calls). Fix the widest one, then profile again, because the picture changes. The counts from this lesson find the cheap wins first."
+        },
+        {
+          "kind": "watch",
+          "text": "Follow the snippet. `a` is the counter before anything runs. `(0..100).collect()` knows it will get 100 items, so it allocates once: `b - a` is 1. The loop then starts a Vec with no room: the first push allocates room for 4, and the pushes that overflow it ask for 8, 16, 32, 64 and 128, five reallocations, so the second number is 6. The last number is the two lengths added, 100 and 100.",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 0,
+            "stdout": "1 6 200\n"
+          }
+        },
+        {
+          "kind": "gotcha",
+          "text": "`with_capacity(100)` reserves room for 100 items but the Vec is still empty: capacity is not length. The program prints `0 true`, then `v[0] = 1` panics with \"index out of bounds\". Reserving space makes later `push` calls cheap; it never creates items. To get 100 zeros use `vec![0; 100]` or `resize`.",
+          "code": "fn main() {\n    let mut v: Vec<u32> = Vec::with_capacity(100);\n    println!(\"{} {}\", v.len(), v.capacity() >= 100);\n    v[0] = 1;\n}",
+          "run": {
+            "std": "rustc 1.97.1 (edition 2024)",
+            "exit": 101,
+            "stdout": "0 true\n",
+            "stderr": "\nthread 'main' panicked at main.rs:4:6:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+          }
+        },
+        {
+          "kind": "recap",
+          "points": [
+            "Do not teach or test with a stopwatch: count operations (closure calls), allocations (a counting global allocator) and bytes (size_of).",
+            "A Vec grows geometrically; with_capacity(n) avoids the regrowth when n is known. Capacity is room, not length.",
+            "clone() costs one allocation per owner of heap memory; Rc::clone, a borrow or a Cow costs none.",
+            "For real timings: --release, a harness with variance, black_box, and a sampling profiler read by width; change one thing, measure again."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Rust Performance Book",
+          "url": "https://nnethercote.github.io/perf-book/"
+        },
+        {
+          "title": "std: GlobalAlloc",
+          "url": "https://doc.rust-lang.org/std/alloc/trait.GlobalAlloc.html"
+        },
+        {
+          "title": "std: hint::black_box",
+          "url": "https://doc.rust-lang.org/std/hint/fn.black_box.html"
+        },
+        {
+          "title": "The Rust Reference: Type layout",
+          "url": "https://doc.rust-lang.org/reference/type-layout.html"
         }
       ]
     }
@@ -7811,7 +8120,7 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "Every letter here is a single character, but one of them is stored in two bytes. What does this program show?\n```rust\nfn main() {\n    let word = \"naïve\";\n    println!(\"{}\", word.len());\n}\n```",
+      "prompt": "Every letter here looks like a single character. What does this program show?\n```rust\nfn main() {\n    let word = \"naïve\";\n    println!(\"{}\", word.len());\n}\n```",
       "choices": [
         "4",
         "5",
@@ -8109,7 +8418,7 @@
       },
       "hints": [
         "List the values the range gives: does it include the end?",
-        "The variable `_` just ignores the value."
+        "The loop variable is not used in the body: count the values instead."
       ],
       "difficulty": 2
     },
@@ -12148,17 +12457,18 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the adapter that squares each number.\n```rust\nfn main() {\n    let v = vec![1, 2, 3];\n    let sq: Vec<i32> = v.iter().___(|x| x * x).collect();\n    println!(\"{:?}\", sq);\n}\n```",
+      "prompt": "Fill the blank with the adapter that parses each word as a number and keeps only the words that parsed, in one step.\n```rust\nfn main() {\n    let words = [\"4\", \"x\", \"9\"];\n    let nums: Vec<i32> = words.iter().___(|w| w.parse().ok()).collect();\n    println!(\"{:?}\", nums);\n}\n```",
       "answerKey": {
         "blanks": [
           [
-            "map"
+            "filter_map",
+            "flat_map"
           ]
         ]
       },
       "hints": [
-        "An adapter that turns each item into another.",
-        "Its name is also the word for a chart of places."
+        "The closure returns an Option; one adapter keeps the Some values and unwraps them.",
+        "Its name joins the two adapters you would otherwise chain."
       ],
       "difficulty": 3
     },
@@ -13341,17 +13651,17 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the lint attribute that silences a warning without checking that it still fires.\n```rust\nfn main() {\n    #[___(unused_variables)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
+      "prompt": "Without the attribute, rustc warns \"unused variable: `spare`\". Fill the blank with the name of the lint behind that warning, so that the attribute silences exactly that warning and no other.\n```rust\nfn main() {\n    #[allow(___)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
       "answerKey": {
         "blanks": [
           [
-            "allow"
+            "unused_variables"
           ]
         ]
       },
       "hints": [
-        "The attribute that permits the code.",
-        "Its name is a synonym for permit."
+        "rustc names the lint in a note under the warning; lint names are snake_case and often plural, as in unused_imports.",
+        "The name is two words joined by an underscore."
       ],
       "difficulty": 3
     },
@@ -14596,6 +14906,176 @@
       "difficulty": 4
     },
     {
+      "id": "rust-s1-unsafe-deep-a",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "Pointer arithmetic may reach one item past the end. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let a = [1, 2, 3, 4];\n    let p = a.as_ptr();\n    // SAFETY: the end pointer is formed, never read.\n    let q = unsafe { p.add(4) };\n    // SAFETY: both pointers belong to a, and q minus 3 is item 1.\n    println!(\"{} {}\", unsafe { q.offset_from(p) }, unsafe { *q.sub(3) });\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "q is the pointer one past the last of four items.",
+        "offset_from counts items, and sub(3) goes back three items from q."
+      ],
+      "difficulty": 2,
+      "expectedOutput": "4 2\n"
+    },
+    {
+      "id": "rust-s1-unsafe-deep-b",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "What does rustc do with this program?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let n: u64 = unsafe { transmute(1u32) };\n    println!(\"{n}\");\n}\n```",
+      "choices": [
+        "It shows 1",
+        "It shows 4294967296",
+        "It rejects it: the two types have different sizes (E0512)",
+        "It builds and the extra four bytes hold garbage"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "transmute is checked at compile time for one thing.",
+        "A u32 and a u64 are not the same number of bytes."
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-unsafe-deep-c",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "This wrapper holds a raw pointer and was never marked Send. rustc rejects moving it into a spawned closure. Which error code does it report? (Answer like E0000.)\n```rust\nuse std::thread;\nstruct Handle(*mut u8);\nfn main() {\n    let mut x = 0u8;\n    let h = Handle(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || { let _h = h; });\n    });\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "accept": [
+          "E0277"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The complaint is about a trait the type does not implement.",
+        "It is the same family of error as the missing Send on Rc."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-deep-d",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the method that promises the value is now fully written.\n```rust\nuse std::mem::MaybeUninit;\n\nfn main() {\n    let mut x = MaybeUninit::<u32>::uninit();\n    x.write(5);\n    // SAFETY: x was just written.\n    println!(\"{}\", unsafe { x.___() });\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "assume_init",
+            "assume_init_read",
+            "assume_init_ref",
+            "assume_init_mut"
+          ]
+        ]
+      },
+      "hints": [
+        "It is unsafe because the compiler cannot see the writes.",
+        "The method name states what you assume about the value."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-unsafe-deep-e",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "Handle implements Send, yet rustc rejects this program (E0277). Which one line should change so that it shows 5?\n```rust\nuse std::thread;\nstruct Handle(*mut u8);\n// SAFETY: the pointer is used by one thread only.\nunsafe impl Send for Handle {}\nfn main() {\n    let mut x = 0u8;\n    let h = Handle(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || unsafe { *h.0 = 5 });\n    });\n    println!(\"{x}\");\n}\n```",
+      "answerKey": {
+        "lines": [
+          9
+        ]
+      },
+      "hints": [
+        "The closure does not capture what you think it captures.",
+        "Name the whole wrapper inside the closure before using its field."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-unsafe-deep-f",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "A byte is checked before it becomes an enum value. What does this program show?\n```rust\nuse std::mem::transmute;\n#[repr(u8)]\n#[allow(dead_code)]\nenum Level { Low = 1, High = 2 }\nfn from_byte(b: u8) -> Option<Level> {\n    if (1..=2).contains(&b) { Some(unsafe { transmute::<u8, Level>(b) }) } else { None }\n}\nfn main() {\n    let (a, b) = (from_byte(1), from_byte(0));\n    println!(\"{} {} {}\", matches!(a, Some(Level::Low)), matches!(a, Some(Level::High)), b.is_none());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "The enum has discriminants 1 and 2 only.",
+        "from_byte(0) fails the range check."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "true false true\n"
+    },
+    {
+      "id": "rust-s1-unsafe-deep-g",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements about unsafe Rust in edition 2024 are true? (The Rust Reference, \"External blocks\", and the Rustonomicon.)",
+      "choices": [
+        "An extern block must be written unsafe extern",
+        "A safe fn declared in an unsafe extern block can be called without an unsafe block",
+        "transmute between types of different sizes compiles and zero-fills the rest",
+        "ptr.add may move any distance past an allocation as long as the pointer is never read",
+        "unsafe impl Send is a promise the compiler cannot check",
+        "MaybeUninit::assume_init is a safe function because MaybeUninit is a safe type"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          4
+        ]
+      },
+      "hints": [
+        "Three of these are promises or rules in the Reference; the other three describe checks that do not exist.",
+        "add is allowed to reach one item past the end, not further."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-unsafe-deep-h",
+      "conceptIds": [
+        "rust-unsafe-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "Clippy warns about this function (clippy::missing_safety_doc). What does it ask for?\n```rust\npub unsafe fn peek(p: *const u8) -> u8 {\n    unsafe { *p }\n}\nfn main() {\n    let b = 7u8;\n    // SAFETY: &b is a valid, aligned pointer to a live u8.\n    println!(\"{}\", unsafe { peek(&b) });\n}\n```",
+      "choices": [
+        "A \"// SAFETY:\" comment inside the body",
+        "A \"# Safety\" section in the doc comment that states the caller's obligations",
+        "The attribute #[inline(never)] on the function",
+        "An assert! on the pointer at the top of the body"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "The lint is about the people who call the function, not the one who wrote it.",
+        "The call site in main already has its own comment."
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "rust-s1-macros-a",
       "conceptIds": [
         "rust-macros"
@@ -14882,6 +15362,166 @@
         "Padding aligns the u32."
       ],
       "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-a",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "with_capacity reserves room for 50 items. What does this program show?\n```rust\nfn main() {\n    let mut v: Vec<u32> = Vec::with_capacity(50);\n    let before = v.capacity();\n    for i in 0..30 { v.push(i); }\n    println!(\"{} {}\", v.len(), v.capacity() == before);\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Thirty items fit in room for fifty.",
+        "A push that fits does not move the buffer or change the capacity."
+      ],
+      "difficulty": 1,
+      "expectedOutput": "30 true\n"
+    },
+    {
+      "id": "rust-s1-performance-deep-b",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "This sorted Vec has 1000 items and binary_search_by looks for 700. How many times does the closure run?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&700) });\n    println!(\"{found:?} {}\", steps.get());\n}\n```",
+      "choices": [
+        "1000, one per item",
+        "About 500",
+        "About 10",
+        "Exactly once"
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "The search throws away half of the remaining range at every step.",
+        "How many times can 1000 be halved before one item is left?"
+      ],
+      "difficulty": 2
+    },
+    {
+      "id": "rust-s1-performance-deep-c",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "short_answer",
+      "prompt": "repr(C) keeps the fields in the written order, with padding so each field is aligned. What number does this program print?\n```rust\nuse std::mem::size_of;\n\n#[allow(dead_code)]\n#[repr(C)]\nstruct Mixed { a: u8, b: u32, c: u16 }\n\nfn main() {\n    println!(\"{}\", size_of::<Mixed>());\n}\n```",
+      "answerKey": {
+        "accept": [
+          "12"
+        ],
+        "match": "text"
+      },
+      "hints": [
+        "The u32 must start at a multiple of 4.",
+        "The whole struct is padded up to the largest alignment, which is 4."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-d",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "fill_blank",
+      "prompt": "Fill the blank with the std::hint function that asks the optimiser not to rely on what it knows about a value.\n```rust\nuse std::hint;\n\nfn main() {\n    let total: u64 = (1..=40).sum();\n    println!(\"{}\", hint::___(total));\n}\n```",
+      "answerKey": {
+        "blanks": [
+          [
+            "black_box"
+          ]
+        ]
+      },
+      "hints": [
+        "It hands back the value it was given.",
+        "Benchmarks wrap inputs and results in it."
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s1-performance-deep-e",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "spot_error",
+      "prompt": "This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but the scan takes 701 steps. Which one line should change?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 700 });\n    println!(\"{found:?} {}\", steps.get() < 20);\n}\n```",
+      "answerKey": {
+        "lines": [
+          6
+        ]
+      },
+      "hints": [
+        "The input is sorted, which a one-by-one scan cannot use.",
+        "Return an Option, as the next line prints one."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-performance-deep-f",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which of these statements about measuring and building fast Rust are true? (The Cargo book, \"Profiles\", and the std docs for black_box and inline.)",
+      "choices": [
+        "The dev profile uses opt-level 0 and the release profile uses opt-level 3",
+        "A debug build gives a fair speed comparison between two designs",
+        "black_box hints the compiler not to assume anything about the value that passes through it",
+        "lto = true lets the optimiser work across crate boundaries",
+        "panic = \"abort\" keeps panics recoverable with catch_unwind",
+        "#[inline] guarantees the function is inlined"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2,
+          3
+        ]
+      },
+      "hints": [
+        "Three of these are properties of the settings and functions named; the other three promise something they do not.",
+        "A hint is not an order."
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s1-performance-deep-g",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "The counter N from the lesson counts allocator calls. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let (v, s) = (vec![1, 2, 3], vec![String::from(\"a\"), String::from(\"b\")]);\n    let a = N.load(Relaxed); let w = v.clone();\n    let b = N.load(Relaxed); let t = s.clone();\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, w.len() + t.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Cloning a Vec of integers copies one buffer.",
+        "Each String owns a buffer of its own."
+      ],
+      "difficulty": 4,
+      "expectedOutput": "1 3 5\n"
+    },
+    {
+      "id": "rust-s1-performance-deep-h",
+      "conceptIds": [
+        "rust-performance-deep"
+      ],
+      "stage": 1,
+      "type": "predict_output",
+      "prompt": "With this std, a String starts with room for 8 bytes and doubles when it is full. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed); let mut s = String::new();\n    for _ in 0..10 { s.push('x'); }\n    let b = N.load(Relaxed); let mut t = String::with_capacity(10);\n    for _ in 0..10 { t.push('x'); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, s.len() + t.len());\n}\n```",
+      "answerKey": null,
+      "hints": [
+        "Ten bytes do not fit in room for eight.",
+        "with_capacity(10) asks for exactly what is needed, once."
+      ],
+      "difficulty": 5,
+      "expectedOutput": "2 1 20\n"
     },
     {
       "id": "rust-s2-inventory-q1",
@@ -16618,6 +17258,218 @@
       "task": "codebase-summary"
     },
     {
+      "id": "rust-s3-taskloop-q1",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-sync"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "In the recorded run of `channel`, the consumer prints `got 1` at t=20, although `sent 1` was printed at t=10. The README says a value is received at the time it was sent. Click the line that decides whether the waiting receiver is woken when a value arrives.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/chan.rs",
+        "range": [
+          32,
+          32
+        ]
+      },
+      "hints": [
+        "When the consumer first polls, the queue is empty and it stores its waker. Which send finds the queue empty before it pushes?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q2",
+      "conceptIds": [
+        "rust-traits",
+        "rust-std-traits",
+        "rust-async"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "In the recorded run of `timers`, the task that sleeps 30 ticks wakes first, and all three tasks report t=30. The README says timers fire in the order of their deadlines. Click the function that decides which timer comes out of the heap first.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/scenarios.rs"
+      },
+      "answerKey": {
+        "file": "src/time.rs",
+        "name": "cmp"
+      },
+      "hints": [
+        "A BinaryHeap pops the greatest element. Which timer does `cmp` call the greatest?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q3",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-closures"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program in which one task starts two others and waits for them runs. Arrange the functions below in the order in which each one is entered for the first time. (An async function is entered when its future is first polled, not when it is called.)",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "tree"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "spawn"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "poll"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "parent"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "child"
+          },
+          {
+            "file": "src/join.rs",
+            "name": "complete"
+          }
+        ]
+      },
+      "hints": [
+        "Calling `parent(...)` only builds a future. Which function polls it?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q4",
+      "conceptIds": [
+        "rust-async-deep",
+        "rust-drop-raii",
+        "rust-box-rc"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A task is spawned and its `JoinHandle` is dropped at once, without being awaited. What happens to the task when the executor runs?",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/join.rs"
+      },
+      "choices": [
+        "It is cancelled at its next await point, because nothing is left to receive its result.",
+        "It never runs, because only awaited tasks are polled.",
+        "It runs to the end like any other task; its result is stored in the slot and dropped with it.",
+        "`run` panics because a task finished without a receiver."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Who polls a task: the code that holds its handle, or the executor?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-taskloop-q5",
+      "conceptIds": [
+        "rust-send-sync",
+        "rust-async",
+        "rust-async-deep"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "`Spawner::spawn` needs a future that is `Send + 'static`. Which of these can be passed to it? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/exec.rs"
+      },
+      "choices": [
+        "An `async move` block that holds an `Arc<Mutex<Vec<u32>>>`, awaits `clock.sleep(1)`, then pushes to the vector.",
+        "An `async move` block that creates an `Rc`, uses it inside an inner block that ends before the block awaits `clock.sleep(1)`.",
+        "An `async move` block that creates an `Rc`, awaits `clock.sleep(1)`, then uses the `Rc`.",
+        "An `async move` block that locks a `Mutex`, keeps the `MutexGuard` while it awaits `clock.sleep(1)`, then drops it.",
+        "An `async` block (without `move`) that prints a local variable of the caller."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "A future is `Send` only if everything it keeps across an `.await` is `Send`.",
+        "`'static` forbids borrowing a local of the caller."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "rust-s3-taskloop-q6",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-send-sync",
+        "rust-drop-raii"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this crate for a new maintainer: how a task is polled and how it is woken again, how virtual time moves, how a result or a message gets from one task to another, and which two rules of the README the current code breaks.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/lib.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "poll",
+          "point": "Says a task holds its boxed future in a Mutex<Option<..>>; run pops the front of the ready queue and polls it; a pending future is put back in its slot, a finished one is counted; the Wake impl pushes the task back onto the ready queue (a task woken twice is queued and polled twice; only a finished task leaves its slot empty).",
+          "weight": 2
+        },
+        {
+          "id": "time",
+          "point": "Says that when the ready queue is empty the executor asks the clock to advance: it pops the next timer, moves virtual time to its deadline (never backwards) and wakes that task; Sleep registers one timer with its waker on the first poll; the run ends when nothing is ready and no timer is waiting, and unfinished tasks are reported as stalled.",
+          "weight": 2
+        },
+        {
+          "id": "messages",
+          "point": "Says a JoinHandle is a future over a shared slot in which the task stores its result and wakes the waiter, and that dropping it detaches the task; a channel keeps a queue, a stored waker and a sender count, and recv returns None when the queue is empty and the senders are gone.",
+          "weight": 1
+        },
+        {
+          "id": "timers",
+          "point": "Says the timer heap orders its entries the wrong way round: Ord for Timer compares (deadline, seq) ascending, but BinaryHeap pops the greatest, so the latest deadline fires first and all the sleeping tasks wake at the largest deadline, which breaks the rule that timers fire in deadline order.",
+          "weight": 3
+        },
+        {
+          "id": "wakeup",
+          "point": "Says Sender::send wakes the receiver only when the queue was not empty before the push, so a receiver waiting on an empty queue is not woken by the first value and sees it only when a later send or the drop of the sender wakes it, which breaks the rule that a value is received at the time it is sent.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "codebase-summary"
+    },
+    {
       "id": "rust-s3-workers-q1",
       "conceptIds": [
         "rust-sync",
@@ -16834,7 +17686,443 @@
       "task": "codebase-summary"
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "rust-boss-humantime-66",
+      "repoId": "rust-boss-humantime-66",
+      "art": "overwound-watch",
+      "title": "The Second That Broke the Clock",
+      "text": "Our job scheduler reads timeouts typed by users with `parse_duration`. Input from users must never crash it: a value that is too large is supposed to come back as `Err`. Ordinary inputs work, including ones whose nanoseconds add up to exactly one second (`\"1s 999999999ns 1ns\"` gives 2 s). But `\"18446744073709551615s 999999999ns 1ns\"` (the largest number of seconds a `u64` holds, plus exactly one more second written in nanoseconds) does not return an error: the whole program panics. Adding a full second in seconds instead (`\"18446744073709551615s 1s\"`) returns an overflow error as expected. The driver parses six inputs in order and prints what it understood.",
+      "tracePrompt": "Start at the driver's main function and follow the parse of the input that panics until the point where the panic happens. Name each function once, in the order the path first enters it. Leave out the standard library (including `Duration`'s own functions) and trait methods of the overflow helper.",
+      "hints": [
+        "Ordinary inputs whose nanoseconds reach exactly one second work, so the arithmetic is not simply wrong. Find where the parser adds one piece to the running total and look at what happens when the nanoseconds reach exactly 1,000,000,000.",
+        "The function that adds a piece carries whole seconds out of the nanoseconds with checked arithmetic, which returns an error on overflow. Under which condition does it carry? What is passed to `Duration::new` when the carry is skipped?",
+        "The carry runs only when the nanoseconds are strictly greater than 1,000,000,000. At exactly that value the unnormalised nanoseconds go to `Duration::new`, which carries the second itself and panics when the seconds are already at `u64::MAX`, instead of the checked addition that would have returned an error."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_duration"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_first_char"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_unit"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "from_str"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "add_current"
+        }
+      ],
+      "goldFiles": [
+        "src/duration.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/duration.rs",
+          "name": "add_current"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/duration.rs",
+          "range": [
+            296,
+            296
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "Each parsed piece is added to the running total by `add_current`, which sums the total's sub-second nanoseconds with the piece's nanoseconds and is meant to carry whole seconds into the seconds with checked (`OverflowOp::add`) arithmetic that returns `Error::NumberOverflow`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "The carry condition is `nsec > 1_000_000_000`, an off-by-one: when the nanoseconds are exactly 1,000,000,000 no carry happens and the value is passed unnormalised to `Duration::new(sec, nsec)`.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "`Duration::new` normalises the extra second itself with unchecked-for-the-caller arithmetic and panics on overflow; with the seconds already at `u64::MAX` it panics instead of the parser returning `Err(NumberOverflow)`. Below the maximum it silently gives the right answer, which is why ordinary inputs work.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The exact value can come from one piece (`1000000000ns`) or be accumulated across pieces (`999999999ns 1ns`), and the input is user-controlled, so this is a denial-of-service risk for programs that parse untrusted durations.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Carry whenever the nanoseconds are at least one second: change the condition to `nsec >= 1_000_000_000` (as upstream did), so the seconds go through the checked addition and overflow returns `Err(NumberOverflow)`.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the results for every non-overflowing input unchanged (e.g. \"1s 999999999ns 1ns\" is still 2 s) and keep `Duration::new` only ever receiving nanoseconds below one second.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Assert that `parse_duration` of `u64::MAX` seconds plus exactly one second in nanoseconds (both as one piece, `1000000000ns`, and accumulated, `999999999ns 1ns`, and as `1000ms`) returns `Err(NumberOverflow)` instead of panicking.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert a normal input that reaches exactly one second of nanoseconds still parses to the right value, so the boundary is tested on both sides.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/duration.rs",
+            "range": [
+              85,
+              104
+            ]
+          },
+          {
+            "file": "src/duration.rs",
+            "range": [
+              234,
+              303
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/duration.rs",
+            "range": [
+              294,
+              303
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              23
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/duration.rs b/src/duration.rs\nindex 163061b..35df8eb 100644\n--- a/src/duration.rs\n+++ b/src/duration.rs\n@@ -293,7 +293,7 @@ impl Parser<'_> {\n \n fn add_current(mut sec: u64, nsec: u64, out: &mut Duration) -> Result<(), Error> {\n     let mut nsec = (out.subsec_nanos() as u64).add(nsec)?;\n-    if nsec > 1_000_000_000 {\n+    if nsec >= 1_000_000_000 {\n         sec = sec.add(nsec / 1_000_000_000)?;\n         nsec %= 1_000_000_000;\n     }\n"
+    },
+    {
+      "id": "rust-boss-matchit-88",
+      "repoId": "rust-boss-matchit-88",
+      "art": "stubborn-switchman",
+      "title": "The Conflict That Wasn't",
+      "text": "Our app registers two profile pages with the router: `/user-{id}/profile` and `/team-{id}/profile`. Each has a static prefix before its parameter inside the same path segment, and more path after the segment. No URL can match both, yet registering the second one fails with a conflict error naming the first route, so team profiles are never routed. Next to `/user-{id}/profile`, registering `/team-{id}` (without the `/profile` after it) works, and `/team-{id}/profile` registers fine in a router that has no `/user-{id}/profile`. The driver inserts three routes, printing each result, then routes three URLs.",
+      "tracePrompt": "Start at the driver's main function and follow the insertion of the second route until the router builds the conflict error. Name each function once, in the order the path first enters it. Leave out the standard library, the helper methods of the unescaped-route types (`escape.rs`) and of the insertion state (`node`, `node_mut`, `set_child`), and `Node::default`.",
+      "hints": [
+        "The error is raised while inserting into a tree where `/user-{id}/profile` already sits. Find the place in the insertion walk that reports a prefix/suffix conflict, and work out what each variable holds when the route is `team-{id}/profile` at a node whose prefix is `/`.",
+        "Two checks guard against mixing a parameter with a prefix and a parameter with a suffix in one segment. The first only looks inside the current segment (up to the next `/`). Does the second one look only inside the segment too?",
+        "The suffix after the parameter is cut from the whole remaining route, not from the current segment, so for `team-{id}/profile` it is `/profile`, which is neither empty nor `/`. The route is taken for a parameter with a suffix, and the existing `user-{id}` prefix parameter makes that a conflict."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/router.rs",
+          "name": "insert"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "insert"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "normalize_params"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "find_wildcard"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "suffix_wild_child_in_segment"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "prefix_wild_child_in_segment"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "wild_child_in_segment"
+        },
+        {
+          "file": "src/error.rs",
+          "name": "conflict"
+        }
+      ],
+      "goldFiles": [
+        "src/tree.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/tree.rs",
+          "name": "insert"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/tree.rs",
+          "range": [
+            320,
+            325
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "When no child matches the next byte, `Node::insert` computes `terminator`, the end of the current segment (the next `/`), and looks for a wildcard only in `remaining.slice_until(terminator)`; that finds `{id}` in `team-{id}`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "To detect a parameter with a suffix it then takes `remaining.slice_off(wildcard.end)`, which slices the whole remaining route instead of the segment, so the 'suffix' is `/profile` rather than the empty segment rest.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "Because `/profile` is neither `\"\"` nor `\"/\"`, the route is treated as a suffixed parameter, and `prefix_wild_child_in_segment` is true for the node (its child `user-` has the parameter `{id}` in the same segment), so a prefix/suffix conflict is reported although the routes cannot overlap.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The bug needs more path after the segment: `/team-{id}` alone gives an empty suffix and inserts fine, which is why only some route sets fail.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Cut the suffix from the current segment only: `remaining.slice_until(terminator).slice_off(wildcard.end)` (as upstream did), the same range the wildcard was found in.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep real conflicts detected: a parameter with a suffix (e.g. `prefix{a}suffix`) next to a parameter with a prefix in the same segment must still fail, and the routes already accepted must still match the same URLs.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Insert `/x{foo}/z` and then `/y{foo}/z` (or `/user-{id}/profile` and `/team-{id}/profile`) and assert both inserts succeed and each URL routes to its own value with the right parameter.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Keep or add a case that must still conflict (a suffixed parameter beside a prefixed one in the same segment), so the check is not simply removed.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/tree.rs",
+            "range": [
+              122,
+              336
+            ]
+          },
+          {
+            "file": "src/tree.rs",
+            "range": [
+              413,
+              453
+            ]
+          },
+          {
+            "file": "src/tree.rs",
+            "range": [
+              1115,
+              1160
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/tree.rs",
+            "range": [
+              300,
+              336
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              20
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/tree.rs b/src/tree.rs\nindex b7dd6d4..4d4695b 100644\n--- a/src/tree.rs\n+++ b/src/tree.rs\n@@ -319,7 +319,7 @@ impl<T> Node<T> {\n \n                     // Similarly, we are inserting a parameter suffix and this node already has a parameter\n                     // prefix, we have a prefix-suffix conflict.\n-                    let suffix = remaining.slice_off(wildcard.end);\n+                    let suffix = remaining.slice_until(terminator).slice_off(wildcard.end);\n                     if !matches!(*suffix, b\"\" | b\"/\") && node.prefix_wild_child_in_segment() {\n                         return Err(InsertError::conflict(&route, remaining, node));\n                     }\n"
+    },
+    {
+      "id": "rust-boss-strsim-49",
+      "repoId": "rust-boss-strsim-49",
+      "art": "crooked-scale",
+      "title": "The Miscounted Swaps",
+      "text": "Our spelling helper ranks suggestions with the crate's Jaro and Jaro-Winkler similarity. Some scores are slightly off. Worked out by hand from the textbook definition (matching characters within the search window, and transpositions as half the number of matched characters that are out of order), \"a jke\" against \"jane a k\" has 4 matches and 2 transpositions, so its Jaro similarity is 0.6000; the crate returns 0.6833, the value for only 1 transposition. \"listen\" against \"silent\" goes the other way: by hand 6 matches and 2 transpositions (0.8889), but the crate scores it lower, 0.8333. Pairs such as \"martha\"/\"marhta\" come out right. Nothing panics. The driver prints, for each pair, the counts and similarities worked out by hand beside what the crate returns.",
+      "tracePrompt": "Start at the driver's main function and follow the call that computes a Jaro-Winkler similarity until the code that counts matches and transpositions. Name each function once, in the order the path first enters it. Leave out the standard library and the formatting macros.",
+      "hints": [
+        "The matches are counted right in every row; only the transpositions differ. Write out, for \"a jke\" and \"jane a k\", which characters match and in what order they appear in each string, then count the pairs that disagree.",
+        "Read how the loop decides that a match is a transposition. What does it compare each new match with, and is that the same as comparing the k-th matched character of one string with the k-th matched character of the other?",
+        "The loop counts a transposition whenever a match lands earlier in the second string than the previous match did. That counts out-of-order steps, not mismatched pairs, and it adds whole transpositions instead of halving a count of mismatched positions."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "jaro_winkler"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro_winkler"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro"
+        }
+      ],
+      "goldFiles": [
+        "src/lib.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/lib.rs",
+          "range": [
+            80,
+            141
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "`generic_jaro` finds matches correctly: for each character of `a` it takes the first unused equal character of `b` inside the search window and marks it consumed.",
+          "weight": 1
+        },
+        {
+          "id": "rc2",
+          "point": "It counts a transposition during that same matching loop, whenever the new match's index in `b` is smaller than the previous match's index (`j < b_match_index`).",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The Jaro definition instead lines up the matched characters of both strings in order and counts the positions where they differ, then halves that count; counting backward steps gives a different number (too few for \"a jke\"/\"jane a k\", too many for \"listen\"/\"silent\").",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "Jaro-Winkler is built on top of Jaro (`generic_jaro_winkler` calls `generic_jaro` and only adds the common-prefix bonus), so both scores are wrong for the same pairs.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Record which positions matched in both strings (a flag per character of `a` and of `b`), then walk the matched characters of both in order, count the positions whose characters differ, and divide by two (as upstream did).",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the match search the same (window, first unused character), keep the empty-string and no-match results, avoid underflow in the search range for one-character strings, and keep the result between 0 and 1.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Assert `jaro(\"a jke\", \"jane a k\")` is 0.6 (within a small tolerance) and the same for `jaro_winkler`, since the pair has no common prefix.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Add at least one pair where the old count was too high (such as \"listen\"/\"silent\", 0.8889) and keep known-good pairs such as \"martha\"/\"marhta\" (0.9444) passing.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/lib.rs",
+            "range": [
+              68,
+              143
+            ]
+          },
+          {
+            "file": "src/lib.rs",
+            "range": [
+              165,
+              205
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/lib.rs",
+            "range": [
+              68,
+              143
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              32
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/lib.rs b/src/lib.rs\nindex d2906c4..fe60018 100644\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -77,68 +77,72 @@ where\n     let a_len = a.into_iter().count();\n     let b_len = b.into_iter().count();\n \n-    // The check for lengths of one here is to prevent integer overflow when\n-    // calculating the search range.\n     if a_len == 0 && b_len == 0 {\n         return 1.0;\n     } else if a_len == 0 || b_len == 0 {\n         return 0.0;\n-    } else if a_len == 1 && b_len == 1 {\n-        return if a.into_iter().eq(b.into_iter()) {\n-            1.0\n-        } else {\n-            0.0\n-        };\n     }\n \n-    let search_range = (max(a_len, b_len) / 2) - 1;\n-\n-    let mut b_consumed = Vec::with_capacity(b_len);\n-    for _ in 0..b_len {\n-        b_consumed.push(false);\n+    let mut search_range = max(a_len, b_len) / 2;\n+    if search_range != 0 {\n+        search_range -= 1;\n     }\n-    let mut matches = 0.0;\n \n-    let mut transpositions = 0.0;\n-    let mut b_match_index = 0;\n+    // combine memory allocations to reduce runtime\n+    let mut flags_memory = vec![false; a_len + b_len];\n+    let (a_flags, b_flags) = flags_memory.split_at_mut(a_len);\n+\n+    let mut matches = 0_usize;\n \n     for (i, a_elem) in a.into_iter().enumerate() {\n-        let min_bound =\n-            // prevent integer wrapping\n-            if i > search_range {\n-                max(0, i - search_range)\n-            } else {\n-                0\n-            };\n+        // prevent integer wrapping\n+        let min_bound = if i > search_range {\n+            i - search_range\n+        } else {\n+            0\n+        };\n \n-        let max_bound = min(b_len - 1, i + search_range);\n+        let max_bound = min(b_len, i + search_range + 1);\n \n-        if min_bound > max_bound {\n-            continue;\n+        for (j, b_elem) in b.into_iter().enumerate().take(max_bound) {\n+            if min_bound <= j && a_elem == b_elem && !b_flags[j] {\n+                a_flags[i] = true;\n+                b_flags[j] = true;\n+                matches += 1;\n+                break;\n+            }\n         }\n+    }\n \n-        for (j, b_elem) in b.into_iter().enumerate() {\n-            if min_bound <= j && j <= max_bound && a_elem == b_elem && !b_consumed[j] {\n-                b_consumed[j] = true;\n-                matches += 1.0;\n-\n-                if j < b_match_index {\n-                    transpositions += 1.0;\n+    let mut transpositions = 0_usize;\n+    if matches != 0 {\n+        let mut b_iter = b_flags.into_iter().zip(b);\n+        for (a_flag, ch1) in a_flags.into_iter().zip(a) {\n+            if *a_flag {\n+                loop {\n+                    if let Some((b_flag, ch2)) = b_iter.next() {\n+                        if !*b_flag {\n+                            continue;\n+                        }\n+\n+                        if ch1 != ch2 {\n+                            transpositions += 1;\n+                        }\n+                        break;\n+                    }\n                 }\n-                b_match_index = j;\n-\n-                break;\n             }\n         }\n     }\n+    transpositions /= 2;\n \n-    if matches == 0.0 {\n+    if matches == 0 {\n         0.0\n     } else {\n-        (1.0 / 3.0)\n-            * ((matches / a_len as f64)\n-                + (matches / b_len as f64)\n-                + ((matches - transpositions) / matches))\n+        ((matches as f64 / a_len as f64)\n+            + (matches as f64 / b_len as f64)\n+            + ((matches - transpositions) as f64 / matches as f64))\n+            / 3.0\n     }\n }\n \n"
+    }
+  ],
   "repoIds": [
     "rust-s2-inventory",
     "rust-s2-kvconfig",
@@ -16845,7 +18133,11 @@
     "rust-s3-ledger",
     "rust-s3-lru",
     "rust-s3-mdlite",
-    "rust-s3-workers"
+    "rust-s3-workers",
+    "rust-boss-humantime-66",
+    "rust-boss-matchit-88",
+    "rust-boss-strsim-49",
+    "rust-s3-taskloop"
   ],
   "chapters": [
     {
@@ -16964,7 +18256,7 @@
       {
         "kind": "explain",
         "title": "Compile time versus run time: a panic",
-        "text": "Some mistakes cannot be seen before the program runs. This list has three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.",
+        "text": "Some mistakes cannot be seen before the program runs. `vec![1, 2, 3]` builds a list of three numbers (later chapters explain it) and `list[5]` asks for the item numbered 5, but this list has only three items, so item 5 does not exist. Rust never reads past the end; it stops the program with a panic. A panic prints a message saying where, and every statement before it has already run, so you see `start`; the statements after it never run. A compile error means nothing ran; a panic means the program ran until that point.",
         "code": "fn main() {\n    let list = vec![1, 2, 3];\n    println!(\"start\");\n    println!(\"{}\", list[5]);\n    println!(\"end\");\n}",
         "run": {
           "std": "rustc 1.97.1 (edition 2024)",
@@ -17414,6 +18706,58 @@
         "For each check on a line of the input, ask which lines pass it that the README says should not.",
         "Follow one slice of the input from the parser to the output and say which functions borrow it and which copy it.",
         "For each function that decides whether a line or a piece of text is special, write down the exact condition and compare it with the README rule."
+      ]
+    },
+    "rust-s3-taskloop": {
+      "about": "A small async executor written on `std` alone, and three programs that run on it. `Spawner::spawn` boxes a future into a task; `Executor::run` polls the task at the front of a ready queue, and a `Waker` puts a waiting task back on that queue. When nothing is ready the executor asks the clock for the next timer and jumps virtual time to it, so nothing ever really sleeps and every run prints the same thing. A `JoinHandle` is a future for a task's result, and `chan` is an unbounded channel whose `recv` is a future. The README states the rules. The Study console shows three recorded runs and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and describes how the executor, the clock, the join handle and the channel fit together."
+        },
+        {
+          "path": "src/exec.rs",
+          "role": "`Executor`, `Spawner` and the `Task` whose `Wake` puts it back on the ready queue; `run` and `poll`."
+        },
+        {
+          "path": "src/time.rs",
+          "role": "The virtual `Clock`, the `Sleep` future and the heap of timers that `advance` takes from."
+        },
+        {
+          "path": "src/join.rs",
+          "role": "`JoinHandle`, the slot a finished task stores its result in, and the waker of whoever waits for it."
+        },
+        {
+          "path": "src/chan.rs",
+          "role": "`channel`, `Sender::send` and the `Recv` future, which stores a waker when the queue is empty."
+        },
+        {
+          "path": "src/scenarios.rs",
+          "role": "The three programs (`timers`, `channel`, `tree`) and the timestamped `Log` they print."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Runs the scenario named on the command line and prints its lines and the report."
+        },
+        {
+          "path": "tests/exec.rs",
+          "role": "Integration tests of join results, spawn order, a single sleep and the channel."
+        }
+      ],
+      "lessons": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-send-sync",
+        "rust-sync",
+        "rust-box-rc",
+        "rust-trait-objects",
+        "rust-drop-raii"
+      ],
+      "lookFor": [
+        "Compare each recorded run with the rules of the README, line by line, and mark every line whose timestamp or order disagrees.",
+        "For every wake, find who calls it, under which condition, and what the woken task will do next.",
+        "For every ordered collection (a queue, a heap), find out which element comes out first and which trait or call decides that.",
+        "For every future, list what it keeps while it waits, and which of those values would stop it being `Send`."
       ]
     },
     "rust-s3-workers": {

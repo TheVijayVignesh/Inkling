@@ -32,7 +32,7 @@ export default [
       mcq(
         'b',
         2,
-        q('Every letter here is a single character, but one of them is stored in two bytes. What does this program show?', main('let word = "naïve";', 'println!("{}", word.len());')),
+        q('Every letter here looks like a single character. What does this program show?', main('let word = "naïve";', 'println!("{}", word.len());')),
         ['4', '5', '6', 'It does not compile'],
         2,
         ['len() counts bytes, not letters.', 'ï takes two bytes in UTF-8.'],
@@ -157,7 +157,7 @@ export default [
         q('How many times does the body of this loop run?', countRange),
         ['4', '3', '5', '6'],
         0,
-        ['List the values the range gives: does it include the end?', 'The variable `_` just ignores the value.'],
+        ['List the values the range gives: does it include the end?', 'The loop variable is not used in the body: count the values instead.'],
         { checks: [{ code: countRange, output: '4' }] },
       ),
       po(

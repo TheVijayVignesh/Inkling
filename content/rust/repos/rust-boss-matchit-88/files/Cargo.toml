@@ -1,0 +1,23 @@
+[package]
+name = "matchit"
+version = "0.9.1"
+license = "MIT AND BSD-3-Clause"
+authors = ["Ibraheem Ahmed <ibraheem@ibraheem.ca>"]
+edition = "2021"
+rust-version = "1.66"
+description = "A high performance, zero-copy URL router."
+categories = ["network-programming", "algorithms"]
+keywords = ["router", "path", "tree", "match", "url"]
+repository = "https://github.com/ibraheemdev/matchit"
+readme = "README.md"
+
+[dependencies]
+
+[features]
+default = []
+__test_helpers = []
+
+[profile.release]
+lto = true
+opt-level = 3
+codegen-units = 1

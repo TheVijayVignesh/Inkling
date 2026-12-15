@@ -1,0 +1,37 @@
+{
+  "id": "rust-boss-humantime-66",
+  "language": "rust",
+  "sizeTier": "medium",
+  "symbols": [],
+  "runs": [
+    {
+      "mode": "run",
+      "example": "driver"
+    }
+  ],
+  "license": {
+    "spdx": "MIT OR Apache-2.0",
+    "holder": "The humantime Developers",
+    "file": "LICENSE-MIT",
+    "also": [
+      {
+        "file": "LICENSE-APACHE",
+        "spdx": "Apache-2.0"
+      }
+    ]
+  },
+  "origin": {
+    "url": "https://github.com/chronotope/humantime",
+    "parent": "fc092817fa8689298eaac28ff49bd8bede4ff605",
+    "fix": "ed7cc7dcd2566facfce2a1a6af8087993d1887c3"
+  },
+  "recorded": [
+    {
+      "command": "cargo run --example driver",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 101,
+      "stdout": "1h 30m                                       ok    5400s = 1h 30m\n2s 500ms                                     ok    2.5s = 2s 500ms\n1s 999999999ns 1ns                           ok    2s = 2s\n500000000ns 500000000ns                      ok    1s = 1s\n",
+      "stderr": "\nthread 'main' panicked at /rustc/library/core/src/time.rs:201:18:\noverflow in Duration::new\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    }
+  ]
+}

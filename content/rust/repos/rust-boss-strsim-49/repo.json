@@ -1,0 +1,39 @@
+{
+  "id": "rust-boss-strsim-49",
+  "language": "rust",
+  "sizeTier": "medium",
+  "symbols": [],
+  "runs": [
+    {
+      "mode": "run",
+      "example": "driver"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "license": {
+    "spdx": "MIT",
+    "holder": "Danny Guo, Titus Wormer, Akash Kurdekar",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/rapidfuzz/strsim-rs",
+    "parent": "cd2e7b3bddceb17bcac0fe319f6fd325107be7ce",
+    "fix": "5b512dce33d186f4fbe7ed3fa7a5dc7e33d73823"
+  },
+  "recorded": [
+    {
+      "command": "cargo run --example driver",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "pair                 m   t  jaro (hand)   library winkler (hand)   library\n\"martha\"/\"marhta\"    6   1       0.9444    0.9444         0.9611    0.9611\n\"dixon\"/\"dicksonx\"   4   0       0.7667    0.7667         0.8133    0.8133\n\"listen\"/\"silent\"    6   2       0.8889    0.8333         0.8889    0.8333\n\"a jke\"/\"jane a k\"   4   2       0.6000    0.6833         0.6000    0.6833\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "warning: `package.edition` is unspecified, defaulting to `2015` while the latest is `2024`\n     Running unittests src/lib.rs (target/debug/deps/strsim)\n\nrunning 88 tests\ntest tests::bigrams_iterator ... ok\ntest tests::damerau_levenshtein_beginning_transposition ... ok\ntest tests::damerau_levenshtein_diff ... ok\ntest tests::damerau_levenshtein_diff_comedians ... ok\ntest tests::damerau_levenshtein_diff_longer ... ok\ntest tests::damerau_levenshtein_diff_multibyte ... ok\ntest tests::damerau_levenshtein_diff_reversed ... ok\ntest tests::damerau_levenshtein_diff_short ... ok\ntest tests::damerau_levenshtein_diff_unequal_length ... ok\ntest tests::damerau_levenshtein_diff_unequal_length_reversed ... ok\ntest tests::damerau_levenshtein_empty ... ok\ntest tests::damerau_levenshtein_end_transposition ... ok\ntest tests::damerau_levenshtein_first_empty ... ok\ntest tests::damerau_levenshtein_many_transpositions ... ok\ntest tests::damerau_levenshtein_same ... ok\ntest tests::damerau_levenshtein_second_empty ... ok\ntest tests::damerau_levenshtein_unrestricted_edit ... ok\ntest tests::generic_jaro_diff ... ok\ntest tests::hamming_diff ... ok\ntest tests::hamming_diff_multibyte ... ok\ntest tests::hamming_empty ... ok\ntest tests::hamming_names ... ok\ntest tests::hamming_numbers ... ok\ntest tests::hamming_same ... ok\ntest tests::hamming_unequal_length ... ok\ntest tests::jaro_both_empty ... ok\ntest tests::jaro_diff_no_transposition ... ok\ntest tests::jaro_diff_one_and_two ... ok\ntest tests::jaro_diff_one_character ... ok\ntest tests::jaro_diff_short ... ok\ntest tests::jaro_diff_two_and_one ... ok\ntest tests::jaro_diff_with_transposition ... ok\ntest tests::jaro_first_empty ... ok\ntest tests::jaro_multibyte ... ok\ntest tests::jaro_names ... ok\ntest tests::jaro_same ... ok\ntest tests::jaro_same_one_character ... ok\ntest tests::jaro_second_empty ... ok\ntest tests::jaro_winkler_both_empty ... ok\ntest tests::jaro_winkler_diff_no_transposition ... ok\ntest tests::jaro_winkler_diff_one_character ... ok\ntest tests::jaro_winkler_diff_short ... ok\ntest tests::jaro_winkler_diff_with_transposition ... ok\ntest tests::jaro_winkler_first_empty ... ok\ntest tests::jaro_winkler_length_of_one ... ok\ntest tests::jaro_winkler_long_prefix ... ok\ntest tests::jaro_winkler_more_names ... ok\ntest tests::jaro_winkler_multibyte ... ok\ntest tests::jaro_winkler_names ... ok\ntest tests::jaro_winkler_same ... ok\ntest tests::jaro_winkler_same_one_character ... ok\ntest tests::jaro_winkler_second_empty ... ok\ntest tests::jaro_winkler_very_long_prefix ... ok\ntest tests::levenshtein_diff_longer ... ok\ntest tests::levenshtein_diff_multibyte ... ok\ntest tests::levenshtein_diff_short ... ok\ntest tests::levenshtein_diff_with_space ... ok\ntest tests::levenshtein_empty ... ok\ntest tests::levenshtein_first_empty ... ok\ntest tests::levenshtein_same ... ok\ntest tests::levenshtein_second_empty ... ok\ntest tests::normalized_damerau_levenshtein_diff_short ... ok\ntest tests::normalized_damerau_levenshtein_first_empty ... ok\ntest tests::normalized_damerau_levenshtein_for_empty_strings ... ok\ntest tests::normalized_damerau_levenshtein_identical_strings ... ok\ntest tests::normalized_damerau_levenshtein_second_empty ... ok\ntest tests::normalized_levenshtein_diff_short ... ok\ntest tests::normalized_levenshtein_first_empty ... ok\ntest tests::normalized_levenshtein_for_empty_strings ... ok\ntest tests::normalized_levenshtein_identical_strings ... ok\ntest tests::normalized_levenshtein_second_empty ... ok\ntest tests::osa_distance_beginning_transposition ... ok\ntest tests::osa_distance_diff ... ok\ntest tests::osa_distance_diff_comedians ... ok\ntest tests::osa_distance_diff_longer ... ok\ntest tests::osa_distance_diff_multibyte ... ok\ntest tests::osa_distance_diff_reversed ... ok\ntest tests::osa_distance_diff_short ... ok\ntest tests::osa_distance_diff_unequal_length ... ok\ntest tests::osa_distance_diff_unequal_length_reversed ... ok\ntest tests::osa_distance_empty ... ok\ntest tests::osa_distance_end_transposition ... ok\ntest tests::osa_distance_first_empty ... ok\ntest tests::osa_distance_many_transpositions ... ok\ntest tests::osa_distance_restricted_edit ... ok\ntest tests::osa_distance_same ... ok\ntest tests::osa_distance_second_empty ... ok\ntest tests::sorensen_dice_all ... ok\n\ntest result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/lib.rs (target/debug/deps/lib)\n\nrunning 8 tests\ntest damerau_levenshtein_works ... ok\ntest hamming_works ... ok\ntest jaro_winkler_works ... ok\ntest jaro_works ... ok\ntest levenshtein_works ... ok\ntest normalized_damerau_levenshtein_works ... ok\ntest normalized_levenshtein_works ... ok\ntest osa_distance_works ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests strsim\n\nrunning 11 tests\ntest src/lib.rs - damerau_levenshtein (line 415) ... ok\ntest src/lib.rs - generic_damerau_levenshtein (line 344) ... ok\ntest src/lib.rs - generic_levenshtein (line 210) ... ok\ntest src/lib.rs - hamming (line 58) ... ok\ntest src/lib.rs - jaro (line 159) ... ok\ntest src/lib.rs - jaro_winkler (line 197) ... ok\ntest src/lib.rs - levenshtein (line 250) ... ok\ntest src/lib.rs - normalized_damerau_levenshtein (line 428) ... ok\ntest src/lib.rs - normalized_levenshtein (line 262) ... ok\ntest src/lib.rs - osa_distance (line 281) ... ok\ntest src/lib.rs - sorensen_dice (line 452) ... ok\n\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ]
+}

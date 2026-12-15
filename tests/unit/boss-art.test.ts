@@ -99,4 +99,15 @@ describe('every boss artwork', () => {
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
   });
+  it('the three Rust boss Issues (content and published pack) name their drafted, registered artwork', () => {
+    const want: Record<string, string> = { 'rust-boss-strsim-49': 'crooked-scale', 'rust-boss-humantime-66': 'overwound-watch', 'rust-boss-matchit-88': 'stubborn-switchman' };
+    const fromSource = Object.fromEntries(readdirSync('content/rust/src/bosses').filter((n) => n.endsWith('.json')).map((f) => {
+      const issue = JSON.parse(readFileSync(`content/rust/src/bosses/${f}`, 'utf8'));
+      return [issue.id, issue.art];
+    }));
+    expect(fromSource).toEqual(want);
+    const pack = JSON.parse(readFileSync('public/content/rust/pack.json', 'utf8'));
+    expect(Object.fromEntries(pack.issues.map((i: { id: string; art: string }) => [i.id, i.art]))).toEqual(want);
+    for (const art of Object.values(want)) expect(BOSS_ART[art], art).toBeDefined();
+  });
 });

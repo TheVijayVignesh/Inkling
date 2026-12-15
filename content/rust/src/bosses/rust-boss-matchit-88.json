@@ -1,0 +1,159 @@
+{
+  "id": "rust-boss-matchit-88",
+  "repoId": "rust-boss-matchit-88",
+  "art": "stubborn-switchman",
+  "title": "The Conflict That Wasn't",
+  "text": "Our app registers two profile pages with the router: `/user-{id}/profile` and `/team-{id}/profile`. Each has a static prefix before its parameter inside the same path segment, and more path after the segment. No URL can match both, yet registering the second one fails with a conflict error naming the first route, so team profiles are never routed. Next to `/user-{id}/profile`, registering `/team-{id}` (without the `/profile` after it) works, and `/team-{id}/profile` registers fine in a router that has no `/user-{id}/profile`. The driver inserts three routes, printing each result, then routes three URLs.",
+  "tracePrompt": "Start at the driver's main function and follow the insertion of the second route until the router builds the conflict error. Name each function once, in the order the path first enters it. Leave out the standard library, the helper methods of the unescaped-route types (`escape.rs`) and of the insertion state (`node`, `node_mut`, `set_child`), and `Node::default`.",
+  "hints": [
+    "The error is raised while inserting into a tree where `/user-{id}/profile` already sits. Find the place in the insertion walk that reports a prefix/suffix conflict, and work out what each variable holds when the route is `team-{id}/profile` at a node whose prefix is `/`.",
+    "Two checks guard against mixing a parameter with a prefix and a parameter with a suffix in one segment. The first only looks inside the current segment (up to the next `/`). Does the second one look only inside the segment too?",
+    "The suffix after the parameter is cut from the whole remaining route, not from the current segment, so for `team-{id}/profile` it is `/profile`, which is neither empty nor `/`. The route is taken for a parameter with a suffix, and the existing `user-{id}` prefix parameter makes that a conflict."
+  ],
+  "goldTrace": [
+    {
+      "file": "examples/driver.rs",
+      "name": "main"
+    },
+    {
+      "file": "src/router.rs",
+      "name": "insert"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "insert"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "normalize_params"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "find_wildcard"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "suffix_wild_child_in_segment"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "prefix_wild_child_in_segment"
+    },
+    {
+      "file": "src/tree.rs",
+      "name": "wild_child_in_segment"
+    },
+    {
+      "file": "src/error.rs",
+      "name": "conflict"
+    }
+  ],
+  "goldFiles": [
+    "src/tree.rs"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/tree.rs",
+      "name": "insert"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/tree.rs",
+      "range": [
+        320,
+        325
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "When no child matches the next byte, `Node::insert` computes `terminator`, the end of the current segment (the next `/`), and looks for a wildcard only in `remaining.slice_until(terminator)`; that finds `{id}` in `team-{id}`.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "To detect a parameter with a suffix it then takes `remaining.slice_off(wildcard.end)`, which slices the whole remaining route instead of the segment, so the 'suffix' is `/profile` rather than the empty segment rest.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "Because `/profile` is neither `\"\"` nor `\"/\"`, the route is treated as a suffixed parameter, and `prefix_wild_child_in_segment` is true for the node (its child `user-` has the parameter `{id}` in the same segment), so a prefix/suffix conflict is reported although the routes cannot overlap.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "The bug needs more path after the segment: `/team-{id}` alone gives an empty suffix and inserts fine, which is why only some route sets fail.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Cut the suffix from the current segment only: `remaining.slice_until(terminator).slice_off(wildcard.end)` (as upstream did), the same range the wildcard was found in.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep real conflicts detected: a parameter with a suffix (e.g. `prefix{a}suffix`) next to a parameter with a prefix in the same segment must still fail, and the routes already accepted must still match the same URLs.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Insert `/x{foo}/z` and then `/y{foo}/z` (or `/user-{id}/profile` and `/team-{id}/profile`) and assert both inserts succeed and each URL routes to its own value with the right parameter.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Keep or add a case that must still conflict (a suffixed parameter beside a prefixed one in the same segment), so the check is not simply removed.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/tree.rs",
+        "range": [
+          122,
+          336
+        ]
+      },
+      {
+        "file": "src/tree.rs",
+        "range": [
+          413,
+          453
+        ]
+      },
+      {
+        "file": "src/tree.rs",
+        "range": [
+          1115,
+          1160
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/tree.rs",
+        "range": [
+          300,
+          336
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "examples/driver.rs",
+        "range": [
+          1,
+          20
+        ]
+      }
+    ]
+  },
+  "referenceDiff": "diff --git a/src/tree.rs b/src/tree.rs\nindex b7dd6d4..4d4695b 100644\n--- a/src/tree.rs\n+++ b/src/tree.rs\n@@ -319,7 +319,7 @@ impl<T> Node<T> {\n \n                     // Similarly, we are inserting a parameter suffix and this node already has a parameter\n                     // prefix, we have a prefix-suffix conflict.\n-                    let suffix = remaining.slice_off(wildcard.end);\n+                    let suffix = remaining.slice_until(terminator).slice_off(wildcard.end);\n                     if !matches!(*suffix, b\"\" | b\"/\") && node.prefix_wild_child_in_segment() {\n                         return Err(InsertError::conflict(&route, remaining, node));\n                     }\n"
+}
