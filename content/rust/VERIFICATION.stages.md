@@ -81,6 +81,16 @@ Execution engine: rustc 1.97.1 (edition 2024), native and sandboxed; every repo 
 | `rust-s3-mdlite-q4` | mcq | execution | 2 check(s) pass |
 | `rust-s3-mdlite-q5` | short_answer | execution | 1 check(s) pass |
 | `rust-s3-mdlite-q6` | free_text | rubric evidence | 5 points, each cited |
+| `rust-s3-taskloop` | repo | execution (rustc, native) | `cargo run -- timers` exits 0 |
+| `rust-s3-taskloop` | repo | execution (rustc, native) | `cargo run -- channel` exits 0 |
+| `rust-s3-taskloop` | repo | execution (rustc, native) | `cargo run -- tree` exits 0 |
+| `rust-s3-taskloop` | repo | execution (rustc, native) | `cargo test` exits 0 |
+| `rust-s3-taskloop-q1` | click_line | execution | symptom reproduced; fixing src/chan.rs:32 removes it |
+| `rust-s3-taskloop-q2` | click_function | execution | symptom reproduced; fixing src/time.rs:31 removes it |
+| `rust-s3-taskloop-q3` | ordered_trace | execution | steps follow the probed run (19 marks) |
+| `rust-s3-taskloop-q4` | mcq | execution | 1 check(s) pass |
+| `rust-s3-taskloop-q5` | multi_select | execution | 5 check(s) pass |
+| `rust-s3-taskloop-q6` | free_text | rubric evidence | 5 points, each cited |
 | `rust-s3-workers` | repo | execution (rustc, native) | `cargo run -- run inputs.txt 3` exits 0 |
 | `rust-s3-workers` | repo | execution (rustc, native) | `cargo run -- count words.txt 2` exits 0 |
 | `rust-s3-workers` | repo | execution (rustc, native) | `cargo run -- handshake` exits 0 |
@@ -103,6 +113,7 @@ Execution engine: rustc 1.97.1 (edition 2024), native and sandboxed; every repo 
 - `rust-s3-ledger-q6`: parse: src/commands/mod.rs:28-41 (parse_command, amount.parse()?), src/error.rs (From impls), src/report.rs step and the error line in run · decide: src/ledger.rs:39-47 (execute) and the Command trait in src/commands/mod.rs; src/commands/transfer.rs returns two events · apply: src/ledger.rs:49-63 (apply, private) and replay · transfer: src/commands/transfer.rs:19 (ledger.balance(&self.to)); the recorded run ends with "bob -37.95" · frac: src/money.rs:43 (frac.parse()); the recorded run shows "deposited 12.05 to bob" · withdraw: src/commands/withdraw.rs:16 (<=); the recorded run shows "line 7: error: insufficient funds in alice: has 60.00, needs 60.00"
 - `rust-s3-lru-q6`: evict: src/cache.rs:68-73 (evict), src/list.rs:96-99 and remove · insert: src/cache.rs:56-66 (push_front(key.clone(), value), index.insert(key, idx)); src/list.rs push_front · sync: src/cache.rs:68-73 (index.remove(&key)) and the doc of Chain in src/list.rs (indexes stay valid) · update: src/cache.rs:57 inside put 56-66; the recorded run on update.script shows "put b=3 (evicted a=1)" · tail: src/list.rs:113 inside detach 102-115; the recorded run on churn.script ends with "show [e, d, c, b] 4/2"
 - `rust-s3-mdlite-q6`: pipeline: src/lib.rs:13-15, src/block.rs parse_blocks 46-82, src/html.rs render_blocks, src/inline.rs render_inline 19-44, src/toc.rs · borrow: src/block.rs:4 (Block<'a> with &'a str fields), src/escape.rs:5-10 (Cow::Borrowed / Cow::Owned) · tests: src/block.rs, src/inline.rs, src/escape.rs and src/toc.rs have #[cfg(test)] modules; tests/render.rs · heading: src/block.rs:17 inside parse_heading 14-21; the recorded run turns the #hashtag line into a heading · escape: src/escape.rs:6; the recorded run leaves "3 > 2" and "->" unescaped
+- `rust-s3-taskloop-q6`: poll: src/exec.rs: Task/Wake 20-23, run 80-95, poll 97-110 (slot.take, Pending puts the future back) · time: src/time.rs: advance 62-70 (pop, now = max, wake); src/exec.rs run 80-95 (advance when the queue is empty, stalled = spawned - finished) · messages: src/join.rs JoinHandle/Completer/Slot; src/chan.rs State (queue, waker, senders) and Recv::poll · timers: src/time.rs:31 inside cmp 30-32; the recorded timers run reports slow, middle, quick, all at t=30 · wakeup: src/chan.rs:32 inside send 28-37; the recorded channel run prints got 1 at t=20 after sent 1 at t=10 (Recv::poll 72-82 stores the waker)
 - `rust-s3-workers-q6`: pool: src/pool.rs: spawn 19-26 (shared receiver, Message), execute, Drop 57-68 (one Stop per worker, then join) · results: src/runner.rs:17-32 (sender clones in the jobs, drop(sender), drop(pool), receiver.iter(), sort_by_key) · others: src/pipeline.rs count_words/top, src/runner.rs handshake, src/stats.rs Summary, src/cli.rs parse · lock: src/pool.rs:21; the recorded handshake prints "unpaired" · median: src/stats.rs:15 inside middle 13-16; the recorded run on inputs.txt reports a checksum as its median
 
 ## Verified by reasoning (not executable)

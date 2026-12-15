@@ -17141,6 +17141,218 @@
       "task": "codebase-summary"
     },
     {
+      "id": "rust-s3-taskloop-q1",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-sync"
+      ],
+      "stage": 3,
+      "type": "click_line",
+      "prompt": "In the recorded run of `channel`, the consumer prints `got 1` at t=20, although `sent 1` was printed at t=10. The README says a value is received at the time it was sent. Click the line that decides whether the waiting receiver is woken when a value arrives.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "README.md"
+      },
+      "answerKey": {
+        "file": "src/chan.rs",
+        "range": [
+          32,
+          32
+        ]
+      },
+      "hints": [
+        "When the consumer first polls, the queue is empty and it stores its waker. Which send finds the queue empty before it pushes?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q2",
+      "conceptIds": [
+        "rust-traits",
+        "rust-std-traits",
+        "rust-async"
+      ],
+      "stage": 3,
+      "type": "click_function",
+      "prompt": "In the recorded run of `timers`, the task that sleeps 30 ticks wakes first, and all three tasks report t=30. The README says timers fire in the order of their deadlines. Click the function that decides which timer comes out of the heap first.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/scenarios.rs"
+      },
+      "answerKey": {
+        "file": "src/time.rs",
+        "name": "cmp"
+      },
+      "hints": [
+        "A BinaryHeap pops the greatest element. Which timer does `cmp` call the greatest?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q3",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-closures"
+      ],
+      "stage": 3,
+      "type": "ordered_trace",
+      "prompt": "The program in which one task starts two others and waits for them runs. Arrange the functions below in the order in which each one is entered for the first time. (An async function is entered when its future is first polled, not when it is called.)",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/main.rs"
+      },
+      "answerKey": {
+        "steps": [
+          {
+            "file": "src/main.rs",
+            "name": "main"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "tree"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "spawn"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "run"
+          },
+          {
+            "file": "src/exec.rs",
+            "name": "poll"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "parent"
+          },
+          {
+            "file": "src/scenarios.rs",
+            "name": "child"
+          },
+          {
+            "file": "src/join.rs",
+            "name": "complete"
+          }
+        ]
+      },
+      "hints": [
+        "Calling `parent(...)` only builds a future. Which function polls it?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "rust-s3-taskloop-q4",
+      "conceptIds": [
+        "rust-async-deep",
+        "rust-drop-raii",
+        "rust-box-rc"
+      ],
+      "stage": 3,
+      "type": "mcq",
+      "prompt": "A task is spawned and its `JoinHandle` is dropped at once, without being awaited. What happens to the task when the executor runs?",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/join.rs"
+      },
+      "choices": [
+        "It is cancelled at its next await point, because nothing is left to receive its result.",
+        "It never runs, because only awaited tasks are polled.",
+        "It runs to the end like any other task; its result is stored in the slot and dropped with it.",
+        "`run` panics because a task finished without a receiver."
+      ],
+      "answerKey": {
+        "correct": 2
+      },
+      "hints": [
+        "Who polls a task: the code that holds its handle, or the executor?"
+      ],
+      "difficulty": 3
+    },
+    {
+      "id": "rust-s3-taskloop-q5",
+      "conceptIds": [
+        "rust-send-sync",
+        "rust-async",
+        "rust-async-deep"
+      ],
+      "stage": 3,
+      "type": "multi_select",
+      "prompt": "`Spawner::spawn` needs a future that is `Send + 'static`. Which of these can be passed to it? Select all that apply.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/exec.rs"
+      },
+      "choices": [
+        "An `async move` block that holds an `Arc<Mutex<Vec<u32>>>`, awaits `clock.sleep(1)`, then pushes to the vector.",
+        "An `async move` block that creates an `Rc`, uses it inside an inner block that ends before the block awaits `clock.sleep(1)`.",
+        "An `async move` block that creates an `Rc`, awaits `clock.sleep(1)`, then uses the `Rc`.",
+        "An `async move` block that locks a `Mutex`, keeps the `MutexGuard` while it awaits `clock.sleep(1)`, then drops it.",
+        "An `async` block (without `move`) that prints a local variable of the caller."
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1
+        ]
+      },
+      "hints": [
+        "A future is `Send` only if everything it keeps across an `.await` is `Send`.",
+        "`'static` forbids borrowing a local of the caller."
+      ],
+      "difficulty": 5
+    },
+    {
+      "id": "rust-s3-taskloop-q6",
+      "conceptIds": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-send-sync",
+        "rust-drop-raii"
+      ],
+      "stage": 3,
+      "type": "free_text",
+      "prompt": "Summarise this crate for a new maintainer: how a task is polled and how it is woken again, how virtual time moves, how a result or a message gets from one task to another, and which two rules of the README the current code breaks.",
+      "codeRef": {
+        "repoId": "rust-s3-taskloop",
+        "file": "src/lib.rs"
+      },
+      "answerKey": null,
+      "rubric": [
+        {
+          "id": "poll",
+          "point": "Says a task holds its boxed future in a Mutex<Option<..>>; run pops the front of the ready queue and polls it; a pending future is put back in its slot, a finished one is counted; the Wake impl pushes the task back onto the ready queue, so a task that is woken twice finds its slot empty the second time.",
+          "weight": 2
+        },
+        {
+          "id": "time",
+          "point": "Says that when the ready queue is empty the executor asks the clock to advance: it pops the next timer, moves virtual time to its deadline (never backwards) and wakes that task; Sleep registers one timer with its waker on the first poll; the run ends when nothing is ready and no timer is waiting, and unfinished tasks are reported as stalled.",
+          "weight": 2
+        },
+        {
+          "id": "messages",
+          "point": "Says a JoinHandle is a future over a shared slot in which the task stores its result and wakes the waiter, and that dropping it detaches the task; a channel keeps a queue, a stored waker and a sender count, and recv returns None when the queue is empty and the senders are gone.",
+          "weight": 1
+        },
+        {
+          "id": "timers",
+          "point": "Says the timer heap orders its entries the wrong way round: Ord for Timer compares (deadline, seq) ascending, but BinaryHeap pops the greatest, so the latest deadline fires first and all the sleeping tasks wake at the largest deadline, which breaks the rule that timers fire in deadline order.",
+          "weight": 3
+        },
+        {
+          "id": "wakeup",
+          "point": "Says Sender::send wakes the receiver only when the queue was not empty before the push, so a receiver waiting on an empty queue is not woken by the first value and sees it only when a later send or the drop of the sender wakes it, which breaks the rule that a value is received at the time it is sent.",
+          "weight": 3
+        }
+      ],
+      "hints": [],
+      "difficulty": 5,
+      "task": "codebase-summary"
+    },
+    {
       "id": "rust-s3-workers-q1",
       "conceptIds": [
         "rust-sync",
@@ -17807,7 +18019,8 @@
     "rust-s3-workers",
     "rust-boss-humantime-66",
     "rust-boss-matchit-88",
-    "rust-boss-strsim-49"
+    "rust-boss-strsim-49",
+    "rust-s3-taskloop"
   ],
   "chapters": [
     {
@@ -18376,6 +18589,58 @@
         "For each check on a line of the input, ask which lines pass it that the README says should not.",
         "Follow one slice of the input from the parser to the output and say which functions borrow it and which copy it.",
         "For each function that decides whether a line or a piece of text is special, write down the exact condition and compare it with the README rule."
+      ]
+    },
+    "rust-s3-taskloop": {
+      "about": "A small async executor written on `std` alone, and three programs that run on it. `Spawner::spawn` boxes a future into a task; `Executor::run` polls the task at the front of a ready queue, and a `Waker` puts a waiting task back on that queue. When nothing is ready the executor asks the clock for the next timer and jumps virtual time to it, so nothing ever really sleeps and every run prints the same thing. A `JoinHandle` is a future for a task's result, and `chan` is an unbounded channel whose `recv` is a future. The README states the rules. The Study console shows three recorded runs and the tests.",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "role": "Declares the modules and describes how the executor, the clock, the join handle and the channel fit together."
+        },
+        {
+          "path": "src/exec.rs",
+          "role": "`Executor`, `Spawner` and the `Task` whose `Wake` puts it back on the ready queue; `run` and `poll`."
+        },
+        {
+          "path": "src/time.rs",
+          "role": "The virtual `Clock`, the `Sleep` future and the heap of timers that `advance` takes from."
+        },
+        {
+          "path": "src/join.rs",
+          "role": "`JoinHandle`, the slot a finished task stores its result in, and the waker of whoever waits for it."
+        },
+        {
+          "path": "src/chan.rs",
+          "role": "`channel`, `Sender::send` and the `Recv` future, which stores a waker when the queue is empty."
+        },
+        {
+          "path": "src/scenarios.rs",
+          "role": "The three programs (`timers`, `channel`, `tree`) and the timestamped `Log` they print."
+        },
+        {
+          "path": "src/main.rs",
+          "role": "Runs the scenario named on the command line and prints its lines and the report."
+        },
+        {
+          "path": "tests/exec.rs",
+          "role": "Integration tests of join results, spawn order, a single sleep and the channel."
+        }
+      ],
+      "lessons": [
+        "rust-async",
+        "rust-async-deep",
+        "rust-send-sync",
+        "rust-sync",
+        "rust-box-rc",
+        "rust-trait-objects",
+        "rust-drop-raii"
+      ],
+      "lookFor": [
+        "Compare each recorded run with the rules of the README, line by line, and mark every line whose timestamp or order disagrees.",
+        "For every wake, find who calls it, under which condition, and what the woken task will do next.",
+        "For every ordered collection (a queue, a heap), find out which element comes out first and which trait or call decides that.",
+        "For every future, list what it keeps while it waits, and which of those values would stop it being `Send`."
       ]
     },
     "rust-s3-workers": {

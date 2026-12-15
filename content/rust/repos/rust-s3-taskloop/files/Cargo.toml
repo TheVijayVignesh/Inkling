@@ -1,0 +1,7 @@
+[package]
+name = "taskloop"
+version = "0.1.0"
+edition = "2024"
+description = "A single-threaded async executor with virtual time, written on std alone"
+
+[dependencies]

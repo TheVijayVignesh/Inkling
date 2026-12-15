@@ -1,0 +1,58 @@
+{
+  "id": "rust-s3-taskloop",
+  "language": "rust",
+  "sizeTier": "medium",
+  "runs": [
+    {
+      "mode": "run",
+      "args": [
+        "timers"
+      ],
+      "output": "[t=30] slow woke after 30\n[t=30] middle woke after 20\n[t=30] quick woke after 10\n3 finished, 0 stalled"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "channel"
+      ],
+      "output": "[t=10] sent 1\n[t=20] sent 2\n[t=20] got 1\n[t=20] got 2\n[t=30] sent 3\n[t=30] got 3\n[t=30] closed\n2 finished, 0 stalled"
+    },
+    {
+      "mode": "run",
+      "args": [
+        "tree"
+      ],
+      "output": "[t= 0] parent starts\n[t= 0] child a starts\n[t= 0] child b starts\n[t=20] child a done\n[t=20] child b done\n[t=20] parent got 60\n3 finished, 0 stalled"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "recorded": [
+    {
+      "command": "cargo run -- timers",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "[t=30] slow woke after 30\n[t=30] middle woke after 20\n[t=30] quick woke after 10\n3 finished, 0 stalled\n"
+    },
+    {
+      "command": "cargo run -- channel",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "[t=10] sent 1\n[t=20] sent 2\n[t=20] got 1\n[t=20] got 2\n[t=30] sent 3\n[t=30] got 3\n[t=30] closed\n2 finished, 0 stalled\n"
+    },
+    {
+      "command": "cargo run -- tree",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "[t= 0] parent starts\n[t= 0] child a starts\n[t= 0] child b starts\n[t=20] child a done\n[t=20] child b done\n[t=20] parent got 60\n3 finished, 0 stalled\n"
+    },
+    {
+      "command": "cargo test",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "     Running unittests src/lib.rs (target/debug/deps/taskloop)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running unittests src/main.rs (target/debug/deps/taskloop)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n     Running tests/exec.rs (target/debug/deps/exec)\n\nrunning 5 tests\ntest a_single_sleep_ends_at_its_deadline ... ok\ntest a_spawned_task_gives_its_result_to_the_join_handle ... ok\ntest dropping_the_last_sender_wakes_a_waiting_receiver ... ok\ntest tasks_start_in_the_order_they_were_spawned ... ok\ntest values_already_queued_are_received_without_waiting ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n   Doc-tests taskloop\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+    }
+  ],
+  "symbols": []
+}
