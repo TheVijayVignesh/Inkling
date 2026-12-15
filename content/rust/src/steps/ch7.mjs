@@ -131,7 +131,7 @@ export default {
       'len 3\nworker sum 10 [1, 2, 3, 4]',
     ),
     gotcha(
-      'The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: main returns while the worker is still sleeping, the process ends, and the worker\'s line is never printed. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).',
+      'The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: nothing makes main wait, so it returns while the worker is still sleeping, the process ends, and the worker\'s line is lost. The sleep only makes the loss show on every run; without a join the order is not guaranteed either way. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).',
       L('use std::thread;', 'use std::time::Duration;', '', 'fn main() {', '    thread::spawn(|| {', '        thread::sleep(Duration::from_millis(300));', '        println!("worker done");', '    });', '    println!("main done");', '}'),
       'main done',
     ),

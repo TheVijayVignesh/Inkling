@@ -93,6 +93,8 @@ impl Future for Sleep {
                 return Poll::Ready(());
             }
             if self.registered {
+                // A shortcut: the heap keeps the waker of the first poll. That is enough while a Sleep stays in the task that
+                // first polled it; a real timer stores the waker of the latest poll, as the `Future::poll` docs require.
                 false
             } else {
                 let seq = state.seq;

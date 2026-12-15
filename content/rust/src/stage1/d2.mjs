@@ -9,7 +9,7 @@ const prog = (...body) => L('#![allow(unused_imports)]', 'use std::mem::{MaybeUn
 const ptrCheck = prog(
   'let a = [1, 2, 3, 4];',
   'let p = a.as_ptr();',
-  '// SAFETY: the end pointer is only compared, never read.',
+  '// SAFETY: the end pointer is formed, never read.',
   'let q = unsafe { p.add(4) };',
   '// SAFETY: both pointers belong to a, and q minus 3 is item 1.',
   'println!("{} {}", unsafe { q.offset_from(p) }, unsafe { *q.sub(3) });',
@@ -61,7 +61,7 @@ export default [
         ['The complaint is about a trait the type does not implement.', 'It is the same family of error as the missing Send on Rc.'],
         { checks: [rejects(handleBad, 'E0277', 7)] },
       ),
-      fb('d', 3, 'Fill the blank with the method that promises the value is now fully written.', L('use std::mem::MaybeUninit;', '', 'fn main() {', '    let mut x = MaybeUninit::<u32>::uninit();', '    x.write(5);', '    // SAFETY: x was just written.', '    println!("{}", unsafe { x.___() });', '}'), [['assume_init']], '5', ['It is unsafe because the compiler cannot see the writes.', 'The method name states what you assume about the value.']),
+      fb('d', 3, 'Fill the blank with the method that promises the value is now fully written.', L('use std::mem::MaybeUninit;', '', 'fn main() {', '    let mut x = MaybeUninit::<u32>::uninit();', '    x.write(5);', '    // SAFETY: x was just written.', '    println!("{}", unsafe { x.___() });', '}'), [['assume_init', 'assume_init_read', 'assume_init_ref', 'assume_init_mut']], '5', ['It is unsafe because the compiler cannot see the writes.', 'The method name states what you assume about the value.']),
       fix(
         'e',
         4,

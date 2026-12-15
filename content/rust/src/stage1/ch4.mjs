@@ -179,7 +179,7 @@ export default [
         '2',
         ['Loop over something that is not the vector itself.', 'A copy can be iterated while the original is changed.'],
       ),
-      fb('f', 3, 'Fill the blank with the adapter that parses each word as a number and keeps only the words that parsed, in one step.', main('let words = ["4", "x", "9"];', 'let nums: Vec<i32> = words.iter().___(|w| w.parse().ok()).collect();', 'println!("{:?}", nums);'), [['filter_map']], '[4, 9]', ['The closure returns an Option; one adapter keeps the Some values and unwraps them.', 'Its name joins the two adapters you would otherwise chain.']),
+      fb('f', 3, 'Fill the blank with the adapter that parses each word as a number and keeps only the words that parsed, in one step.', main('let words = ["4", "x", "9"];', 'let nums: Vec<i32> = words.iter().___(|w| w.parse().ok()).collect();', 'println!("{:?}", nums);'), [['filter_map', 'flat_map']], '[4, 9]', ['The closure returns an Option; one adapter keeps the Some values and unwraps them.', 'Its name joins the two adapters you would otherwise chain.']),
       po(
         'g',
         3,

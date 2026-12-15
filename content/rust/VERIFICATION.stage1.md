@@ -229,7 +229,7 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-iterator-patterns-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-iterator-patterns-d` | predict_output | execution (rustc, native) | key matches the stored key: "[11, 22] [1, 2, 3, 10, 20]\n" |
 | `rust-s1-iterator-patterns-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 3 fixed = intended |
-| `rust-s1-iterator-patterns-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-iterator-patterns-f` | fill_blank | execution (rustc, native) | filled code gives the expected result (+1 alternative answers) |
 | `rust-s1-iterator-patterns-g` | predict_output | execution (rustc, native) | key matches the stored key: "[2, 6]\n" |
 | `rust-s1-iterator-patterns-h` | predict_output | execution (rustc, native) | key matches the stored key: "[8, 9, 7] 3 9 [4, 2]\n" |
 | `rust-s1-box-rc-a` | predict_output | execution (rustc, native) | key matches the stored key: "2\n1\n" |
@@ -335,10 +335,10 @@ compiling once and running the program three times (src/keys.json); docs-verifie
 | `rust-s1-variance-hrtb-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 1 fixed = intended |
 | `rust-s1-variance-hrtb-f` | fill_blank | execution (rustc, native) | filled code gives the expected result |
 | `rust-s1-variance-hrtb-g` | multi_select | execution (rustc, native) | 5 check(s) pass |
-| `rust-s1-unsafe-deep-a` | predict_output | execution (rustc, native) | key matches the stored key: "4 2\n" |
+| `rust-s1-unsafe-deep-a` | predict_output | execution (rustc, native) | key filled: "4 2\n" |
 | `rust-s1-unsafe-deep-b` | mcq | execution (rustc, native) | 1 check(s) pass |
 | `rust-s1-unsafe-deep-c` | short_answer | execution (rustc, native) | 1 check(s) pass |
-| `rust-s1-unsafe-deep-d` | fill_blank | execution (rustc, native) | filled code gives the expected result |
+| `rust-s1-unsafe-deep-d` | fill_blank | execution (rustc, native) | filled code gives the expected result (+3 alternative answers) |
 | `rust-s1-unsafe-deep-e` | spot_error | execution (rustc, native) | faulty ≠ intended; line 9 fixed = intended |
 | `rust-s1-unsafe-deep-f` | predict_output | execution (rustc, native) | key matches the stored key: "true false true\n" |
 | `rust-s1-unsafe-deep-g` | multi_select | docs-verified (not run) | https://doc.rust-lang.org/reference/items/external-blocks.html |

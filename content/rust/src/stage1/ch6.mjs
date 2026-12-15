@@ -209,7 +209,7 @@ export default [
         ['Clippy suggests a method for this check.', 'The method name says what it asks.'],
         { lints: 'clippy' },
       ),
-      fb('f', 3, 'Without the attribute, rustc warns "unused variable: `spare`" and adds "`#[warn(unused_variables)]` on by default". Fill the blank with the lint name so that the attribute silences exactly that warning.', L('fn main() {', '    #[allow(___)]', '    let spare = 1;', '    println!("ok");', '}'), [['unused_variables']], 'ok', ['The warning itself names the lint, in the note under it.', 'The name is two words joined by an underscore.']),
+      fb('f', 3, 'Without the attribute, rustc warns "unused variable: `spare`". Fill the blank with the name of the lint behind that warning, so that the attribute silences exactly that warning and no other.', L('fn main() {', '    #[allow(___)]', '    let spare = 1;', '    println!("ok");', '}'), [['unused_variables']], 'ok', ['rustc names the lint in a note under the warning; lint names are snake_case and often plural, as in unused_imports.', 'The name is two words joined by an underscore.']),
       multi(
         'g',
         3,

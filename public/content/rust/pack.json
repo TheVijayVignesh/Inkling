@@ -4308,7 +4308,7 @@
         {
           "kind": "explain",
           "title": "Dyn compatibility and upcasting",
-          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may return `Self`, have a parameter of type `Self` (a `self` receiver is fine), or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
+          "text": "A trait can be `dyn` only if the vtable can serve every method: no method may use `Self` outside its `self` receiver (so neither `-> Self` nor `other: &Self`), lack a receiver, or be generic over a type, unless it opts out with `where Self: Sized`. Since Rust 1.86 you may also coerce a `&dyn Sub` into a `&dyn Super` when `trait Sub: Super` (trait upcasting).",
           "code": "trait Animal { fn name(&self) -> String; }\ntrait Dog: Animal { fn bark(&self) -> String; }\nstruct Rex;\nimpl Animal for Rex { fn name(&self) -> String { \"Rex\".to_string() } }\nimpl Dog for Rex { fn bark(&self) -> String { \"woof\".to_string() } }\nfn main() {\n    let d: &dyn Dog = &Rex;\n    let a: &dyn Animal = d;\n    println!(\"{} {}\", d.bark(), a.name());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -6299,7 +6299,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: main returns while the worker is still sleeping, the process ends, and the worker's line is never printed. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).",
+          "text": "The main thread and a spawned thread run at the same time, so `join()` is how you wait for one. Forgetting it is a classic bug, and this snippet has it: nothing makes main wait, so it returns while the worker is still sleeping, the process ends, and the worker's line is lost. The sleep only makes the loss show on every run; without a join the order is not guaranteed either way. To fix it, keep the JoinHandle and call `join().unwrap()` before main returns (or use a scope, which joins for you).",
           "code": "use std::thread;\nuse std::time::Duration;\n\nfn main() {\n    thread::spawn(|| {\n        thread::sleep(Duration::from_millis(300));\n        println!(\"worker done\");\n    });\n    println!(\"main done\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7207,8 +7207,8 @@
         {
           "kind": "explain",
           "title": "FFI: every declaration is a promise",
-          "text": "Foreign code is outside the compiler's sight, so the signature you write is trusted. Edition 2024 requires `unsafe extern \"C\" { }`, and each item says how it is called: `safe fn` when any argument is fine (C's `abs`), `unsafe fn` otherwise. Types must match C: `c_char`, `usize`, raw pointers, never `String` or `&str`. A Rust string needs a trailing NUL, so build a `CString` and keep it alive while C holds its pointer. A `pub unsafe fn` documents its contract under `# Safety`.",
-          "code": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    pub safe fn abs(x: i32) -> i32;\n    pub unsafe fn strlen(s: *const c_char) -> usize;\n}\n\nfn main() {\n    let text = CString::new(\"inkling\").unwrap();\n    // SAFETY: text is a live, NUL-terminated C string.\n    let n = unsafe { strlen(text.as_ptr()) };\n    println!(\"{} {n}\", abs(-3));\n}",
+          "text": "Foreign code is outside the compiler's sight, so the signature you write is trusted. Edition 2024 requires `unsafe extern \"C\" { }`, and each item says how it is called: `safe fn` only when every possible argument is fine (C's `sqrt` returns NaN for a negative number), `unsafe fn` otherwise. C's `abs` looks harmless but is not: `abs(INT_MIN)` is undefined behaviour in C, so it could not be declared `safe fn`. Types must match C: `c_char`, `usize`, raw pointers, never `String` or `&str`. A Rust string needs a trailing NUL, so build a `CString` and keep it alive while C holds its pointer. A `pub unsafe fn` documents its contract under `# Safety`.",
+          "code": "use std::ffi::{CString, c_char};\n\nunsafe extern \"C\" {\n    pub safe fn sqrt(x: f64) -> f64;\n    pub unsafe fn strlen(s: *const c_char) -> usize;\n}\n\nfn main() {\n    let text = CString::new(\"inkling\").unwrap();\n    // SAFETY: text is a live, NUL-terminated C string.\n    let n = unsafe { strlen(text.as_ptr()) };\n    println!(\"{} {n}\", sqrt(9.0));\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
@@ -7218,7 +7218,7 @@
         {
           "kind": "explain",
           "title": "Pointer provenance: an address is not enough",
-          "text": "A pointer is an address plus provenance: the right to touch one particular allocation. `add(n)` must stay inside that allocation or end one item past it (you may form that pointer, never read it); going further is undefined behaviour even if you never dereference. A pointer made from a bare integer has no right to anything, so use `with_addr` and `map_addr`, which keep the original's provenance. Two objects that happen to sit side by side are still two allocations.",
+          "text": "A pointer is an address plus provenance: the right to touch one particular allocation. `add(n)` must stay inside that allocation or end one item past it (you may form that pointer, never read it); going further is undefined behaviour even if you never dereference. An integer carries no provenance: `ptr::without_provenance` makes a pointer that may not be read, and an `as` cast from an integer works only if the original's provenance was exposed earlier (by an `as usize` cast), under rules the std docs call much less solid. Use `with_addr` and `map_addr`, which keep the original's provenance. Two objects that happen to sit side by side are still two allocations.",
           "code": "fn main() {\n    let a = [10, 20, 30];\n    let start = a.as_ptr();\n    // SAFETY: one past the end may be formed, never read.\n    let end = unsafe { start.add(a.len()) };\n    let q = start.with_addr(start.addr() + size_of::<i32>());\n    // SAFETY: q keeps the provenance of start and points at item 1.\n    println!(\"{} {}\", unsafe { end.offset_from(start) }, unsafe { *q });\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7229,8 +7229,8 @@
         {
           "kind": "explain",
           "title": "unsafe impl Send: the justification is the code",
-          "text": "`unsafe impl Send for T {}` promises the compiler that moving a `T` to another thread is sound; it is how a raw-pointer wrapper crosses threads. Write the argument next to it: what the pointer refers to, why that outlives the threads, and why no two threads touch the same item. Here `thread::scope` guarantees the array outlives its threads and each thread gets its own slot. Without the argument the `unsafe` is just a silenced error.",
-          "code": "use std::thread;\nstruct SendPtr(*mut i32);\n// SAFETY: every SendPtr points at a slot that only one thread uses.\nunsafe impl Send for SendPtr {}\nimpl SendPtr {\n    fn set(&self, v: i32) { unsafe { *self.0 = v } } // SAFETY: slot is live, not shared\n}\nfn main() {\n    let mut data = [0; 3];\n    let base = data.as_mut_ptr();\n    thread::scope(|s| {\n        for i in 0..3 {\n            let p = SendPtr(unsafe { base.add(i) });\n            s.spawn(move || p.set(i as i32 + 1));\n        }\n    });\n    println!(\"{:?}\", data);\n}",
+          "text": "`unsafe impl Send for T {}` promises the compiler that moving a `T` to another thread is sound; it is how a raw-pointer wrapper crosses threads. Write the argument next to it: what the pointer refers to, why that outlives the threads, and why no two threads touch the same item. Here `thread::scope` guarantees the array outlives its threads and each thread gets its own slot. `set` is an `unsafe fn` because anyone can build a `SendPtr` from any pointer: a safe `set` would let safe code write through a dangling one. Without the argument the `unsafe` is just a silenced error.",
+          "code": "use std::thread;\nstruct SendPtr(*mut i32);\n// SAFETY: moving the pointer is harmless; the only use is the unsafe set, whose callers keep a slot to one thread.\nunsafe impl Send for SendPtr {}\nimpl SendPtr {\n    unsafe fn set(&self, v: i32) { unsafe { *self.0 = v } } // caller: the slot is live, not shared\n}\nfn main() {\n    let mut data = [0; 3];\n    let base = data.as_mut_ptr();\n    thread::scope(|s| {\n        for i in 0..3 {\n            let p = SendPtr(unsafe { base.add(i) });\n            s.spawn(move || unsafe { p.set(i as i32 + 1) }); // SAFETY: slot i is this thread's alone\n        }\n    });\n    println!(\"{:?}\", data);\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
             "exit": 0,
@@ -7248,7 +7248,7 @@
         },
         {
           "kind": "gotcha",
-          "text": "Even with `unsafe impl Send for SendPtr`, this is E0277. A closure captures only the fields it names, so `move || *p.0 = 5` captures the raw pointer `p.0`, not the wrapper `p`, and a bare `*mut i32` is not `Send`. Make the closure use the whole wrapper: call a method that takes `&self`, or write `let p = p;` first.",
+          "text": "Even with `unsafe impl Send for SendPtr`, this is E0277. A closure captures only the fields it names, so `move || *p.0 = 5` captures the raw pointer `p.0`, not the wrapper `p`, and a bare `*mut i32` is not `Send`. Make the closure use the whole wrapper: call a method on `p`, or write `let p = p;` as the closure's first statement.",
           "code": "use std::thread;\n\nstruct SendPtr(*mut i32);\nunsafe impl Send for SendPtr {}\n\nfn main() {\n    let mut x = 0;\n    let p = SendPtr(&mut x);\n    thread::scope(|s| {\n        s.spawn(move || unsafe { *p.0 = 5 });\n    });\n    println!(\"{x}\");\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7600,7 +7600,7 @@
         {
           "kind": "explain",
           "title": "Count the work instead of timing it",
-          "text": "A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11. That is O(n) against O(log n), visible without a clock.",
+          "text": "A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11 here (about log2 of 1000; the exact count belongs to this std's implementation). That is O(n) against O(log n), visible without a clock.",
           "code": "use std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let hit = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 999 });\n    let lin = steps.replace(0);\n    let pos = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&999) });\n    println!(\"{hit:?} {lin} {pos:?} {}\", steps.get());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7611,7 +7611,7 @@
         {
           "kind": "explain",
           "title": "Count allocations with a global allocator",
-          "text": "Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program's allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.",
+          "text": "Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program's allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: with this std, one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.",
           "code": "use std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed);\n    let v: Vec<i32> = (0..100).collect();\n    let b = N.load(Relaxed);\n    let mut w = Vec::new();\n    for i in 0..100 { w.push(i); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, v.len() + w.len());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7633,7 +7633,7 @@
         {
           "kind": "explain",
           "title": "Layout: sizes are exact numbers",
-          "text": "`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes. `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.",
+          "text": "`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes with this rustc (the default layout is unspecified, so another compiler version may choose differently). `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.",
           "code": "use std::mem::size_of;\n#[allow(dead_code)]\nstruct Reordered { a: u8, b: u32, c: u8 }\n#[allow(dead_code)]\n#[repr(C)]\nstruct InOrder { a: u8, b: u32, c: u8 }\nfn main() {\n    println!(\"{} {}\", size_of::<Reordered>(), size_of::<InOrder>());\n    println!(\"{} {}\", size_of::<Vec<u8>>(), size_of::<[u8; 100]>());\n}",
           "run": {
             "std": "rustc 1.97.1 (edition 2024)",
@@ -7644,7 +7644,7 @@
         {
           "kind": "explain",
           "title": "When you do need time: profiles, black_box, inline",
-          "text": "Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = \"abort\"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness (criterion, or `cargo bench` on nightly) that repeats and reports variance, and wrap inputs and results in `std::hint::black_box` so the optimiser cannot delete work it proves unused. `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools)."
+          "text": "Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = \"abort\"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness that repeats and reports variance (criterion through `cargo bench`; the built-in `#[bench]` needs nightly), and wrap inputs and results in `std::hint::black_box` so the optimiser is discouraged from deleting work it proves unused (the docs call it best effort, not a guarantee). `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools)."
         },
         {
           "kind": "explain",
@@ -12461,7 +12461,8 @@
       "answerKey": {
         "blanks": [
           [
-            "filter_map"
+            "filter_map",
+            "flat_map"
           ]
         ]
       },
@@ -13650,7 +13651,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Without the attribute, rustc warns \"unused variable: `spare`\" and adds \"`#[warn(unused_variables)]` on by default\". Fill the blank with the lint name so that the attribute silences exactly that warning.\n```rust\nfn main() {\n    #[allow(___)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
+      "prompt": "Without the attribute, rustc warns \"unused variable: `spare`\". Fill the blank with the name of the lint behind that warning, so that the attribute silences exactly that warning and no other.\n```rust\nfn main() {\n    #[allow(___)]\n    let spare = 1;\n    println!(\"ok\");\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -13659,7 +13660,7 @@
         ]
       },
       "hints": [
-        "The warning itself names the lint, in the note under it.",
+        "rustc names the lint in a note under the warning; lint names are snake_case and often plural, as in unused_imports.",
         "The name is two words joined by an underscore."
       ],
       "difficulty": 3
@@ -14911,7 +14912,7 @@
       ],
       "stage": 1,
       "type": "predict_output",
-      "prompt": "Pointer arithmetic may reach one item past the end. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let a = [1, 2, 3, 4];\n    let p = a.as_ptr();\n    // SAFETY: the end pointer is only compared, never read.\n    let q = unsafe { p.add(4) };\n    // SAFETY: both pointers belong to a, and q minus 3 is item 1.\n    println!(\"{} {}\", unsafe { q.offset_from(p) }, unsafe { *q.sub(3) });\n}\n```",
+      "prompt": "Pointer arithmetic may reach one item past the end. What does this program show?\n```rust\n#![allow(unused_imports)]\nuse std::mem::{MaybeUninit, transmute};\nuse std::thread;\nfn main() {\n    let a = [1, 2, 3, 4];\n    let p = a.as_ptr();\n    // SAFETY: the end pointer is formed, never read.\n    let q = unsafe { p.add(4) };\n    // SAFETY: both pointers belong to a, and q minus 3 is item 1.\n    println!(\"{} {}\", unsafe { q.offset_from(p) }, unsafe { *q.sub(3) });\n}\n```",
       "answerKey": null,
       "hints": [
         "q is the pointer one past the last of four items.",
@@ -14974,7 +14975,10 @@
       "answerKey": {
         "blanks": [
           [
-            "assume_init"
+            "assume_init",
+            "assume_init_read",
+            "assume_init_ref",
+            "assume_init_mut"
           ]
         ]
       },
@@ -15425,7 +15429,7 @@
       ],
       "stage": 1,
       "type": "fill_blank",
-      "prompt": "Fill the blank with the std::hint function that stops the optimiser from using what it knows about a value.\n```rust\nuse std::hint;\n\nfn main() {\n    let total: u64 = (1..=40).sum();\n    println!(\"{}\", hint::___(total));\n}\n```",
+      "prompt": "Fill the blank with the std::hint function that asks the optimiser not to rely on what it knows about a value.\n```rust\nuse std::hint;\n\nfn main() {\n    let total: u64 = (1..=40).sum();\n    println!(\"{}\", hint::___(total));\n}\n```",
       "answerKey": {
         "blanks": [
           [
@@ -15446,7 +15450,7 @@
       ],
       "stage": 1,
       "type": "spot_error",
-      "prompt": "This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but it counts a thousand. Which one line should change?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 700 });\n    println!(\"{found:?} {}\", steps.get() < 20);\n}\n```",
+      "prompt": "This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but the scan takes 701 steps. Which one line should change?\n```rust\nuse std::cell::Cell;\n\nfn main() {\n    let v: Vec<u32> = (0..1000).collect();\n    let steps = Cell::new(0);\n    let found = v.iter().position(|&x| { steps.set(steps.get() + 1); x == 700 });\n    println!(\"{found:?} {}\", steps.get() < 20);\n}\n```",
       "answerKey": {
         "lines": [
           6
@@ -15510,7 +15514,7 @@
       ],
       "stage": 1,
       "type": "predict_output",
-      "prompt": "A String of bytes starts with room for 8 and doubles when it is full. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed); let mut s = String::new();\n    for _ in 0..10 { s.push('x'); }\n    let b = N.load(Relaxed); let mut t = String::with_capacity(10);\n    for _ in 0..10 { t.push('x'); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, s.len() + t.len());\n}\n```",
+      "prompt": "With this std, a String starts with room for 8 bytes and doubles when it is full. What does this program show?\n```rust\nuse std::{alloc::{GlobalAlloc, Layout, System}, sync::atomic::{AtomicUsize, Ordering::Relaxed}};\nstatic N: AtomicUsize = AtomicUsize::new(0);\nstruct Count;\nunsafe impl GlobalAlloc for Count {\n    unsafe fn alloc(&self, l: Layout) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.alloc(l) } }\n    unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 { N.fetch_add(1, Relaxed); unsafe { System.realloc(p, l, n) } }\n    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }\n}\n#[global_allocator]\nstatic G: Count = Count;\nfn main() {\n    let a = N.load(Relaxed); let mut s = String::new();\n    for _ in 0..10 { s.push('x'); }\n    let b = N.load(Relaxed); let mut t = String::with_capacity(10);\n    for _ in 0..10 { t.push('x'); }\n    println!(\"{} {} {}\", b - a, N.load(Relaxed) - b, s.len() + t.len());\n}\n```",
       "answerKey": null,
       "hints": [
         "Ten bytes do not fit in room for eight.",
@@ -17437,7 +17441,7 @@
       "rubric": [
         {
           "id": "poll",
-          "point": "Says a task holds its boxed future in a Mutex<Option<..>>; run pops the front of the ready queue and polls it; a pending future is put back in its slot, a finished one is counted; the Wake impl pushes the task back onto the ready queue, so a task that is woken twice finds its slot empty the second time.",
+          "point": "Says a task holds its boxed future in a Mutex<Option<..>>; run pops the front of the ready queue and polls it; a pending future is put back in its slot, a finished one is counted; the Wake impl pushes the task back onto the ready queue (a task woken twice is queued and polled twice; only a finished task leaves its slot empty).",
           "weight": 2
         },
         {

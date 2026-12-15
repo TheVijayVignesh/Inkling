@@ -44,11 +44,11 @@ export default [
         ['The u32 must start at a multiple of 4.', 'The whole struct is padded up to the largest alignment, which is 4.'],
         { checks: [{ code: mixed, output: '12' }] },
       ),
-      fb('d', 3, 'Fill the blank with the std::hint function that stops the optimiser from using what it knows about a value.', L('use std::hint;', '', 'fn main() {', '    let total: u64 = (1..=40).sum();', '    println!("{}", hint::___(total));', '}'), [['black_box']], '820', ['It hands back the value it was given.', 'Benchmarks wrap inputs and results in it.']),
+      fb('d', 3, 'Fill the blank with the std::hint function that asks the optimiser not to rely on what it knows about a value.', L('use std::hint;', '', 'fn main() {', '    let total: u64 = (1..=40).sum();', '    println!("{}", hint::___(total));', '}'), [['black_box']], '820', ['It hands back the value it was given.', 'Benchmarks wrap inputs and results in it.']),
       fix(
         'e',
         4,
-        'This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but it counts a thousand. Which one line should change?',
+        'This sorted lookup must take fewer than 20 steps, so the program should show Some(700) true, but the scan takes 701 steps. Which one line should change?',
         scanBad,
         [6],
         { line: 6, text: '    let found = v.binary_search_by(|x| { steps.set(steps.get() + 1); x.cmp(&700) }).ok();' },
@@ -74,7 +74,7 @@ export default [
       po(
         'h',
         5,
-        'A String of bytes starts with room for 8 and doubles when it is full. What does this program show?',
+        'With this std, a String starts with room for 8 bytes and doubles when it is full. What does this program show?',
         withAlloc('let a = N.load(Relaxed); let mut s = String::new();', 'for _ in 0..10 { s.push(\'x\'); }', 'let b = N.load(Relaxed); let mut t = String::with_capacity(10);', 'for _ in 0..10 { t.push(\'x\'); }', 'println!("{} {} {}", b - a, N.load(Relaxed) - b, s.len() + t.len());'),
         ['Ten bytes do not fit in room for eight.', 'with_capacity(10) asks for exactly what is needed, once.'],
       ),

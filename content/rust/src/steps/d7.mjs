@@ -92,13 +92,13 @@ export default {
     ),
     explain(
       'Count the work instead of timing it',
-      'A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11. That is O(n) against O(log n), visible without a clock.',
+      'A stopwatch measures the machine as well as your code: load, caches, clock speed and the optimiser change the number from run to run, so it cannot be a lesson or a test. Counts do not wobble: how often a closure ran, how many bytes a type takes, how often the allocator was called. This program counts comparisons. `position` looks at items one by one, so the last of 1000 costs 1000 checks. `binary_search_by` (sorted input only) halves the range each time and needs 11 here (about log2 of 1000; the exact count belongs to this std\'s implementation). That is O(n) against O(log n), visible without a clock.',
       stepsProg,
       'Some(999) 1000 Ok(999) 11',
     ),
     explain(
       'Count allocations with a global allocator',
-      'Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program\'s allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.',
+      'Allocation is often the real cost of a loop. `#[global_allocator]` replaces the program\'s allocator; a wrapper around `System` that bumps an atomic counter in `alloc` and `realloc` counts every request. `collect` from a range knows its length and asks once. A `push` loop starts small and doubles: with this std, one allocation plus five reallocations for 100 items. Use `Vec::with_capacity(n)` when you know n. Implementing `GlobalAlloc` is unsafe because the allocator must honour the layouts it is given.',
       allocSnippet,
       '1 6 200',
     ),
@@ -110,13 +110,13 @@ export default {
     ),
     explain(
       'Layout: sizes are exact numbers',
-      '`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes. `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.',
+      '`size_of` gives the same answer on every run, so it is the other counting tool. The compiler may reorder the fields of an ordinary struct to remove padding, so `u8, u32, u8` takes 8 bytes with this rustc (the default layout is unspecified, so another compiler version may choose differently). `#[repr(C)]` keeps the written order and needs 12: three bytes of padding before the u32 and three at the end so that arrays stay aligned. A `Vec` is always three words (24 bytes on a 64-bit machine) wherever its items live. Smaller data means more of it fits in cache, which is where many speed differences come from.',
       layoutProg,
       '8 12\n24 100',
     ),
     explain(
       'When you do need time: profiles, black_box, inline',
-      'Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = "abort"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness (criterion, or `cargo bench` on nightly) that repeats and reports variance, and wrap inputs and results in `std::hint::black_box` so the optimiser cannot delete work it proves unused. `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools).',
+      'Build with `--release`: the dev profile has `opt-level = 0`. Add `lto = true`, `codegen-units = 1` or `panic = "abort"` under `[profile.release]` only after measuring, because they trade compile time or behaviour for speed. Benchmark with a harness that repeats and reports variance (criterion through `cargo bench`; the built-in `#[bench]` needs nightly), and wrap inputs and results in `std::hint::black_box` so the optimiser is discouraged from deleting work it proves unused (the docs call it best effort, not a guarantee). `#[inline]` is a hint, not an order. For a number that does not move with machine load, count instructions (callgrind-style tools).',
     ),
     explain(
       'Reading a flamegraph',

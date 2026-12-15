@@ -96,7 +96,7 @@ impl Executor {
 
     fn poll(&self, task: Arc<Task>) {
         let mut slot = task.future.lock().unwrap();
-        // A task can be woken twice; the second wake finds the slot empty.
+        // A finished task leaves its slot empty, so a wake that arrives after it finished finds nothing to poll.
         let Some(mut future) = slot.take() else {
             return;
         };
