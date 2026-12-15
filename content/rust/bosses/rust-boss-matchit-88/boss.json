@@ -1,0 +1,30 @@
+{
+  "license": {
+    "spdx": "MIT AND BSD-3-Clause",
+    "holder": "Ibraheem Ahmed; Julien Schmidt (httprouter)",
+    "file": "LICENSE",
+    "also": [
+      {
+        "file": "LICENSE.httprouter",
+        "spdx": "BSD-3-Clause"
+      }
+    ]
+  },
+  "upstream": {
+    "url": "https://github.com/ibraheemdev/matchit",
+    "parent": "33faebd10e6e525ccb0262ce1d806ad83a9cd6d3",
+    "fix": "500698f409141aae63ca89ab69c921e03951119a"
+  },
+  "runs": [
+    {
+      "mode": "run",
+      "example": "driver"
+    }
+  ],
+  "before": {
+    "stdout": "insert /user-{id}/profile   ok\ninsert /team-{id}/profile   error: Insertion failed due to conflict with previously registered route: /user-{id}/profile\ninsert /about               ok\nmatch  /user-7/profile      -> /user-{id}/profile (id = 7)\nmatch  /team-42/profile     -> error: Matching route not found\nmatch  /about               -> /about (id = -)\n"
+  },
+  "after": {
+    "stdout": "insert /user-{id}/profile   ok\ninsert /team-{id}/profile   ok\ninsert /about               ok\nmatch  /user-7/profile      -> /user-{id}/profile (id = 7)\nmatch  /team-42/profile     -> /team-{id}/profile (id = 42)\nmatch  /about               -> /about (id = -)\n"
+  }
+}

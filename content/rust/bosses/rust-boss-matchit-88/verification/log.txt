@@ -1,0 +1,19 @@
+rust-boss-matchit-88  (MIT AND BSD-3-Clause, Ibraheem Ahmed; Julien Schmidt (httprouter); https://github.com/ibraheemdev/matchit 33faebd -> 500698f)
+engine: rustc 1.97.1 (edition 2024)
+runs: [{"mode":"run","example":"driver"}]
+
+--- before (exit 0, 0 warning(s)) ---
+insert /user-{id}/profile   ok
+insert /team-{id}/profile   error: Insertion failed due to conflict with previously registered route: /user-{id}/profile
+insert /about               ok
+match  /user-7/profile      -> /user-{id}/profile (id = 7)
+match  /team-42/profile     -> error: Matching route not found
+match  /about               -> /about (id = -)
+
+--- after (exit 0, 0 warning(s)) ---
+insert /user-{id}/profile   ok
+insert /team-{id}/profile   ok
+insert /about               ok
+match  /user-7/profile      -> /user-{id}/profile (id = 7)
+match  /team-42/profile     -> /team-{id}/profile (id = 42)
+match  /about               -> /about (id = -)

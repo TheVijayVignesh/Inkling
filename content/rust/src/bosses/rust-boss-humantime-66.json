@@ -1,0 +1,144 @@
+{
+  "id": "rust-boss-humantime-66",
+  "repoId": "rust-boss-humantime-66",
+  "art": "overwound-watch",
+  "title": "The Second That Broke the Clock",
+  "text": "Our job scheduler reads timeouts typed by users with `parse_duration`. Input from users must never crash it: a value that is too large is supposed to come back as `Err`. Ordinary inputs work, including ones whose nanoseconds add up to exactly one second (`\"1s 999999999ns 1ns\"` gives 2 s). But `\"18446744073709551615s 999999999ns 1ns\"` (the largest number of seconds a `u64` holds, plus exactly one more second written in nanoseconds) does not return an error: the whole program panics. Adding a full second in seconds instead (`\"18446744073709551615s 1s\"`) returns an overflow error as expected. The driver parses six inputs in order and prints what it understood.",
+  "tracePrompt": "Start at the driver's main function and follow the parse of the input that panics until the point where the panic happens. Name each function once, in the order the path first enters it. Leave out the standard library (including `Duration`'s own functions) and trait methods of the overflow helper.",
+  "hints": [
+    "Ordinary inputs whose nanoseconds reach exactly one second work, so the arithmetic is not simply wrong. Find where the parser adds one piece to the running total and look at what happens when the nanoseconds reach exactly 1,000,000,000.",
+    "The function that adds a piece carries whole seconds out of the nanoseconds with checked arithmetic, which returns an error on overflow. Under which condition does it carry? What is passed to `Duration::new` when the carry is skipped?",
+    "The carry runs only when the nanoseconds are strictly greater than 1,000,000,000. At exactly that value the unnormalised nanoseconds go to `Duration::new`, which carries the second itself and panics when the seconds are already at `u64::MAX`, instead of the checked addition that would have returned an error."
+  ],
+  "goldTrace": [
+    {
+      "file": "examples/driver.rs",
+      "name": "main"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "parse_duration"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "parse"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "parse_first_char"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "parse_unit"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "from_str"
+    },
+    {
+      "file": "src/duration.rs",
+      "name": "add_current"
+    }
+  ],
+  "goldFiles": [
+    "src/duration.rs"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/duration.rs",
+      "name": "add_current"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/duration.rs",
+      "range": [
+        296,
+        296
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "Each parsed piece is added to the running total by `add_current`, which sums the total's sub-second nanoseconds with the piece's nanoseconds and is meant to carry whole seconds into the seconds with checked (`OverflowOp::add`) arithmetic that returns `Error::NumberOverflow`.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "The carry condition is `nsec > 1_000_000_000`, an off-by-one: when the nanoseconds are exactly 1,000,000,000 no carry happens and the value is passed unnormalised to `Duration::new(sec, nsec)`.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "`Duration::new` normalises the extra second itself with unchecked-for-the-caller arithmetic and panics on overflow; with the seconds already at `u64::MAX` it panics instead of the parser returning `Err(NumberOverflow)`. Below the maximum it silently gives the right answer, which is why ordinary inputs work.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "The exact value can come from one piece (`1000000000ns`) or be accumulated across pieces (`999999999ns 1ns`), and the input is user-controlled, so this is a denial-of-service risk for programs that parse untrusted durations.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Carry whenever the nanoseconds are at least one second: change the condition to `nsec >= 1_000_000_000` (as upstream did), so the seconds go through the checked addition and overflow returns `Err(NumberOverflow)`.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep the results for every non-overflowing input unchanged (e.g. \"1s 999999999ns 1ns\" is still 2 s) and keep `Duration::new` only ever receiving nanoseconds below one second.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Assert that `parse_duration` of `u64::MAX` seconds plus exactly one second in nanoseconds (both as one piece, `1000000000ns`, and accumulated, `999999999ns 1ns`, and as `1000ms`) returns `Err(NumberOverflow)` instead of panicking.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Also assert a normal input that reaches exactly one second of nanoseconds still parses to the right value, so the boundary is tested on both sides.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/duration.rs",
+        "range": [
+          85,
+          104
+        ]
+      },
+      {
+        "file": "src/duration.rs",
+        "range": [
+          234,
+          303
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/duration.rs",
+        "range": [
+          294,
+          303
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "examples/driver.rs",
+        "range": [
+          1,
+          23
+        ]
+      }
+    ]
+  },
+  "referenceDiff": "diff --git a/src/duration.rs b/src/duration.rs\nindex 163061b..35df8eb 100644\n--- a/src/duration.rs\n+++ b/src/duration.rs\n@@ -293,7 +293,7 @@ impl Parser<'_> {\n \n fn add_current(mut sec: u64, nsec: u64, out: &mut Duration) -> Result<(), Error> {\n     let mut nsec = (out.subsec_nanos() as u64).add(nsec)?;\n-    if nsec > 1_000_000_000 {\n+    if nsec >= 1_000_000_000 {\n         sec = sec.add(nsec / 1_000_000_000)?;\n         nsec %= 1_000_000_000;\n     }\n"
+}

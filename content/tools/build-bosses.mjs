@@ -144,7 +144,7 @@ for (const id of repoIds) {
   }
   const files = Object.fromEntries(walk(source).sort().map((p) => [relative(source, p).split('\\').join('/'), readFileSync(p, 'utf8')]));
   filesByRepo.set(id, files);
-  if (!Object.keys(files).some((f) => /^licen[cs]e(?:\.|$)/i.test(f.split('/').at(-1)))) fail(id, 'snapshot must preserve upstream LICENSE');
+  if (!Object.keys(files).some((f) => /^licen[cs]e(?:[.-]|$)/i.test(f.split('/').at(-1)))) fail(id, 'snapshot must preserve upstream LICENSE');
   const symbols = [];
   const hand = [];
   if (!react) for (const [file, sourceText] of Object.entries(files)) if (file.endsWith('.js')) symbols.push(...jsSymbols(file, sourceText));

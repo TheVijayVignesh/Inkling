@@ -1,0 +1,23 @@
+rust-boss-humantime-66  (MIT OR Apache-2.0, The humantime Developers; https://github.com/chronotope/humantime fc09281 -> ed7cc7d)
+engine: rustc 1.97.1 (edition 2024)
+runs: [{"mode":"run","example":"driver"}]
+
+--- before (exit 101, 0 warning(s)) ---
+1h 30m                                       ok    5400s = 1h 30m
+2s 500ms                                     ok    2.5s = 2s 500ms
+1s 999999999ns 1ns                           ok    2s = 2s
+500000000ns 500000000ns                      ok    1s = 1s
+--- before stderr ---
+
+thread 'main' panicked at /rustc/library/core/src/time.rs:201:18:
+overflow in Duration::new
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--- after (exit 0, 0 warning(s)) ---
+1h 30m                                       ok    5400s = 1h 30m
+2s 500ms                                     ok    2.5s = 2s 500ms
+1s 999999999ns 1ns                           ok    2s = 2s
+500000000ns 500000000ns                      ok    1s = 1s
+18446744073709551615s 999999999ns 1ns        error number is too large or cannot be represented without a lack of precision (values below 1ns are not supported)
+18446744073709551615s 1000000000ns           error number is too large or cannot be represented without a lack of precision (values below 1ns are not supported)
+all inputs handled

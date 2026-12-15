@@ -1,0 +1,36 @@
+{
+  "id": "rust-boss-matchit-88",
+  "language": "rust",
+  "sizeTier": "medium",
+  "symbols": [],
+  "runs": [
+    {
+      "mode": "run",
+      "example": "driver"
+    }
+  ],
+  "license": {
+    "spdx": "MIT AND BSD-3-Clause",
+    "holder": "Ibraheem Ahmed; Julien Schmidt (httprouter)",
+    "file": "LICENSE",
+    "also": [
+      {
+        "file": "LICENSE.httprouter",
+        "spdx": "BSD-3-Clause"
+      }
+    ]
+  },
+  "origin": {
+    "url": "https://github.com/ibraheemdev/matchit",
+    "parent": "33faebd10e6e525ccb0262ce1d806ad83a9cd6d3",
+    "fix": "500698f409141aae63ca89ab69c921e03951119a"
+  },
+  "recorded": [
+    {
+      "command": "cargo run --example driver",
+      "toolchain": "rustc 1.97.1 (edition 2024)",
+      "exit": 0,
+      "stdout": "insert /user-{id}/profile   ok\ninsert /team-{id}/profile   error: Insertion failed due to conflict with previously registered route: /user-{id}/profile\ninsert /about               ok\nmatch  /user-7/profile      -> /user-{id}/profile (id = 7)\nmatch  /team-42/profile     -> error: Matching route not found\nmatch  /about               -> /about (id = -)\n"
+    }
+  ]
+}

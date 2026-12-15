@@ -1,0 +1,27 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Danny Guo, Titus Wormer, Akash Kurdekar",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/rapidfuzz/strsim-rs",
+    "parent": "cd2e7b3bddceb17bcac0fe319f6fd325107be7ce",
+    "fix": "5b512dce33d186f4fbe7ed3fa7a5dc7e33d73823"
+  },
+  "runs": [
+    {
+      "mode": "run",
+      "example": "driver"
+    },
+    {
+      "mode": "test"
+    }
+  ],
+  "before": {
+    "stdout": "pair                 m   t  jaro (hand)   library winkler (hand)   library\n\"martha\"/\"marhta\"    6   1       0.9444    0.9444         0.9611    0.9611\n\"dixon\"/\"dicksonx\"   4   0       0.7667    0.7667         0.8133    0.8133\n\"listen\"/\"silent\"    6   2       0.8889    0.8333         0.8889    0.8333\n\"a jke\"/\"jane a k\"   4   2       0.6000    0.6833         0.6000    0.6833\n"
+  },
+  "after": {
+    "stdout": "pair                 m   t  jaro (hand)   library winkler (hand)   library\n\"martha\"/\"marhta\"    6   1       0.9444    0.9444         0.9611    0.9611\n\"dixon\"/\"dicksonx\"   4   0       0.7667    0.7667         0.8133    0.8133\n\"listen\"/\"silent\"    6   2       0.8889    0.8889         0.8889    0.8889\n\"a jke\"/\"jane a k\"   4   2       0.6000    0.6000         0.6000    0.6000\n"
+  }
+}

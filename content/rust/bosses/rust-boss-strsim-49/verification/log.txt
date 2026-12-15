@@ -1,0 +1,17 @@
+rust-boss-strsim-49  (MIT, Danny Guo, Titus Wormer, Akash Kurdekar; https://github.com/rapidfuzz/strsim-rs cd2e7b3 -> 5b512dc)
+engine: rustc 1.97.1 (edition 2024)
+runs: [{"mode":"run","example":"driver"},{"mode":"test"}]
+
+--- before (exit 0, 0 warning(s)) ---
+pair                 m   t  jaro (hand)   library winkler (hand)   library
+"martha"/"marhta"    6   1       0.9444    0.9444         0.9611    0.9611
+"dixon"/"dicksonx"   4   0       0.7667    0.7667         0.8133    0.8133
+"listen"/"silent"    6   2       0.8889    0.8333         0.8889    0.8333
+"a jke"/"jane a k"   4   2       0.6000    0.6833         0.6000    0.6833
+
+--- after (exit 0, 0 warning(s)) ---
+pair                 m   t  jaro (hand)   library winkler (hand)   library
+"martha"/"marhta"    6   1       0.9444    0.9444         0.9611    0.9611
+"dixon"/"dicksonx"   4   0       0.7667    0.7667         0.8133    0.8133
+"listen"/"silent"    6   2       0.8889    0.8889         0.8889    0.8889
+"a jke"/"jane a k"   4   2       0.6000    0.6000         0.6000    0.6000

@@ -16726,7 +16726,443 @@
       "task": "codebase-summary"
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "rust-boss-humantime-66",
+      "repoId": "rust-boss-humantime-66",
+      "art": "overwound-watch",
+      "title": "The Second That Broke the Clock",
+      "text": "Our job scheduler reads timeouts typed by users with `parse_duration`. Input from users must never crash it: a value that is too large is supposed to come back as `Err`. Ordinary inputs work, including ones whose nanoseconds add up to exactly one second (`\"1s 999999999ns 1ns\"` gives 2 s). But `\"18446744073709551615s 999999999ns 1ns\"` (the largest number of seconds a `u64` holds, plus exactly one more second written in nanoseconds) does not return an error: the whole program panics. Adding a full second in seconds instead (`\"18446744073709551615s 1s\"`) returns an overflow error as expected. The driver parses six inputs in order and prints what it understood.",
+      "tracePrompt": "Start at the driver's main function and follow the parse of the input that panics until the point where the panic happens. Name each function once, in the order the path first enters it. Leave out the standard library (including `Duration`'s own functions) and trait methods of the overflow helper.",
+      "hints": [
+        "Ordinary inputs whose nanoseconds reach exactly one second work, so the arithmetic is not simply wrong. Find where the parser adds one piece to the running total and look at what happens when the nanoseconds reach exactly 1,000,000,000.",
+        "The function that adds a piece carries whole seconds out of the nanoseconds with checked arithmetic, which returns an error on overflow. Under which condition does it carry? What is passed to `Duration::new` when the carry is skipped?",
+        "The carry runs only when the nanoseconds are strictly greater than 1,000,000,000. At exactly that value the unnormalised nanoseconds go to `Duration::new`, which carries the second itself and panics when the seconds are already at `u64::MAX`, instead of the checked addition that would have returned an error."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_duration"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_first_char"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "parse_unit"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "from_str"
+        },
+        {
+          "file": "src/duration.rs",
+          "name": "add_current"
+        }
+      ],
+      "goldFiles": [
+        "src/duration.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/duration.rs",
+          "name": "add_current"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/duration.rs",
+          "range": [
+            296,
+            296
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "Each parsed piece is added to the running total by `add_current`, which sums the total's sub-second nanoseconds with the piece's nanoseconds and is meant to carry whole seconds into the seconds with checked (`OverflowOp::add`) arithmetic that returns `Error::NumberOverflow`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "The carry condition is `nsec > 1_000_000_000`, an off-by-one: when the nanoseconds are exactly 1,000,000,000 no carry happens and the value is passed unnormalised to `Duration::new(sec, nsec)`.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "`Duration::new` normalises the extra second itself with unchecked-for-the-caller arithmetic and panics on overflow; with the seconds already at `u64::MAX` it panics instead of the parser returning `Err(NumberOverflow)`. Below the maximum it silently gives the right answer, which is why ordinary inputs work.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The exact value can come from one piece (`1000000000ns`) or be accumulated across pieces (`999999999ns 1ns`), and the input is user-controlled, so this is a denial-of-service risk for programs that parse untrusted durations.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Carry whenever the nanoseconds are at least one second: change the condition to `nsec >= 1_000_000_000` (as upstream did), so the seconds go through the checked addition and overflow returns `Err(NumberOverflow)`.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the results for every non-overflowing input unchanged (e.g. \"1s 999999999ns 1ns\" is still 2 s) and keep `Duration::new` only ever receiving nanoseconds below one second.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Assert that `parse_duration` of `u64::MAX` seconds plus exactly one second in nanoseconds (both as one piece, `1000000000ns`, and accumulated, `999999999ns 1ns`, and as `1000ms`) returns `Err(NumberOverflow)` instead of panicking.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert a normal input that reaches exactly one second of nanoseconds still parses to the right value, so the boundary is tested on both sides.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/duration.rs",
+            "range": [
+              85,
+              104
+            ]
+          },
+          {
+            "file": "src/duration.rs",
+            "range": [
+              234,
+              303
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/duration.rs",
+            "range": [
+              294,
+              303
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              23
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/duration.rs b/src/duration.rs\nindex 163061b..35df8eb 100644\n--- a/src/duration.rs\n+++ b/src/duration.rs\n@@ -293,7 +293,7 @@ impl Parser<'_> {\n \n fn add_current(mut sec: u64, nsec: u64, out: &mut Duration) -> Result<(), Error> {\n     let mut nsec = (out.subsec_nanos() as u64).add(nsec)?;\n-    if nsec > 1_000_000_000 {\n+    if nsec >= 1_000_000_000 {\n         sec = sec.add(nsec / 1_000_000_000)?;\n         nsec %= 1_000_000_000;\n     }\n"
+    },
+    {
+      "id": "rust-boss-matchit-88",
+      "repoId": "rust-boss-matchit-88",
+      "art": "stubborn-switchman",
+      "title": "The Conflict That Wasn't",
+      "text": "Our app registers two profile pages with the router: `/user-{id}/profile` and `/team-{id}/profile`. Each has a static prefix before its parameter inside the same path segment, and more path after the segment. No URL can match both, yet registering the second one fails with a conflict error naming the first route, so team profiles are never routed. Next to `/user-{id}/profile`, registering `/team-{id}` (without the `/profile` after it) works, and `/team-{id}/profile` registers fine in a router that has no `/user-{id}/profile`. The driver inserts three routes, printing each result, then routes three URLs.",
+      "tracePrompt": "Start at the driver's main function and follow the insertion of the second route until the router builds the conflict error. Name each function once, in the order the path first enters it. Leave out the standard library, the helper methods of the unescaped-route types (`escape.rs`) and of the insertion state (`node`, `node_mut`, `set_child`), and `Node::default`.",
+      "hints": [
+        "The error is raised while inserting into a tree where `/user-{id}/profile` already sits. Find the place in the insertion walk that reports a prefix/suffix conflict, and work out what each variable holds when the route is `team-{id}/profile` at a node whose prefix is `/`.",
+        "Two checks guard against mixing a parameter with a prefix and a parameter with a suffix in one segment. The first only looks inside the current segment (up to the next `/`). Does the second one look only inside the segment too?",
+        "The suffix after the parameter is cut from the whole remaining route, not from the current segment, so for `team-{id}/profile` it is `/profile`, which is neither empty nor `/`. The route is taken for a parameter with a suffix, and the existing `user-{id}` prefix parameter makes that a conflict."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/router.rs",
+          "name": "insert"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "insert"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "normalize_params"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "find_wildcard"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "suffix_wild_child_in_segment"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "prefix_wild_child_in_segment"
+        },
+        {
+          "file": "src/tree.rs",
+          "name": "wild_child_in_segment"
+        },
+        {
+          "file": "src/error.rs",
+          "name": "conflict"
+        }
+      ],
+      "goldFiles": [
+        "src/tree.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/tree.rs",
+          "name": "insert"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/tree.rs",
+          "range": [
+            320,
+            325
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "When no child matches the next byte, `Node::insert` computes `terminator`, the end of the current segment (the next `/`), and looks for a wildcard only in `remaining.slice_until(terminator)`; that finds `{id}` in `team-{id}`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "To detect a parameter with a suffix it then takes `remaining.slice_off(wildcard.end)`, which slices the whole remaining route instead of the segment, so the 'suffix' is `/profile` rather than the empty segment rest.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "Because `/profile` is neither `\"\"` nor `\"/\"`, the route is treated as a suffixed parameter, and `prefix_wild_child_in_segment` is true for the node (its child `user-` has the parameter `{id}` in the same segment), so a prefix/suffix conflict is reported although the routes cannot overlap.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The bug needs more path after the segment: `/team-{id}` alone gives an empty suffix and inserts fine, which is why only some route sets fail.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Cut the suffix from the current segment only: `remaining.slice_until(terminator).slice_off(wildcard.end)` (as upstream did), the same range the wildcard was found in.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep real conflicts detected: a parameter with a suffix (e.g. `prefix{a}suffix`) next to a parameter with a prefix in the same segment must still fail, and the routes already accepted must still match the same URLs.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Insert `/x{foo}/z` and then `/y{foo}/z` (or `/user-{id}/profile` and `/team-{id}/profile`) and assert both inserts succeed and each URL routes to its own value with the right parameter.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Keep or add a case that must still conflict (a suffixed parameter beside a prefixed one in the same segment), so the check is not simply removed.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/tree.rs",
+            "range": [
+              122,
+              336
+            ]
+          },
+          {
+            "file": "src/tree.rs",
+            "range": [
+              413,
+              453
+            ]
+          },
+          {
+            "file": "src/tree.rs",
+            "range": [
+              1115,
+              1160
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/tree.rs",
+            "range": [
+              300,
+              336
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              20
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/tree.rs b/src/tree.rs\nindex b7dd6d4..4d4695b 100644\n--- a/src/tree.rs\n+++ b/src/tree.rs\n@@ -319,7 +319,7 @@ impl<T> Node<T> {\n \n                     // Similarly, we are inserting a parameter suffix and this node already has a parameter\n                     // prefix, we have a prefix-suffix conflict.\n-                    let suffix = remaining.slice_off(wildcard.end);\n+                    let suffix = remaining.slice_until(terminator).slice_off(wildcard.end);\n                     if !matches!(*suffix, b\"\" | b\"/\") && node.prefix_wild_child_in_segment() {\n                         return Err(InsertError::conflict(&route, remaining, node));\n                     }\n"
+    },
+    {
+      "id": "rust-boss-strsim-49",
+      "repoId": "rust-boss-strsim-49",
+      "art": "crooked-scale",
+      "title": "The Miscounted Swaps",
+      "text": "Our spelling helper ranks suggestions with the crate's Jaro and Jaro-Winkler similarity. Some scores are slightly off. Worked out by hand from the textbook definition (matching characters within the search window, and transpositions as half the number of matched characters that are out of order), \"a jke\" against \"jane a k\" has 4 matches and 2 transpositions, so its Jaro similarity is 0.6000; the crate returns 0.6833, the value for only 1 transposition. \"listen\" against \"silent\" goes the other way: by hand 6 matches and 2 transpositions (0.8889), but the crate scores it lower, 0.8333. Pairs such as \"martha\"/\"marhta\" come out right. Nothing panics. The driver prints, for each pair, the counts and similarities worked out by hand beside what the crate returns.",
+      "tracePrompt": "Start at the driver's main function and follow the call that computes a Jaro-Winkler similarity until the code that counts matches and transpositions. Name each function once, in the order the path first enters it. Leave out the standard library and the formatting macros.",
+      "hints": [
+        "The matches are counted right in every row; only the transpositions differ. Write out, for \"a jke\" and \"jane a k\", which characters match and in what order they appear in each string, then count the pairs that disagree.",
+        "Read how the loop decides that a match is a transposition. What does it compare each new match with, and is that the same as comparing the k-th matched character of one string with the k-th matched character of the other?",
+        "The loop counts a transposition whenever a match lands earlier in the second string than the previous match did. That counts out-of-order steps, not mismatched pairs, and it adds whole transpositions instead of halving a count of mismatched positions."
+      ],
+      "goldTrace": [
+        {
+          "file": "examples/driver.rs",
+          "name": "main"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "jaro_winkler"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro_winkler"
+        },
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro"
+        }
+      ],
+      "goldFiles": [
+        "src/lib.rs"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/lib.rs",
+          "name": "generic_jaro"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/lib.rs",
+          "range": [
+            80,
+            141
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "`generic_jaro` finds matches correctly: for each character of `a` it takes the first unused equal character of `b` inside the search window and marks it consumed.",
+          "weight": 1
+        },
+        {
+          "id": "rc2",
+          "point": "It counts a transposition during that same matching loop, whenever the new match's index in `b` is smaller than the previous match's index (`j < b_match_index`).",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The Jaro definition instead lines up the matched characters of both strings in order and counts the positions where they differ, then halves that count; counting backward steps gives a different number (too few for \"a jke\"/\"jane a k\", too many for \"listen\"/\"silent\").",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "Jaro-Winkler is built on top of Jaro (`generic_jaro_winkler` calls `generic_jaro` and only adds the common-prefix bonus), so both scores are wrong for the same pairs.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Record which positions matched in both strings (a flag per character of `a` and of `b`), then walk the matched characters of both in order, count the positions whose characters differ, and divide by two (as upstream did).",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the match search the same (window, first unused character), keep the empty-string and no-match results, avoid underflow in the search range for one-character strings, and keep the result between 0 and 1.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Assert `jaro(\"a jke\", \"jane a k\")` is 0.6 (within a small tolerance) and the same for `jaro_winkler`, since the pair has no common prefix.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Add at least one pair where the old count was too high (such as \"listen\"/\"silent\", 0.8889) and keep known-good pairs such as \"martha\"/\"marhta\" (0.9444) passing.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/lib.rs",
+            "range": [
+              68,
+              143
+            ]
+          },
+          {
+            "file": "src/lib.rs",
+            "range": [
+              165,
+              205
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/lib.rs",
+            "range": [
+              68,
+              143
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "examples/driver.rs",
+            "range": [
+              1,
+              32
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/lib.rs b/src/lib.rs\nindex d2906c4..fe60018 100644\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -77,68 +77,72 @@ where\n     let a_len = a.into_iter().count();\n     let b_len = b.into_iter().count();\n \n-    // The check for lengths of one here is to prevent integer overflow when\n-    // calculating the search range.\n     if a_len == 0 && b_len == 0 {\n         return 1.0;\n     } else if a_len == 0 || b_len == 0 {\n         return 0.0;\n-    } else if a_len == 1 && b_len == 1 {\n-        return if a.into_iter().eq(b.into_iter()) {\n-            1.0\n-        } else {\n-            0.0\n-        };\n     }\n \n-    let search_range = (max(a_len, b_len) / 2) - 1;\n-\n-    let mut b_consumed = Vec::with_capacity(b_len);\n-    for _ in 0..b_len {\n-        b_consumed.push(false);\n+    let mut search_range = max(a_len, b_len) / 2;\n+    if search_range != 0 {\n+        search_range -= 1;\n     }\n-    let mut matches = 0.0;\n \n-    let mut transpositions = 0.0;\n-    let mut b_match_index = 0;\n+    // combine memory allocations to reduce runtime\n+    let mut flags_memory = vec![false; a_len + b_len];\n+    let (a_flags, b_flags) = flags_memory.split_at_mut(a_len);\n+\n+    let mut matches = 0_usize;\n \n     for (i, a_elem) in a.into_iter().enumerate() {\n-        let min_bound =\n-            // prevent integer wrapping\n-            if i > search_range {\n-                max(0, i - search_range)\n-            } else {\n-                0\n-            };\n+        // prevent integer wrapping\n+        let min_bound = if i > search_range {\n+            i - search_range\n+        } else {\n+            0\n+        };\n \n-        let max_bound = min(b_len - 1, i + search_range);\n+        let max_bound = min(b_len, i + search_range + 1);\n \n-        if min_bound > max_bound {\n-            continue;\n+        for (j, b_elem) in b.into_iter().enumerate().take(max_bound) {\n+            if min_bound <= j && a_elem == b_elem && !b_flags[j] {\n+                a_flags[i] = true;\n+                b_flags[j] = true;\n+                matches += 1;\n+                break;\n+            }\n         }\n+    }\n \n-        for (j, b_elem) in b.into_iter().enumerate() {\n-            if min_bound <= j && j <= max_bound && a_elem == b_elem && !b_consumed[j] {\n-                b_consumed[j] = true;\n-                matches += 1.0;\n-\n-                if j < b_match_index {\n-                    transpositions += 1.0;\n+    let mut transpositions = 0_usize;\n+    if matches != 0 {\n+        let mut b_iter = b_flags.into_iter().zip(b);\n+        for (a_flag, ch1) in a_flags.into_iter().zip(a) {\n+            if *a_flag {\n+                loop {\n+                    if let Some((b_flag, ch2)) = b_iter.next() {\n+                        if !*b_flag {\n+                            continue;\n+                        }\n+\n+                        if ch1 != ch2 {\n+                            transpositions += 1;\n+                        }\n+                        break;\n+                    }\n                 }\n-                b_match_index = j;\n-\n-                break;\n             }\n         }\n     }\n+    transpositions /= 2;\n \n-    if matches == 0.0 {\n+    if matches == 0 {\n         0.0\n     } else {\n-        (1.0 / 3.0)\n-            * ((matches / a_len as f64)\n-                + (matches / b_len as f64)\n-                + ((matches - transpositions) / matches))\n+        ((matches as f64 / a_len as f64)\n+            + (matches as f64 / b_len as f64)\n+            + ((matches - transpositions) as f64 / matches as f64))\n+            / 3.0\n     }\n }\n \n"
+    }
+  ],
   "repoIds": [
     "rust-s2-inventory",
     "rust-s2-kvconfig",
@@ -16737,7 +17173,10 @@
     "rust-s3-ledger",
     "rust-s3-lru",
     "rust-s3-mdlite",
-    "rust-s3-workers"
+    "rust-s3-workers",
+    "rust-boss-humantime-66",
+    "rust-boss-matchit-88",
+    "rust-boss-strsim-49"
   ],
   "chapters": [
     {
