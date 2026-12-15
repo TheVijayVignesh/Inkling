@@ -92,3 +92,15 @@ Each boss ships a snapshot of an upstream pure-Python repository at the parent o
 | `py-boss-cachetools` | tkem/cachetools | `952e3bb` | MIT | Thomas Kemmer | `LICENSE` | `src/cachetools/{__init__,_cached,_cachedmethod,_descriptor,func,keys}.py`, `README.rst` |
 
 No upstream file is changed in any Python snapshot. Each adds an Inkling-written `driver.py` (the app's own code, not upstream's).
+
+## Boss repositories (Rust)
+
+Each boss ships a snapshot of an upstream Rust crate at the parent of a bug-fix commit, as content in `content/rust/repos/<id>/files/` (not as a dependency; nothing is fetched at build time). The upstream licence files travel with the snapshot, and `boss.json` and `repo.json` record them. Checked against the files of each snapshot on 2026-11-10; details are in each boss's `SOURCE.md`.
+
+| Boss repo | Upstream | Commit (parent of fix) | License | Holder | Licence file in the snapshot | Upstream files shipped |
+|---|---|---|---|---|---|---|
+| `rust-boss-strsim-49` | rapidfuzz/strsim-rs | `cd2e7b3` | MIT | Danny Guo, Titus Wormer, Akash Kurdekar | `LICENSE` | `Cargo.toml`, `src/lib.rs`, `tests/lib.rs`, `README.md` |
+| `rust-boss-humantime-66` | chronotope/humantime | `fc09281` | MIT OR Apache-2.0 | The humantime Developers (the MIT file also credits Pyfisch for http date code and Rich Felker for musl libc portions) | `LICENSE-MIT`, `LICENSE-APACHE` | `Cargo.toml` (dev-dependencies and benches removed), `src/{lib,duration,date,wrapper}.rs`, `README.md` |
+| `rust-boss-matchit-88` | ibraheemdev/matchit | `33faebd` | MIT AND BSD-3-Clause | Ibraheem Ahmed; Julien Schmidt (httprouter) | `LICENSE`, `LICENSE.httprouter` | `Cargo.toml` (dev-dependencies and bench removed), `src/{lib,router,tree,params,escape,error}.rs`, `tests/{insert,match,merge,remove}.rs`, `README.md` |
+
+Each Rust snapshot adds an Inkling-written `examples/driver.rs` (the app's own code, not upstream's). The only upstream file edited is `Cargo.toml` in the humantime and matchit snapshots (the `[dev-dependencies]` tables and `[[bench]]` sections removed, so the offline build needs no registry crate).

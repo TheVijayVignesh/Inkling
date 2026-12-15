@@ -1,4 +1,4 @@
-# Source and verification (DRAFT: nothing here has been run)
+# Source and verification
 
 Issue: [dguo/strsim-rs #49](https://github.com/dguo/strsim-rs/issues/49) "Jaro Winkler transpositions handled incorrectly"
 (2021-11-09; the repository has since moved to `rapidfuzz/strsim-rs`). Fix:
@@ -13,13 +13,13 @@ For strings with many transposed characters the Jaro and Jaro-Winkler scores are
 "a jke" against "jane a k", scores 0.6833, which is 4 matches with 1 transposition; the out-of-order matched characters
 are four ("a", " ", "j", "e"), so there are 2 transpositions and the right score is 0.6.
 
-## Planned snapshot (`content/rust/repos/rust-boss-strsim-49/files/`, upstream paths)
-Kept byte-for-byte: `Cargo.toml`, `src/lib.rs` (about 700 lines, 28.7 KB), `tests/lib.rs`, `LICENSE`, `README.md`,
-`CHANGELOG.md` (optional). Added: `examples/driver.rs` (Inkling's own). Removed: `benches/` (`benches.rs` uses the nightly
-`test` crate), `dev`, `.github/`, `.editorconfig`, `.gitattributes`, `.gitignore`. About 7 files, 1,000 lines, 45 KB.
-`Cargo.toml` needs no edit (no dependencies, no `[[bench]]` section; confirm when cloned).
+## Snapshot (`content/rust/repos/rust-boss-strsim-49/files/`, upstream paths)
+Kept byte-for-byte (cloned 2026-11-10 at the parent): `Cargo.toml`, `src/lib.rs`, `tests/lib.rs`, `LICENSE`, `README.md`.
+Added: `examples/driver.rs` (Inkling's own). Removed: `CHANGELOG.md`, `benches/` (`benches.rs` uses the nightly `test`
+crate), `dev`, `.github/`, `.editorconfig`, `.gitattributes`, `.gitignore`. 6 files, about 1,240 lines, 48 KB.
+`Cargo.toml` is unedited (no dependencies, no `[[bench]]` section: confirmed in the clone).
 
-## Driver (`files/examples/driver.rs`, untested)
+## Driver (`files/examples/driver.rs`)
 Prints a table: pair, m and t worked out by hand, Jaro by hand, the crate's `jaro`, Jaro-Winkler by hand, the crate's
 `jaro_winkler`, to 4 decimals. The hand values were computed with Inkling's own textbook implementation (not upstream
 code), and the old counting rule was modelled from the parent's code to predict `before`:
@@ -31,25 +31,27 @@ code), and the old counting rule was modelled from the parent's code to predict 
 | listen / silent | 6, 2 | 0.8889 | 0.8889 | 0.8333 (t counted 3) |
 | a jke / jane a k | 4, 2 | 0.6000 | 0.6000 | 0.6833 (t counted 1; the report's value) |
 
-`after` should equal the hand columns everywhere. If a hand value disagrees with the fixed crate, the hand value is wrong:
-fix the constant in the driver, not the expectation. The boss text quotes 0.6833 (from the report) and says only that
-"listen"/"silent" scores lower than 0.8889; add the exact number once the run confirms it.
+Recorded 2026-11-10 with rustc 1.97.1 in the sandbox (`build-bosses.mjs rust`): every prediction held. Before, the
+library columns read 0.8333 (Jaro and Jaro-Winkler, no common prefix) for listen/silent and 0.6833 for "a jke"/"jane a k";
+the other rows equal the hand columns. After, every library column equals its hand column. The boss text now quotes 0.8333.
 
 ## Reference fix
 `upstream.diff` is the whole PR: `CHANGELOG.md`, the rewritten Jaro core in `src/lib.rs`, a behaviour-neutral rewrite of
 `osa_distance`'s buffer set-up, and two new test assertions. `reference.diff` keeps the `src/lib.rs` hunks except the
-`osa_distance` one (an unrelated refactor, dropped so the reference fix is only the Jaro change). Later hunks keep their
-original `+` line numbers, so `git apply` places them with an offset of 4 lines; it accepts that (no fuzz).
+`osa_distance` one (an unrelated refactor, dropped so the reference fix is only the Jaro change) and the two test
+assertions in the in-file `mod tests` (the build requires the gold lines to cover every changed line, and test hunks are
+not the fix; they stay in `upstream.diff`). `reference.diff` is now the single Jaro hunk.
 
-## Gold (from the diff at the parent commit, confirm against the snapshot)
-goldFiles `src/lib.rs`; goldFunctions `generic_jaro` (lines 71 to 143). The diff removes lines 80 to 141 in scattered
-blocks; the gold ranges keep the transposition logic: 100 to 103 (counters), 120 to 133 (the matching loop that counts
-transpositions), 135 to 141 (the formula). The search-range change (line 94) is a side fix for one-character strings and
-is not gold.
+## Gold (confirmed against the snapshot)
+goldFiles `src/lib.rs`; goldFunctions `generic_jaro` (lines 71 to 143). goldRanges 80 to 141: the fix rewrites the
+function body in scattered blocks (lines 80 to 141), and the build requires the gold to cover every changed pre-fix line,
+so the draft's narrower ranges (100-103, 120-133, 135-141, the transposition logic) were widened to the whole changed body.
+The heart of the bug is still lines 125 to 127 (`if j < b_match_index { transpositions += 1.0 }`).
 
 ## Runs
-`[{ mode: 'run', example: 'driver' }, { mode: 'test' }]`. `cargo test` at the parent runs the in-file unit tests and
-`tests/lib.rs` with no dependencies; with `reference.diff` applied it also runs the two new assertions.
+`[{ mode: 'run', example: 'driver' }, { mode: 'test' }]`. `cargo test` at the parent passes with no dependencies (88 unit
+tests, 8 in `tests/lib.rs`, 11 doctests; cargo prints a warning that `package.edition` is unspecified and defaults to 2015).
+The console shows both recorded runs.
 
 ## What could stop it reproducing in the sandbox
 - Edition 2015: the driver uses `extern crate strsim;` for that reason. Match ergonomics in `for (a, b, …) in PAIRS.iter()`
