@@ -41,7 +41,7 @@ test('the Ink Drop count shows in the top bar; short on drops means a disabled B
   await expect(page.getByTestId('ink-drops')).toHaveAccessibleName('Ink Drops: 0. Open the wardrobe');
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'short');
   await expect(page.getByTestId('item-hat-newsboy')).toContainText('45 Ink Drops');
-  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Need 40 more');
+  await expect(page.getByTestId('item-hat-newsboy')).toContainText('Need 45 more');
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-tier', 'common');
   await expect(page.getByTestId('item-hat-newsboy')).toContainText('Common');
   await page.getByTestId('item-hat-newsboy').click();
@@ -93,7 +93,7 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByRole('button', { name: 'Rest' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: shot('wardrobe-shadow.png'), fullPage: true });
   const after = await balance(page);
-  expect(after).toBe(start - 40 - 40);
+  expect(after).toBe(start - 45 - 45);
 
   // Home shows the chosen character in its outfit.
   await page.goto('/#/track');
@@ -146,14 +146,14 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
   await page.goto(WARDROBE);
   const figure = page.getByTestId('wardrobe-preview').locator('svg');
   await expect(page.getByTestId('trying')).toHaveCount(0);
-  await tile(page, 'hat-propeller').click();
+  await tile(page, 'hat-flower').click();
   await page.getByTestId('card-try').click();
   await expect(page.getByTestId('item-card')).toBeHidden(); // Try closes the card so the preview is in view
-  await expect(page.getByTestId('wardrobe-status')).toContainText('Trying on Propeller beanie');
-  await expect(figure).toHaveAttribute('data-outfit', 'hat-propeller');
-  await expect(page.getByTestId('trying')).toContainText('Propeller beanie');
-  await expect(tile(page, 'hat-propeller')).toHaveAttribute('data-state', 'buyable'); // still not bought or worn
-  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Propeller beanie');
+  await expect(page.getByTestId('wardrobe-status')).toContainText('Trying on Flower crown');
+  await expect(figure).toHaveAttribute('data-outfit', 'hat-flower');
+  await expect(page.getByTestId('trying')).toContainText('Flower crown');
+  await expect(tile(page, 'hat-flower')).toHaveAttribute('data-state', 'buyable'); // still not bought or worn
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Flower crown');
   await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Trying');
   expect(await balance(page)).toBeGreaterThan(0);
   await page.getByTestId('stop-trying').click();
