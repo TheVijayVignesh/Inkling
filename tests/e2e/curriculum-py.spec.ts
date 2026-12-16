@@ -84,6 +84,9 @@ for (const issue of pack.issues)
     await page.goto(`/#/boss?id=${issue.id}`);
     await expect(page.getByRole('heading', { name: issue.title })).toBeVisible();
     await page.getByRole('button', { name: 'Start the fight' }).click();
+    // The fight opens on the Inkling driver (the repo's run entry), not on LICENSE (the first file by name).
+    const repo = JSON.parse(readFileSync(`${ROOT}/repos/${issue.repoId}.json`, 'utf8')) as Repo;
+    await expect(page.getByRole('tablist', { name: 'Open files' }).getByRole('tab', { selected: true })).toHaveAttribute('title', repo.run!.entry);
     const bar = page.getByTestId('boss-bar');
     const arena = await bar.getAttribute('data-arena');
     expect(arena).toBeTruthy();

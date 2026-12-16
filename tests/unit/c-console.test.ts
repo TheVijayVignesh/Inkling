@@ -2,7 +2,7 @@
 // quick-open of C symbols, and a console "Build and run" through the fake runner.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cConsoleSupport, isCodeFile, planBuild } from '../../src/lib/ide/consoleSupport';
-import { defaultEntry } from '../../src/lib/ide/entry';
+import { bossEntry, defaultEntry } from '../../src/lib/ide/entry';
 import { validateRepo, ContentError } from '../../src/lib/content/validate';
 import { buildArgs, cacheKey, validateRequest } from '../../src/lib/runner/cSupport';
 import { setCRunner } from '../../src/lib/runner/c';
@@ -89,6 +89,24 @@ describe('the Study opens the right file first', () => {
   it('python repos open the root main.py (a stage repo) or driver.py (a boss), not README, LICENSE or a nested main.py', () => {
     expect(defaultEntry(['README.md', 'humanize/__init__.py', 'main.py'])).toBe('main.py');
     expect(defaultEntry(['LICENSE', 'driver.py', 'src/dotenv/main.py'])).toBe('driver.py');
+  });
+});
+
+describe('a boss fight opens on the right file, not on LICENSE', () => {
+  it('the language entry wins: Rust driver, Python driver, C driver (build entry), JS index', () => {
+    expect(bossEntry(['Cargo.toml', 'LICENSE', 'README.md', 'examples/driver.rs', 'src/lib.rs'])).toBe('examples/driver.rs');
+    expect(bossEntry(['LICENSE', 'driver.py', 'src/dotenv/main.py'])).toBe('driver.py');
+    expect(bossEntry(['LICENSE.txt', 'README', 'driver.c', 'src/ini.c'], { entries: ['driver.c'] })).toBe('driver.c');
+    expect(bossEntry(['LICENSE', 'lib/index.js', 'lib/a.js'])).toBe('lib/index.js');
+  });
+  it('with no entry of its language it takes the first source file, never licence, readme or manifest; else today’s first file', () => {
+    expect(bossEntry(['LICENSE.md', 'README.md', 'package.json', 'src/Lexer.js', 'src/marked.js'])).toBe('src/Lexer.js');
+    expect(bossEntry(['LICENSE', 'Cargo.toml', 'src/util.rs'])).toBe('src/util.rs');
+    expect(bossEntry(['LICENSE', 'README.md'])).toBe('LICENSE');
+    expect(bossEntry([])).toBeUndefined();
+  });
+  it('the Study’s defaultEntry is unchanged for a repo with no entry', () => {
+    expect(defaultEntry(['LICENSE', 'src/util.rs'])).toBe('LICENSE');
   });
 });
 

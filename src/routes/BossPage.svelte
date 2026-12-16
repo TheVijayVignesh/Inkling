@@ -11,6 +11,7 @@
   import BossDebrief from '../lib/boss/BossDebrief.svelte';
   import { Study } from '../lib/ide/study.svelte';
   import { loadSession, saveSession } from '../lib/ide/session';
+  import { bossEntry } from '../lib/ide/entry';
   import { BossFight } from '../lib/boss/fight.svelte';
   import { bestRank, newRun, rankRun, runState, OBJECTIVES, type BossRun } from '../lib/boss/engine';
   import { progress } from '../lib/progress/progress.svelte';
@@ -89,8 +90,9 @@
     const saved = fresh ? null : loadSession(repo!.id, repo!.files);
     if (saved) s.restore(saved);
     else {
-      const entry = Object.keys(repo!.files).find((f) => /(^|\/)index\.js$/.test(f)) ?? Object.keys(repo!.files).sort()[0];
-      s.goTo({ file: entry, line: 1 }, false);
+      // The language's entry (the Inkling driver of C, C++, Python and Rust; index/main of JS), else the first source file: never LICENSE.
+      const entry = bossEntry(Object.keys(repo!.files), repo!.build);
+      if (entry) s.goTo({ file: entry, line: 1 }, false);
     }
     // After a reload, count the file in front only if it isn't already the last recorded visit.
     const lastOpen = [...run.telemetry].reverse().find((t) => t.kind === 'open');
