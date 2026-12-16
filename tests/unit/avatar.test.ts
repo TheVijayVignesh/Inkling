@@ -5,6 +5,7 @@ import { CATALOG } from '../../src/lib/avatar/catalog';
 import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
 import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, contactY, fullSet, mountSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
 import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
+import { BODY_TILT, HOLDS, RIGS, heldAnchor, heldMotion, type Hold } from '../../src/lib/avatar/art/rig';
 
 const POSES = ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const;
 const full = (s: string, weapon?: string) => ({ head: `${s}-helm`, armour: `${s}-armour`, gauntlets: `${s}-gauntlets`, boots: `${s}-boots`, weapon });
@@ -17,6 +18,63 @@ describe('ink-drop wardrobe catalogue', () => {
     const ids = CATALOG.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const i of CATALOG.filter((i) => ['hat', 'eyes', 'neck', 'gloves', 'shoes', 'held'].includes(i.slot))) expect(existsSync(`src/lib/avatar/art/items/${i.id}.svelte`)).toBe(true);
+  });
+});
+
+describe('held items', () => {
+  const HELD = CATALOG.filter((i) => i.slot === 'held');
+  /** The world angle of the item's "up" (local −y), in degrees from straight up (SVG rotate is clockwise). */
+  const worldUp = (pose: (typeof POSES)[number], hold: Hold) => {
+    const a = heldAnchor(pose, hold)!;
+    return (a.rot ?? 0) + BODY_TILT[pose];
+  };
+
+  it('stands every item up in every pose with a free hand, the rest pose included (never upside down)', () => {
+    for (const pose of POSES) {
+      if (!RIGS[pose].held) continue;
+      for (const item of HELD) {
+        const hold = item.hold ?? 'grip';
+        expect(heldAnchor(pose, hold), `${item.id} ${pose}`).not.toBeNull();
+        // Grip items point up out of the fist (within 45°); hanging and floating ones keep to gravity.
+        expect(Math.abs(worldUp(pose, hold)), `${item.id} ${pose}`).toBeLessThanOrEqual(hold === 'grip' ? 45 : 10);
+      }
+    }
+    expect(Math.abs(worldUp('sleeping', 'hang'))).toBe(0);
+  });
+
+  it('hides held items only where the pose has no free hand', () => {
+    for (const item of HELD) expect(item.hideIn ?? [], item.id).toEqual([]);
+    for (const hold of HOLDS) expect(heldAnchor('fighting', hold)).toBeNull();
+  });
+
+  it('places hanging and floating items at the same grip point as the hand', () => {
+    for (const pose of POSES) {
+      const grip = heldAnchor(pose, 'grip');
+      if (!grip) continue;
+      for (const hold of ['hang', 'float'] as const) expect(heldAnchor(pose, hold)).toMatchObject({ x: grip.x, y: grip.y });
+    }
+  });
+
+  it('keeps the hanging lantern above the ground in the rest pose', () => {
+    // Lantern art hangs 31 units below its ring (33 with the stroke); the rest pose's ground shadow is at y 171.
+    const a = heldAnchor('sleeping', 'hang')!;
+    expect(a.y + 33 * (a.s ?? 1)).toBeLessThanOrEqual(171);
+  });
+
+  it('moves gently: small loops, slower and smaller at rest, a settle bigger than the loop', () => {
+    for (const hold of HOLDS) {
+      const awake = heldMotion('idle', hold);
+      const asleep = heldMotion('sleeping', hold);
+      expect(awake.amp).toBeGreaterThan(0);
+      expect(awake.amp).toBeLessThanOrEqual(8);
+      expect(awake.ms).toBeGreaterThanOrEqual(2000);
+      expect(asleep.ms).toBeGreaterThan(awake.ms);
+      expect(asleep.amp).toBeLessThan(awake.amp);
+      expect(awake.settle).toBeGreaterThan(awake.amp);
+    }
+    // Every animation in the character switches off under reduced motion.
+    const css = readFileSync('src/lib/avatar/art/Character.svelte', 'utf8');
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.settle,\s*\.life\s*\{\s*animation: none/);
   });
 });
 

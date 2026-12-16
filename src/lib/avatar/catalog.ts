@@ -5,6 +5,7 @@
 // patterns and eyes in `art/looks.ts`; companions in `art/companions.ts`; scenes and frames in `art/portrait.ts`.
 // Data only: no Svelte imports, so the shop logic and its tests can use it in Node.
 import type { MascotPose } from '../home/model';
+import type { Hold } from './art/rig';
 
 /** Inkling's own slots, in the order the Wardrobe lists them. */
 export const SLOTS = ['body', 'pattern', 'face', 'hat', 'eyes', 'neck', 'gloves', 'shoes', 'held', 'companion'] as const;
@@ -76,6 +77,8 @@ export interface CatalogItem {
   set?: InkSet;
   /** Poses where the item is not drawn (besides held items in poses without a free hand). */
   hideIn?: readonly MascotPose[];
+  /** Held items: how the item hangs from the fist (art/rig.ts `Hold`); a rigid grip when absent. */
+  hold?: Hold;
 }
 
 /** Each set: its pieces (all must be owned) and the reward item added free when they are. */
@@ -176,14 +179,14 @@ export const CATALOG: readonly CatalogItem[] = [
   ...rows('held', [
     { id: 'held-pencil', name: 'Pencil', description: 'For notes in the margin.', tier: 'common', unlock: shop(25), set: 'newsroom' },
     { id: 'held-magnifier', name: 'Magnifying glass', description: 'For finding bugs.', tier: 'uncommon', unlock: shop(70), set: 'detective' },
-    { id: 'held-balloon', name: 'Balloon', description: 'A red balloon on a string.', tier: 'common', unlock: shop(30), hideIn: ['sleeping'] },
+    { id: 'held-balloon', name: 'Balloon', description: 'A red balloon on a string.', tier: 'common', unlock: shop(30), hold: 'float' },
     { id: 'held-wrench', name: 'Wrench', description: 'For tightening loose code.', tier: 'common', unlock: shop(40) },
-    { id: 'held-duck', name: 'Rubber duck', description: 'Explain the bug to it. It always helps.', tier: 'common', unlock: shop(45), hideIn: ['sleeping'] },
+    { id: 'held-duck', name: 'Rubber duck', description: 'Explain the bug to it. It always helps.', tier: 'common', unlock: shop(45) },
     { id: 'held-book', name: 'Book', description: 'A red hardback with a ribbon bookmark.', tier: 'uncommon', unlock: shop(65) },
     { id: 'held-umbrella', name: 'Umbrella', description: 'For when it rains error messages.', tier: 'uncommon', unlock: shop(80) },
     { id: 'held-net', name: 'Bug net', description: 'For catching bugs alive.', tier: 'uncommon', unlock: shop(85) },
     { id: 'held-spyglass', name: 'Spyglass', description: 'A brass telescope in three sections.', tier: 'uncommon', unlock: shop(90), set: 'pirate' },
-    { id: 'held-lantern', name: 'Lantern', description: 'A warm light for dark corners of the repo.', tier: 'uncommon', unlock: shop(100), hideIn: ['sleeping'] },
+    { id: 'held-lantern', name: 'Lantern', description: 'A warm light for dark corners of the repo.', tier: 'uncommon', unlock: shop(100), hold: 'hang' },
     { id: 'held-wand', name: 'Wand', description: 'Black with a white tip and a gold star.', tier: 'rare', unlock: shop(200), set: 'wizard' },
     { id: 'held-quill', name: 'Quill', description: 'Earned by mastering your first concept.', tier: 'rare', unlock: earned('first-mastered') },
   ]),
