@@ -1,7 +1,9 @@
 <script lang="ts">
   // Companions (catalogue slot "companion"): a small friend beside Inkling's left foot, on the same ground line, in the
-  // mascot's 160 × 180 viewBox (origin 15,170, drawn about 30 × 34 and scaled 1.22). Each reacts to the pose with its eyes only:
-  // asleep when Inkling rests, happy (and a little hop) when it cheers, alert when it fights. Static, decorative.
+  // mascot's 160 × 180 viewBox (origin 22,170, drawn about 30 × 34 and scaled 1.5, so about a third of Inkling's height and
+  // readable at the 40–96 px sizes used outside the Wardrobe). The character draws it behind its body, so a kicked or
+  // hanging limb stays in front. Each reacts to the pose with its eyes: asleep when Inkling rests, happy (and a little
+  // hop) when it cheers, alert when it fights; it breathes gently in place (off under reduced motion). Decorative.
   import type { MascotPose } from '../../../home/model';
   import { INFO, INK, PAPER, RED, REWARD, W, WOOD } from '../colors';
 
@@ -23,9 +25,9 @@
   {/if}
 {/snippet}
 
-<g class="companion" data-companion={id} data-mood={mood} transform="translate(15 {170 + lift}) scale(1.22)">
+<g class="companion" data-companion={id} data-mood={mood} transform="translate(22 {170 + lift}) scale(1.5)">
   <ellipse cx="0" cy={-lift} rx="14" ry="2.6" fill={INK} opacity="0.16" />
-  <g stroke={INK} stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <g class="breathe" class:asleep={mood === 'sleep'} stroke={INK} stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
     {#if id === 'companion-bookworm'}
       <rect x="-14" y="-12" width="22" height="12" rx="1.5" fill={RED} />
       <path d="M-14 -3 H8 M-12 -12 V0" fill="none" />
@@ -106,3 +108,25 @@
   </g>
   {#if mood === 'sleep'}<path d="M20 -36 h5 l-5 5 h5" fill="none" stroke={INK} stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />{/if}
 </g>
+
+<style>
+  /* A slow breath, squashing from the feet (the local origin is the ground point), in the idle loops' timing. */
+  .breathe {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: breathe 2.8s ease-in-out infinite alternate;
+  }
+  .breathe.asleep {
+    animation-duration: 4.4s;
+  }
+  @keyframes breathe {
+    to {
+      transform: scale(1.03, 0.97);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .breathe {
+      animation: none;
+    }
+  }
+</style>

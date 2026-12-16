@@ -146,7 +146,8 @@
     {@render white(94, 84, 12, 14)}
     {@render pupil(62, 72)}
     {@render pupil(92, 88)}
-    <path d="M80 84 A14 14 0 0 1 108 84 Z" fill={INK} />
+    <!-- the half-closed lid is body-coloured (it read as a black patch on coloured inks) -->
+    <path d="M80 84 A14 14 0 0 1 108 84 Z" fill={colour ? (colour.light ? colour.fill : bodyFill) : INK} stroke={colour ? INK : 'none'} stroke-width="2" />
     <path d="M56 58 Q66 52 77 56" fill="none" stroke={lineW} stroke-width="3.5" stroke-linecap="round" />
     <path d="M62 108 q6 -5 12 0 t12 0" fill="none" stroke={lineW} stroke-width="3" stroke-linecap="round" />
   {:else if pose === 'sleeping'}
@@ -201,6 +202,9 @@
   {:else}
     <ellipse cx="80" cy="171" rx={pose === 'fighting' ? 52 : 38} ry="4.5" fill={INK} opacity="0.18" />
   {/if}
+
+  <!-- companion: behind the character, so limbs and held items stay in front -->
+  {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
 
   <g transform={rig.body}>
     <!-- legs, shoes, arms -->
@@ -262,8 +266,6 @@
     {@render at(rig.handL, glove)}
     {@render at(rig.handR, glove)}
   </g>
-
-  {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
 
   <!-- effects: a light halo first (dark mode only) so they stay visible outside the spotlight -->
   <g class="halo">{@render effects()}</g>
