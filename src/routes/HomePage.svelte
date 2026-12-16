@@ -121,7 +121,7 @@
         <PaperPanel title="Continue" class="hero" data-testid="continue">
           <div class="hero-body">
             <div class="mascot-col">
-              <Mascot {pose} size={104} />
+              <Mascot {pose} size={104} portrait />
               <InkButton variant="secondary" data-testid="home-wardrobe" onclick={() => (location.hash = '#/wardrobe')}>Wardrobe</InkButton>
             </div>
             <div class="hero-text">

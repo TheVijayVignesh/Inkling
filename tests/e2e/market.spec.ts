@@ -154,6 +154,11 @@ test('a whole set gives its reward free; scenes and frames go on either characte
   await expect(preview(page).locator('[data-scene="scene-newsroom"]').first()).toBeVisible();
   await expect(preview(page).locator('svg.shadow')).toBeVisible();
   await page.screenshot({ path: out('shadow-scene.png') });
+
+  // Outside the Wardrobe: the track page's Continue panel stands the character in what it wears.
+  await page.goto('/#/track');
+  await expect(page.getByTestId('continue').locator('[data-scene="scene-newsroom"]').first()).toBeVisible();
+  await expect(page.getByTestId('continue').locator('svg.shadow')).toBeVisible();
 });
 
 test('saved outfits: save what is worn, change, put it back on', async ({ page }) => {
