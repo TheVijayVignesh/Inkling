@@ -5,6 +5,7 @@ import { CATALOG } from '../../src/lib/avatar/catalog';
 import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
 import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, contactY, fullSet, mountSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
 import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
+import { SHADOW_FRAMES, SHADOW_SCENES } from '../../src/lib/avatar/art/portrait';
 import { BODY_TILT, HOLDS, RIGS, heldAnchor, heldMotion, type Hold } from '../../src/lib/avatar/art/rig';
 
 const POSES = ['idle', 'cheering', 'thinking', 'sleeping', 'fighting'] as const;
@@ -80,15 +81,17 @@ describe('held items', () => {
 
 describe('Shadow catalogue', () => {
   const registry = readFileSync('src/lib/avatar/shadow/items/index.ts', 'utf8');
-  it('has 4 sets of 4 pieces, 6 weapons and the cloud; ids unique; 3,790 Ink Drops in all', () => {
+  it('has 4 sets of 4 pieces, 6 weapons, 4 mounts and 8 recolours, 4 Shadow-only portrait items; ids unique; 7,195 Ink Drops in all', () => {
     const ids = SHADOW_CATALOG.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const s of SHADOW_SETS) expect(SHADOW_CATALOG.filter((i) => i.set === s && i.slot !== 'mount')).toHaveLength(4);
+    for (const s of SHADOW_SETS) expect(SHADOW_CATALOG.filter((i) => i.set === s && i.slot === 'mount')).toHaveLength(3);
     expect(SHADOW_CATALOG.filter((i) => i.slot === 'weapon')).toHaveLength(6);
-    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(3790);
+    expect(SHADOW_CATALOG.filter((i) => i.slot === 'scene' || i.slot === 'frame').map((i) => i.id).sort()).toEqual([...SHADOW_SCENES, ...SHADOW_FRAMES].sort());
+    expect(SHADOW_CATALOG.reduce((a, i) => a + i.price, 0)).toBe(7195);
   });
   it('registers art for every piece and weapon', () => {
-    for (const i of SHADOW_CATALOG.filter((i) => i.slot !== 'mount')) expect(registry.includes(`'${i.id}'`) || registry.includes(`  ${i.id}:`)).toBe(true);
+    for (const i of SHADOW_CATALOG.filter((i) => i.slot !== 'mount' && i.slot !== 'scene' && i.slot !== 'frame')) expect(registry.includes(`'${i.id}'`) || registry.includes(`  ${i.id}:`)).toBe(true);
   });
 });
 
@@ -135,12 +138,27 @@ describe('Shadow mounts', () => {
   const ART = { dragon: 'RiverDragon', devil: 'BoneChariot', ninja: 'ShadowFox', wukong: 'Cloud' } as const;
   const riding = (s: keyof typeof MOUNT, weapon = 'sword') => ({ ...full(s, weapon), mount: MOUNT[s] });
 
-  it('sells one mount per set (320 Ink Drops, Epic), each needing its set’s armour, each with art', () => {
+  it('sells one mount per set (365 Ink Drops, Epic), each needing its set’s armour, each with art', () => {
     for (const s of SHADOW_SETS) {
       const m = SHADOW_CATALOG.find((i) => i.id === MOUNT[s]);
-      expect(m).toMatchObject({ slot: 'mount', set: s, price: 320, tier: 'epic', requires: `${s}-armour` });
+      expect(m).toMatchObject({ slot: 'mount', set: s, price: 365, tier: 'epic', requires: `${s}-armour` });
       expect(existsSync(`src/lib/avatar/shadow/props/${ART[s]}.svelte`)).toBe(true);
     }
+  });
+  it('recolours each mount twice: same set and armour rule, Rare, cheaper than the mount, a real colour change', () => {
+    for (const s of SHADOW_SETS) {
+      const vs = SHADOW_CATALOG.filter((i) => i.variantOf === MOUNT[s]);
+      expect(vs).toHaveLength(2);
+      for (const v of vs) {
+        expect(v).toMatchObject({ slot: 'mount', set: s, tier: 'rare', requires: `${s}-armour` });
+        expect(v.price).toBeLessThan(365);
+        expect(!!v.tint && (Math.abs(v.tint.hue ?? 0) >= 45 || (v.tint.sat ?? 1) < 0.5)).toBe(true);
+        // A variant rides exactly like its mount.
+        for (const p of POSES) expect(resolvePose(p, { ...full(s, 'sword'), mount: v.id }).ride?.set).toBe(s);
+      }
+    }
+    const shadow = readFileSync('src/lib/avatar/shadow/Shadow.svelte', 'utf8');
+    expect(shadow).toMatch(/feColorMatrix type="hueRotate"/);
   });
   it('rides only with the mount’s own armour', () => {
     for (const s of SHADOW_SETS) {

@@ -43,7 +43,7 @@
     { name: 'Heavenbreaker + staff + Somersault', outfit: { ...full('wukong', 'staff'), mount: 'wukong-cloud' } },
     ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
   ];
-  const SHADOW_PIECES = SHADOW_CATALOG.filter((i) => i.slot !== 'weapon' && i.slot !== 'mount').map((i) => ({ name: i.name, outfit: { [i.slot]: i.id } as ShadowOutfit }));
+  const SHADOW_PIECES = SHADOW_CATALOG.filter((i) => i.slot !== 'weapon' && i.slot !== 'mount' && i.slot !== 'scene' && i.slot !== 'frame').map((i) => ({ name: i.name, outfit: { [i.slot]: i.id } as ShadowOutfit }));
   const ATTACK_ROWS: { name: string; outfit: ShadowOutfit }[] = [
     { name: 'Fists', outfit: {} },
     ...SHADOW_CATALOG.filter((i) => i.slot === 'weapon').map((i) => ({ name: i.name, outfit: { weapon: i.id } })),
@@ -100,6 +100,7 @@
         <div class="row" data-row="weapons">
           {#each WEAPONS as w}<figure><Shadow pose="idle" size={96} outfit={mounted(s, w)} /><Shadow pose="fighting" size={96} outfit={mounted(s, w)} /><Shadow size={96} outfit={mounted(s, w)} frame={strike(mounted(s, w))} flare /><Shadow pose="thinking" size={96} outfit={mounted(s, w)} /><figcaption>{w || 'fists'}: idle, fighting, strike, thinking</figcaption></figure>{/each}
         </div>
+        <div class="row" data-row="variants">{#each SHADOW_CATALOG.filter((i) => i.variantOf === MOUNT_OF[s]) as v (v.id)}<figure><Shadow pose="idle" size={mountSize} outfit={{ ...mounted(s), mount: v.id }} /><Shadow pose="fighting" size={96} outfit={{ ...mounted(s), mount: v.id }} /><figcaption>{v.name}</figcaption></figure>{/each}</div>
         <div class="row" data-row="film">{#each film(mounted(s)) as f}<Shadow size={72} outfit={mounted(s)} frame={f} />{/each}</div>
         <div class="row" data-row="sizes"><Shadow pose="idle" size={40} outfit={mounted(s)} /><Shadow pose="fighting" size={96} outfit={mounted(s)} /><Shadow pose="idle" size={280} outfit={mounted(s)} /></div>
       </section>
@@ -174,6 +175,19 @@
   </PaperPanel>
 
   {/if}
+  {#if !only || only === 'portraits'}
+  <PaperPanel title="Shadow-only scenes and frames">
+    <div class="row">
+      {#each SHADOW_CATALOG.filter((i) => i.slot === 'scene' || i.slot === 'frame') as item (item.id)}
+        <figure data-item={item.id}>
+          <Portrait scene={item.slot === 'scene' ? item.id : undefined} frame={item.slot === 'frame' ? item.id : undefined} width={200}><Shadow pose="idle" size={156} outfit={full('ninja', 'daggers')} /></Portrait>
+          <Portrait scene={item.slot === 'scene' ? item.id : undefined} frame={item.slot === 'frame' ? item.id : undefined} width={96}><Shadow pose="fighting" size={75} /></Portrait>
+          <figcaption>{item.name}</figcaption>
+        </figure>
+      {/each}
+    </div>
+  </PaperPanel>
+  {/if}
   {#if !only || only === 'items'}
   <PaperPanel title="Every item on every pose">
     <table>
@@ -220,6 +234,12 @@
   }
   td.film {
     padding: 0 2px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px;
   }
   .mount .row {
     display: flex;

@@ -44,6 +44,8 @@
   /** The mount's art, drawn in two layers: behind Shadow and in front of it (a chariot's guard, the fox's flank). */
   const MOUNTS = { wukong: Cloud, dragon: RiverDragon, devil: BoneChariot, ninja: ShadowFox } as const;
   const Mount = $derived(ride ? MOUNTS[ride.set] : null);
+  /** A mount variation is the same mount recoloured (a hue turn, optionally desaturated or dimmed), as an SVG colour filter. */
+  const tint = $derived(ride ? shadowItem(outfit.mount)?.tint : undefined);
   /** Scene scale (the mount's own, times the figure's usual 1.04). */
   const k = $derived(1.04 * (ride?.scale ?? 1));
   const aura = $derived.by(() => {
@@ -122,9 +124,10 @@
   <Materials {uid} />
   {#if !ride || ride.set === 'wukong'}<ellipse cx="80" cy="171" rx="46" ry="4" fill={C.line} opacity="0.28" />{/if}
   <!-- Riding: the mount's art (a dragon's dive, a chariot's ground) stays inside the frame; Shadow and its weapon may not. -->
+  {#if tint}<defs><filter id="{uid}-tint" filterUnits="userSpaceOnUse" x="-240" y="-320" width="640" height="720" color-interpolation-filters="sRGB">{#if tint.hue}<feColorMatrix type="hueRotate" values={String(tint.hue)} />{/if}{#if tint.sat !== undefined}<feColorMatrix type="saturate" values={String(tint.sat)} />{/if}{#if tint.dim}<feComponentTransfer><feFuncR type="linear" slope={tint.dim} /><feFuncG type="linear" slope={tint.dim} /><feFuncB type="linear" slope={tint.dim} /></feComponentTransfer>{/if}</filter></defs>{/if}
   {#if ride}<defs><clipPath id="{uid}-frame"><rect x={80 - 80 / k} y="-200" width={160 / k} height={371 + 9 / k} /></clipPath></defs>{/if}
   <g transform="translate(80 171) scale({k}) translate(-80 -171)">
-  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><Mount pose={ride.pose} layer="back" {flare} /></g>{/if}
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined} data-tint={tint ? shadowItem(outfit.mount)?.id : undefined}><Mount pose={ride.pose} layer="back" {flare} /></g></g>{/if}
   <g transform={ride ? `translate(0 ${ride.lift.toFixed(2)})` : undefined}>
   {#if aura}<Aura color={aura} {box} {flare} {uid} />{/if}
   {#if prop === 'throne'}<BoneThrone />{/if}
@@ -165,7 +168,7 @@
   {@render leg('near')}
   {@render arm('near', Weapon && P.weapon !== null ? Weapon : null, 'main')}
   </g>
-  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><Mount pose={ride.pose} layer="front" {flare} /></g>{/if}
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined}><Mount pose={ride.pose} layer="front" {flare} /></g></g>{/if}
   </g>
 </svg>
 
