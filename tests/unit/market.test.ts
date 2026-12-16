@@ -6,7 +6,7 @@ import { SHADOW_CATALOG } from '../../src/lib/avatar/shadow/catalog';
 import { BODY_COLOURS, FACES, PATTERNS } from '../../src/lib/avatar/art/looks';
 import { COMPANIONS } from '../../src/lib/avatar/art/companions';
 import { FRAMES, SCENES } from '../../src/lib/avatar/art/portrait';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
   ALL_ITEMS,
   balanceOf,
@@ -75,14 +75,36 @@ describe('tiers and prices', () => {
   });
 });
 
-describe('economy targets (docs/DECISIONS.md "The Market")', () => {
-  // A finished track pays ~1,500 Ink Drops (first-try ceiling 1,350-1,630 over the six published packs).
+describe('economy targets (docs/DECISIONS.md "The Market", eight-track repricing)', () => {
+  // A finished track pays ~1,500 Ink Drops (first-try ceiling 1,270-1,630 over the eight published packs).
   const TRACK = 1500;
   const sold = ALL_ITEMS.filter((i) => i.price !== null);
-  it('the whole catalogue costs about what the full curriculum pays (~16,000 with reviews), not one track', () => {
-    const total = sold.reduce((a, i) => a + i.price!, 0);
-    expect(total).toBe(15900);
-    expect(total / TRACK).toBeGreaterThan(9);
+  const total = sold.reduce((a, i) => a + i.price!, 0);
+  /** What the published curriculum pays: every question solved first try, then reviewed once (Ink Drops). */
+  const curriculum = () => {
+    let xp = 0;
+    for (const t of readdirSync('public/content')) {
+      if (!existsSync(`public/content/${t}/pack.json`)) continue;
+      const pack = JSON.parse(readFileSync(`public/content/${t}/pack.json`, 'utf8')) as { questions: { difficulty: number }[] };
+      for (const q of pack.questions) xp += Math.floor(10 * q.difficulty * 1.5) + 10 * q.difficulty;
+    }
+    return Math.floor(xp / 10);
+  };
+  it('the whole catalogue costs about what the full eight-track curriculum pays with a review each, not one track', () => {
+    expect(total).toBe(21005);
+    expect(total / TRACK).toBeGreaterThan(12);
+    // Six tracks paid ~15,000 this way against a 15,900 catalogue (1.06); eight pay ~19,800. Keep that ratio within
+    // reason; a big change in the curriculum should make someone look at the prices again.
+    const ratio = total / curriculum();
+    expect(ratio).toBeGreaterThan(0.95);
+    expect(ratio).toBeLessThan(1.2);
+  });
+  it('keeps the six-track ladder’s shape: every band ×1.14, rounded to 5', () => {
+    const SIX: Record<string, [number, number]> = { common: [25, 45], uncommon: [60, 110], rare: [140, 260], epic: [300, 450], legendary: [600, 900] };
+    for (const [tier, [lo, hi]] of Object.entries(SIX)) {
+      const r5 = (x: number) => 5 * Math.round((x * 1.14) / 5);
+      expect(TIER_PRICES[tier as keyof typeof TIER_PRICES]).toEqual([r5(lo), r5(hi)]);
+    }
   });
   it('one finished track buys a quarter to a third of the items (cheapest first, ungated)', () => {
     let left = TRACK;
@@ -92,12 +114,24 @@ describe('economy targets (docs/DECISIONS.md "The Market")', () => {
     expect(n / ALL_ITEMS.length).toBeGreaterThanOrEqual(0.25);
     expect(n / ALL_ITEMS.length).toBeLessThanOrEqual(0.36);
   });
-  it('the first purchase fits one session (~50 Ink Drops), with several choices', () => {
-    expect(sold.filter((i) => i.price! <= 45 && !i.needs).length).toBeGreaterThanOrEqual(20);
+  it('the first purchase fits one session (~60 Ink Drops), with several choices', () => {
+    expect(sold.filter((i) => i.price! <= 50 && !i.needs).length).toBeGreaterThanOrEqual(25);
   });
-  it('catalogue size: 95 Inkling items (18 in v1) and 26 Shadow items', () => {
+  it('prices the new Shadow items like their neighbours', () => {
+    const price = (id: string) => shopItem(id)!.price!;
+    // Mount recolours: Rare, below the mount they recolour.
+    for (const v of SHADOW_CATALOG.filter((i) => i.variantOf)) expect(v.price, v.id).toBeLessThan(price(v.variantOf!));
+    // Shadow-only scenes and frames: inside the price range of the shared ones of the same tier.
+    for (const v of SHADOW_CATALOG.filter((i) => i.slot === 'scene' || i.slot === 'frame')) {
+      const same = CATALOG.filter((i) => i.slot === v.slot && i.tier === v.tier && i.unlock.kind === 'shop').map((i) => price(i.id));
+      expect(same.length, v.id).toBeGreaterThan(0);
+      expect(v.price, v.id).toBeGreaterThanOrEqual(Math.min(...same));
+      expect(v.price, v.id).toBeLessThanOrEqual(Math.max(...same));
+    }
+  });
+  it('catalogue size: 95 Inkling items (18 in v1) and 38 Shadow items', () => {
     expect(CATALOG).toHaveLength(95);
-    expect(SHADOW_CATALOG).toHaveLength(26);
+    expect(SHADOW_CATALOG).toHaveLength(38);
   });
 });
 
@@ -114,6 +148,17 @@ describe('milestone gates', () => {
     expect(meets({ kind: 'boss', rank: 'B' }, st({ bestRank: 'A' }))).toBe(true);
     expect(meets({ kind: 'boss', rank: 'S' }, st({ bestRank: 'A' }))).toBe(false);
     expect(meets({ kind: 'boss', rank: 'S' }, st({ bestRank: null }))).toBe(false);
+  });
+  it('volume gates scale with the eight-track curriculum; quality and single-track gates do not', () => {
+    const needs = CATALOG.flatMap((i) => (i.unlock.kind === 'shop' && i.unlock.needs ? [i.unlock.needs] : []));
+    const levels = needs.flatMap((n) => (n.kind === 'level' ? [n.level] : []));
+    const tracks = needs.flatMap((n) => (n.kind === 'tracks' ? [n.count] : []));
+    // Level gates: the XP behind level 10 and 20 times the curriculum's growth (×1.315), to the nearest level.
+    expect([...new Set(levels)].sort((a, b) => a - b)).toEqual([11, 23]);
+    expect([...new Set(tracks)].sort()).toEqual([1, 3]);
+    expect(needs.some((n) => n.kind === 'stage' && n.stage === 2)).toBe(true);
+    expect(needs.some((n) => n.kind === 'boss' && n.rank === 'B')).toBe(true);
+    expect(needs.some((n) => n.kind === 'boss' && n.rank === 'S')).toBe(true);
   });
   it('says what to do in words', () => {
     expect(requirementText({ kind: 'level', level: 20 })).toBe('Reach level 20');
