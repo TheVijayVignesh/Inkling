@@ -94,5 +94,37 @@
     </g>
     <rect y="182" width="160" height="18" fill="#7a2a3c" />
     <path d="M0 182 H160" stroke="#ff8a3d" stroke-width="2" />
+  {:else if id === 'scene-bamboo'}
+    <!-- Shadow only: a pale moonlit grove, light enough behind the black silhouette. -->
+    <rect width="160" height="200" fill="#dcecd2" />
+    <circle cx="112" cy="40" r="20" fill="#fbf7e4" stroke={INK} stroke-width="1.5" />
+    <g stroke={INK} stroke-width="1.5">
+      {#each [[10, 7, '#7fb07a'], [34, 5, '#93c08c'], [128, 6, '#7fb07a'], [148, 5, '#93c08c'], [58, 4, '#a9cfa0'], [100, 4, '#a9cfa0']] as [x, w, fill]}
+        <rect x={Number(x) - Number(w) / 2} y="-2" width={w} height="186" fill={String(fill)} />
+        {#each [30, 70, 110, 150] as y}<path d="M{Number(x) - Number(w) / 2 - 1} {y + (Number(x) % 17)} h{Number(w) + 2}" stroke-width="2" />{/each}
+      {/each}
+    </g>
+    <g fill="#5f9e5a" stroke={INK} stroke-width="1">
+      <path d="M12 54 q12 -8 24 -4 q-12 2 -24 4 Z M36 96 q-14 -6 -26 0 q12 2 26 0 Z M130 74 q-14 -8 -26 -2 q12 2 26 2 Z M146 120 q12 -8 14 -2 q-6 2 -14 2 Z" />
+    </g>
+    <rect y="182" width="160" height="18" fill="#8fb48a" />
+    <path d="M0 182 H160" stroke={INK} stroke-width="2" />
+  {:else if id === 'scene-rooftops'}
+    <!-- Shadow only: curved temple roofs below a big red moon at dusk. -->
+    <rect width="160" height="200" fill="#f6c79c" />
+    <rect width="160" height="70" fill="#f2a983" />
+    <circle cx="80" cy="66" r="34" fill="#e2573f" stroke={INK} stroke-width="2" />
+    <g fill="#8a4a52" stroke={INK} stroke-width="1.6" stroke-linejoin="round">
+      <path d="M-4 128 Q20 122 30 112 Q40 122 64 126 L58 132 H2 Z" />
+      <rect x="10" y="132" width="42" height="50" />
+      <path d="M96 118 Q122 112 134 98 Q146 112 168 116 L162 124 H102 Z" />
+      <rect x="108" y="124" width="48" height="58" />
+      <path d="M106 150 Q126 144 134 136 Q142 144 164 148 L158 154 H110 Z" />
+    </g>
+    <g fill={REWARD} stroke={INK} stroke-width="1">
+      <rect x="22" y="146" width="7" height="10" /><rect x="34" y="146" width="7" height="10" /><rect x="122" y="164" width="7" height="10" /><rect x="138" y="164" width="7" height="10" />
+    </g>
+    <rect y="182" width="160" height="18" fill="#6b3a44" />
+    <path d="M0 182 H160" stroke={INK} stroke-width="2" />
   {/if}
 </g>

@@ -13,7 +13,8 @@
 //   mirrored so the thumb faces the same way on both sides.
 // - footL / footR: centre of the shoe; toe toward +x. The left foot is mirrored so both toes point outward.
 // - held: the grip point inside the fist; the item extends upward (−y). Drawn under the gloves so the fist closes
-//   over it. `null` means the pose has no free hand (fighting): held items are hidden there.
+//   over it. `null` means the pose has no free hand (fighting): held items are hidden there. Items that hang or
+//   float (`Hold`, below) are placed by `heldAnchor` and move with `heldMotion`.
 import type { MascotPose } from '../../home/model';
 
 export interface Anchor {
@@ -104,7 +105,9 @@ export const RIGS: Record<MascotPose, PoseRig> = {
     handL: { x: 33, y: 144, rot: 180, flip: true },
     handR: { x: 127, y: 144, rot: 180 },
     ...STANDING,
-    held: { x: 33, y: 145, rot: 232 },
+    // Rest pose: the loose fist hangs at the side and the item stands up out of it, tilted away from the body
+    // (it used to follow the fingers down, which hung every item upside down).
+    held: { x: 33, y: 145, rot: -14 },
   },
   fighting: {
     body: '',
@@ -118,3 +121,40 @@ export const RIGS: Record<MascotPose, PoseRig> = {
     held: null,
   },
 };
+
+/**
+ * How a held item hangs from the fist:
+ * - grip: a rigid tool held by its handle (pencil, wand, book…); it points where the pose's `held` anchor says.
+ * - hang: carried by a ring at its top (lantern); drawn with the ring at the origin and the item below (+y), it keeps
+ *   to gravity: always upright, whatever the hand's angle, and it swings like a pendulum.
+ * - float: tied to the fist by a string (balloon); always rises, tilted a little away from the body.
+ */
+export const HOLDS = ['grip', 'hang', 'float'] as const;
+export type Hold = (typeof HOLDS)[number];
+
+/** The body tilt of each pose in degrees (the `rotate` in `body`), so gravity-bound items can undo it. */
+export const BODY_TILT: Record<MascotPose, number> = { idle: 0, cheering: 0, thinking: 0, sleeping: -6, fighting: 0 };
+
+/**
+ * Where a held item sits in a pose. `null` when the pose has no free hand. Grip items follow the hand's anchor;
+ * hanging and floating items sit at the same grip point but stay upright in the world (the body tilt undone), and
+ * a hanging item is a little smaller in the rest pose so it clears the ground.
+ */
+export function heldAnchor(pose: MascotPose, hold: Hold = 'grip'): Anchor | null {
+  const a = RIGS[pose].held;
+  if (!a || hold === 'grip') return a;
+  const upright = -BODY_TILT[pose];
+  if (hold === 'float') return { x: a.x, y: a.y, s: a.s, rot: upright - 8 };
+  return { x: a.x, y: a.y, s: pose === 'sleeping' ? 0.75 : a.s, rot: upright };
+}
+
+/**
+ * The idle motion of a held item, pivoting on the grip point: an amplitude (degrees either side) and a period (ms)
+ * per hold, slower and smaller in the rest pose (breathing pace). A settle on every pose change (a damped swing of
+ * `settle` degrees) makes the item follow the hand into its new place. Matches the existing idle loops (Shadow's
+ * fox sways 2.5° over 2.8 s, ease-in-out, alternate).
+ */
+export function heldMotion(pose: MascotPose, hold: Hold = 'grip'): { amp: number; ms: number; settle: number } {
+  const base = hold === 'hang' ? { amp: 6, ms: 2200, settle: 16 } : hold === 'float' ? { amp: 5, ms: 3200, settle: 12 } : { amp: 1.5, ms: 2800, settle: 7 };
+  return pose === 'sleeping' ? { amp: base.amp * 0.6, ms: Math.round(base.ms * 1.6), settle: base.settle * 0.6 } : base;
+}

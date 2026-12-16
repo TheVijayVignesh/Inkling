@@ -21,7 +21,7 @@
     type Character,
     type ShopItem,
   } from '../lib/avatar/wardrobe';
-  import { INK_SETS, INK_SET_INFO, PORTRAIT_SLOTS, SLOTS, SLOT_LABELS, TIERS, TIER_NAMES, isPortraitSlot, type InkSet, type Tier } from '../lib/avatar/catalog';
+  import { INK_SETS, INK_SET_INFO, PORTRAIT_SLOTS, SLOTS, SLOT_LABELS, TIERS, TIER_NAMES, type InkSet, type Tier } from '../lib/avatar/catalog';
   import { SET_NAMES, SHADOW_CATALOG, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
   import { playAttack, strikePose } from '../lib/avatar/shadow/strike';
@@ -116,11 +116,11 @@
   }
   function trySet(set: ShadowSet) {
     const next = { ...trial };
-    for (const it of SHADOW_CATALOG.filter((i) => i.set === set)) next[it.slot] = it.id;
+    for (const it of SHADOW_CATALOG.filter((i) => i.set === set && !i.variantOf)) next[it.slot] = it.id;
     trial = next;
     toStage();
   }
-  const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set).every((i) => trial[i.slot] === i.id);
+  const setTried = (set: ShadowSet) => SHADOW_CATALOG.filter((i) => i.set === set && !i.variantOf).every((i) => trial[i.slot] === i.id);
   function tryInkSet(set: InkSet) {
     const ids = [...INK_SET_INFO[set].pieces, INK_SET_INFO[set].reward].filter((id) => shopItem(id));
     const on = ids.every((id) => trial[shopItem(id)!.slot] === id);
@@ -355,7 +355,7 @@
 
   const tierBadge = (t: Tier) => TIER_NAMES[t];
   const setProgress = (s: Section) => {
-    const pieces = s.inkSet ? INK_SET_INFO[s.inkSet].pieces : SHADOW_CATALOG.filter((i) => i.set === s.shadowSet).map((i) => i.id);
+    const pieces = s.inkSet ? INK_SET_INFO[s.inkSet].pieces : SHADOW_CATALOG.filter((i) => i.set === s.shadowSet && !i.variantOf).map((i) => i.id);
     return { have: pieces.filter((id) => owned.has(id)).length, of: pieces.length };
   };
 </script>
@@ -579,7 +579,7 @@
           <span class="badge" data-tier={card.tier} data-testid="card-tier">{tierBadge(card.tier)}</span>
           {slotName(card)}{#if shadowItem(card.id)?.set} · {SET_NAMES[shadowItem(card.id)!.set!]}{/if}{#if card.set} · Part of {INK_SET_INFO[card.set].name}{/if}
           {#if shadowItem(card.id)?.attack} · Attack: {ATTACK_NAMES[shadowItem(card.id)!.attack!]}{/if}
-          {#if isPortraitSlot(card.slot)} · For either character{/if}
+          {#if card.character === 'any'} · For either character{/if}
         </p>
         <p class="stateline" data-testid="card-state">
           {#if cardState === 'equipped'}<strong>Equipped</strong>

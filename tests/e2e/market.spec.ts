@@ -65,32 +65,32 @@ test('try on, buy (with feedback and focus), wear; cannot afford; locked by a mi
   const svg = preview(page).locator('svg.mascot');
 
   // Try on an ink colour: the preview changes, nothing is bought.
-  await tile(page, 'body-teal').click();
+  await tile(page, 'body-crimson').click();
   await expect(page.getByTestId('card-tier')).toHaveText('Uncommon');
   await page.getByTestId('card-try').click();
   await expect(page.getByTestId('item-card')).toBeHidden();
-  await expect(svg).toHaveAttribute('data-outfit', 'body-teal');
-  await expect(page.getByTestId('trying')).toContainText('Teal ink');
+  await expect(svg).toHaveAttribute('data-outfit', 'body-crimson');
+  await expect(page.getByTestId('trying')).toContainText('Crimson ink');
   await expect(page.getByTestId('trying')).toContainText('cost 90 Ink Drops');
   expect(await balance(page)).toBe(start);
 
   // Buy it: Bought! feedback, the balance drops, focus lands on Wear.
-  await tile(page, 'body-teal').click();
+  await tile(page, 'body-crimson').click();
   await page.getByTestId('card-buy').click();
   await page.getByTestId('card-confirm').click();
-  await expect(page.getByTestId('bought')).toContainText(`Bought! Teal ink is yours. ${start - 90} Ink Drops left.`);
+  await expect(page.getByTestId('bought')).toContainText(`Bought! Crimson ink is yours. ${start - 90} Ink Drops left.`);
   await expect(page.getByTestId('card-wear')).toBeFocused();
-  await expect(page.getByTestId('toasts')).toContainText('Bought Teal ink!');
+  await expect(page.getByTestId('toasts')).toContainText('Bought Crimson ink!');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('card-state')).toContainText('Equipped');
   await page.getByTestId('card-close').click();
-  await expect(svg).toHaveAttribute('data-outfit', 'body-teal');
-  await expect(page.getByTestId('wearing').locator('[data-slot="body"]')).toContainText('Teal ink');
+  await expect(svg).toHaveAttribute('data-outfit', 'body-crimson');
+  await expect(page.getByTestId('wearing').locator('[data-slot="body"]')).toContainText('Crimson ink');
   expect(await balance(page)).toBe(start - 90);
 
   // Cannot afford: Buy is disabled and the shortfall is shown.
   await tile(page, 'scene-circuit').click();
-  await expect(page.getByTestId('card-state')).toContainText(`Need ${200 - (start - 90)} more`);
+  await expect(page.getByTestId('card-state')).toContainText(`Need ${230 - (start - 90)} more`);
   await expect(page.getByTestId('card-buy')).toBeDisabled();
   await page.getByTestId('card-close').click();
 
@@ -99,7 +99,7 @@ test('try on, buy (with feedback and focus), wear; cannot afford; locked by a mi
   await page.goto(WARDROBE);
   await tile(page, 'pattern-galaxy').click();
   await expect(page.getByTestId('card-state')).toContainText('Locked');
-  await expect(page.getByTestId('card-lock')).toContainText('Locked: Reach level 20. You can still try it on.');
+  await expect(page.getByTestId('card-lock')).toContainText('Locked: Reach level 23. You can still try it on.');
   await expect(page.getByTestId('card-buy')).toHaveCount(0);
   await page.getByTestId('card-try').click();
   await expect(svg).toHaveAttribute('data-outfit', /pattern-galaxy/);
@@ -107,7 +107,7 @@ test('try on, buy (with feedback and focus), wear; cannot afford; locked by a mi
 
   // Kept after a reload.
   await page.reload();
-  await expect(tile(page, 'body-teal')).toHaveAttribute('data-state', 'equipped');
+  await expect(tile(page, 'body-crimson')).toHaveAttribute('data-state', 'equipped');
 });
 
 test('a whole set gives its reward free; scenes and frames go on either character', async ({ page }) => {
@@ -154,6 +154,11 @@ test('a whole set gives its reward free; scenes and frames go on either characte
   await expect(preview(page).locator('[data-scene="scene-newsroom"]').first()).toBeVisible();
   await expect(preview(page).locator('svg.shadow')).toBeVisible();
   await page.screenshot({ path: out('shadow-scene.png') });
+
+  // Outside the Wardrobe: the track page's Continue panel stands the character in what it wears.
+  await page.goto('/#/track');
+  await expect(page.getByTestId('continue').locator('[data-scene="scene-newsroom"]').first()).toBeVisible();
+  await expect(page.getByTestId('continue').locator('svg.shadow')).toBeVisible();
 });
 
 test('saved outfits: save what is worn, change, put it back on', async ({ page }) => {
@@ -188,7 +193,7 @@ test('data from before the Market loads unchanged: old prices kept, unknown ids 
   await seedLegacyWardrobe(
     page,
     [
-      { itemId: 'hat-propeller', character: 'inkling', price: 55 }, // the v1 price (now 90)
+      { itemId: 'hat-propeller', character: 'inkling', price: 55 }, // the v1 price (now 105)
       { itemId: 'retired-item', character: 'inkling', price: 20 },
     ],
     { hat: 'hat-propeller', eyes: 'retired-eyes' },

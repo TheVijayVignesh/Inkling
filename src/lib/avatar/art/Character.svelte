@@ -7,7 +7,7 @@
   import type { MascotPose } from '../../home/model';
   import { itemById, type Outfit } from '../catalog';
   import { INK, MOUTH, TONGUE, W } from './colors';
-  import { RIGS, anchorTransform, type Anchor } from './rig';
+  import { RIGS, anchorTransform, heldAnchor, heldMotion, type Anchor } from './rig';
   import { ITEM_ART } from './items';
   import Glove from './base/Glove.svelte';
   import Shoe from './base/Shoe.svelte';
@@ -46,7 +46,11 @@
   const Neck = $derived(art('neck'));
   const Gloves = $derived(art('gloves'));
   const Shoes = $derived(art('shoes'));
-  const Held = $derived(rig.held ? art('held') : null);
+  // Held item: placed by how it hangs (grip, hang, float), with a settle on every pose change and a small idle loop.
+  const hold = $derived(itemById(outfit.held)?.hold ?? 'grip');
+  const heldAt = $derived(heldAnchor(pose, hold));
+  const Held = $derived(heldAt ? art('held') : null);
+  const motion = $derived(heldMotion(pose, hold));
   /** Outer eye corners per pose (left x, y, right x, y), for lashes. */
   const LASHES: Record<MascotPose, [number, number, number, number]> = {
     idle: [56, 72, 104, 72],
@@ -123,9 +127,6 @@
 {#snippet eyewear()}
   {#if Eyes}<Eyes />{/if}
 {/snippet}
-{#snippet held()}
-  {#if Held}<Held />{/if}
-{/snippet}
 
 {#snippet face()}
   {#if pose === 'idle'}
@@ -145,7 +146,8 @@
     {@render white(94, 84, 12, 14)}
     {@render pupil(62, 72)}
     {@render pupil(92, 88)}
-    <path d="M80 84 A14 14 0 0 1 108 84 Z" fill={INK} />
+    <!-- the half-closed lid is body-coloured (it read as a black patch on coloured inks) -->
+    <path d="M80 84 A14 14 0 0 1 108 84 Z" fill={colour ? (colour.light ? colour.fill : bodyFill) : INK} stroke={colour ? INK : 'none'} stroke-width="2" />
     <path d="M56 58 Q66 52 77 56" fill="none" stroke={lineW} stroke-width="3.5" stroke-linecap="round" />
     <path d="M62 108 q6 -5 12 0 t12 0" fill="none" stroke={lineW} stroke-width="3" stroke-linecap="round" />
   {:else if pose === 'sleeping'}
@@ -201,6 +203,9 @@
     <ellipse cx="80" cy="171" rx={pose === 'fighting' ? 52 : 38} ry="4.5" fill={INK} opacity="0.18" />
   {/if}
 
+  <!-- companion: behind the character, so limbs and held items stay in front -->
+  {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
+
   <g transform={rig.body}>
     <!-- legs, shoes, arms -->
     {#if pose === 'cheering'}
@@ -249,12 +254,18 @@
     {@render at(rig.eyes, eyewear)}
     {@render at(rig.neck, neck)}
     {@render at(rig.head, hat)}
-    {#if rig.held}{@render at(rig.held, held)}{/if}
+    {#if heldAt && Held}
+      <g transform={anchorTransform(heldAt)} data-held={hold}>
+        {#key `${pose} ${outfit.held}`}
+          <g class="settle" style="--settle: {motion.settle}deg">
+            <g class="life {hold}" style="--amp: {motion.amp}deg; --period: {motion.ms}ms"><Held /></g>
+          </g>
+        {/key}
+      </g>
+    {/if}
     {@render at(rig.handL, glove)}
     {@render at(rig.handR, glove)}
   </g>
-
-  {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
 
   <!-- effects: a light halo first (dark mode only) so they stay visible outside the spotlight -->
   <g class="halo">{@render effects()}</g>
@@ -277,6 +288,61 @@
   }
   .halo {
     display: none;
+  }
+  /* Held items pivot on the grip point (their local origin). The settle is a damped swing into the new pose; the
+     life loop is a slow sway (grip), a pendulum (hang) or a bob (float), in the timing of the other idle loops. */
+  .settle,
+  .life {
+    transform-box: view-box;
+    transform-origin: 0 0;
+  }
+  .settle {
+    animation: settle 900ms ease-out;
+  }
+  .life {
+    animation: sway var(--period) ease-in-out infinite alternate;
+  }
+  .life.float {
+    animation-name: bob;
+  }
+  @keyframes settle {
+    0% {
+      transform: rotate(var(--settle));
+    }
+    30% {
+      transform: rotate(calc(var(--settle) * -0.5));
+    }
+    55% {
+      transform: rotate(calc(var(--settle) * 0.22));
+    }
+    80% {
+      transform: rotate(calc(var(--settle) * -0.08));
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(calc(var(--amp) * -1));
+    }
+    to {
+      transform: rotate(var(--amp));
+    }
+  }
+  @keyframes bob {
+    from {
+      transform: rotate(calc(var(--amp) * -1)) translateY(0);
+    }
+    to {
+      transform: rotate(var(--amp)) translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settle,
+    .life {
+      animation: none;
+    }
   }
   :global(:root[data-mode='dark']) .halo {
     display: inline;
