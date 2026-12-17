@@ -252,6 +252,26 @@ export default function App() {
 `,
       { actions: [{ wait: 800 }], texts: ['data ainner...', 'data adata b'] },
     ),
+    explain(
+      'A rejected promise goes to an error boundary',
+      'If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both, with the error boundary outside the `Suspense` so that it covers the content too. `use` never returns the error as a value.',
+      J`
+import { Component, Suspense, use } from 'react';
+
+class Boundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }
+}
+const user = new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 600));
+
+function Name() { return <b>{use(user)}</b>; }
+export default function App() {
+  return <Boundary><Suspense fallback={<p>Loading...</p>}><Name /></Suspense></Boundary>;
+}
+`,
+      { actions: [{ wait: 800 }], texts: ['Loading...', 'Failed: offline'], warns: 'Caught by an error boundary', allowWarnings: true },
+    ),
     watch('Render the snippet: the first part appears while the second still shows its own fallback, then the second fills in. Change the delays in the Experiment console and render again to change the order.'),
     gotcha(
       'A promise created during rendering suspends forever. `use(fetchUser())` calls `fetchUser` on every render, which makes a new promise each time, so React waits for a promise that is replaced before it can settle, and the fallback never goes away. Create the promise outside the component or in a cache, a parent, a framework loader or a data library, and pass or look it up.',

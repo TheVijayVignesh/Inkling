@@ -908,6 +908,12 @@
           "code": "function Item({ id, onRemove }) {\n  return <button onClick={() => onRemove(id)}>remove {id}</button>;\n}\n\nexport default function App() {\n  return <div onClick={() => console.log('div saw it')}>\n    <Item id={7} onRemove={(id) => console.log('removing', id)} />\n  </div>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "currentTarget, and the capture phase",
+          "text": "`e.target` is the element that was clicked, which can be a child such as the `span` inside a button; `e.currentTarget` is the element whose handler is running, so it is the one you attached the prop to. An event first travels down from the root (the capture phase) and then back up (the bubble phase). `onClick` runs on the way up; add `Capture` (`onClickCapture`) to run on the way down, before the handlers of the elements below. Use capture rarely, for example to see a click before a child can stop it.",
+          "code": "export default function App() {\n  return (\n    <div\n      onClickCapture={() => console.log('div capture')}\n      onClick={(e) => console.log('div bubble:', e.currentTarget.tagName, 'from', e.target.tagName)}\n    >\n      <button onClick={(e) => console.log('button:', e.currentTarget.tagName, 'from', e.target.tagName)}>\n        <span>go</span>\n      </button>\n    </div>\n  );\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet and click Send. The handler cancels the browser's reload with `preventDefault()` and reads the field through the form element, so the console prints `sent Ada` and the page stays. Change the text and send again."
         },
@@ -1954,6 +1960,12 @@
           "code": "import { useState } from 'react';\n\nfunction Editor({ userId }) {\n  const [draft, setDraft] = useState('');\n  console.log('render', userId, JSON.stringify(draft));\n  return <input value={draft} onChange={(e) => setDraft(e.target.value)} />;\n}\nexport default function App() {\n  const [id, setId] = useState('Ada');\n  return <><button onClick={() => setId('Bo')}>Bo</button><Editor key={id} userId={id} /></>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "Adjust state while rendering, when a key will not do",
+          "text": "Sometimes state must follow a prop but only in part, so a `key` (which resets all of it) is too much. Then store the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state during rendering; React throws that render away and renders again at once, before anything reaches the screen, so there is no stale frame like the effect version has. The guard is required (without it the component would update itself forever) and it only works for the component's own state.",
+          "code": "import { useState } from 'react';\n\nfunction List({ items }) {\n  const [prev, setPrev] = useState(items);\n  const [picked, setPicked] = useState(items[0]);\n  if (items !== prev) {\n    setPrev(items);\n    setPicked(items[0]);\n  }\n  console.log('render', items.join(), picked);\n  return <p>{picked}</p>;\n}\nexport default function App() {\n  const [items, setItems] = useState(['a', 'b']);\n  return <><button onClick={() => setItems(['x', 'y'])}>swap</button><List items={items} /></>;\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet and click the button: one render per click, and the value is right in that render. In the Experiment console turn `total` back into state plus an effect and compare the console lines."
         },
@@ -2120,6 +2132,12 @@
           "title": "Callback refs and their cleanup",
           "text": "A ref can also be a function. React calls it with the node when the element is attached; in React 19 the function may return a cleanup, which React calls when the element is detached. That is a good place for something tied to one element that appears and disappears, such as observing its size or measuring it. The function runs again if its identity changes between renders, so define it outside the component or keep it stable.",
           "code": "import { useState } from 'react';\n\nfunction attach(node) {\n  console.log('attached', node.tagName);\n  return () => console.log('detached');\n}\nexport default function App() {\n  const [show, setShow] = useState(true);\n  return <><button onClick={() => setShow(false)}>remove</button>{show && <p ref={attach}>hello</p>}</>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Refs in a list: one ref, a Map of nodes",
+          "text": "You cannot call `useRef` once per item, because hooks may not run in a loop. Keep one ref that holds a `Map` from item key to DOM node, and give each item a callback ref that fills it. In React 19 the callback can return a cleanup, which removes the entry when the item leaves the list, so the Map never holds a node that is gone. Read the Map in handlers and effects, for example to scroll to or focus one item by its key.",
+          "code": "import { useRef, useState } from 'react';\n\nexport default function App() {\n  const [names, setNames] = useState(['ann', 'bo', 'cy']);\n  const nodes = useRef(new Map());\n  return <>\n    <ul>{names.map((name) => (\n      <li key={name} ref={(node) => { nodes.current.set(name, node); return () => nodes.current.delete(name); }}>{name}</li>\n    ))}</ul>\n    <button onClick={() => console.log([...nodes.current.keys()].join(), nodes.current.has('bo'))}>report</button>\n    <button onClick={() => setNames(['ann', 'cy'])}>remove bo</button>\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -3286,6 +3304,12 @@
           "title": "Nested boundaries and caching the promise",
           "text": "Boundaries nest. A suspended component is replaced by the nearest boundary above it, so an inner boundary lets the rest of the outer area appear first, and the inner part fills in later: the page reveals in stages. The promise must be the same one on every render: the code below keeps promises in a cache outside the component, so a second render finds the first request. A promise created inside the component is new on every render and never settles for React (see Watch out).",
           "code": "import { Suspense, use } from 'react';\nconst cache = new Map();\nconst load = (k, ms) => cache.get(k) ?? cache.set(k, new Promise((r) => setTimeout(() => r('data ' + k), ms))).get(k);\n\nfunction A() { return <b>{use(load('a', 200))}</b>; }\nfunction B() { return <i>{use(load('b', 600))}</i>; }\nexport default function App() {\n  return <Suspense fallback=\"outer...\"><A /><Suspense fallback=\"inner...\"><B /></Suspense></Suspense>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "A rejected promise goes to an error boundary",
+          "text": "If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both, with the error boundary outside the `Suspense` so that it covers the content too. `use` never returns the error as a value.",
+          "code": "import { Component, Suspense, use } from 'react';\n\nclass Boundary extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }\n}\nconst user = new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 600));\n\nfunction Name() { return <b>{use(user)}</b>; }\nexport default function App() {\n  return <Boundary><Suspense fallback={<p>Loading...</p>}><Name /></Suspense></Boundary>;\n}"
         },
         {
           "kind": "watch",

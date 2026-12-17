@@ -496,6 +496,25 @@ export default function App() {
 `,
       { actions: clicks(1), output: 'removing 7\ndiv saw it' },
     ),
+    explain(
+      'currentTarget, and the capture phase',
+      '`e.target` is the element that was clicked, which can be a child such as the `span` inside a button; `e.currentTarget` is the element whose handler is running, so it is the one you attached the prop to. An event first travels down from the root (the capture phase) and then back up (the bubble phase). `onClick` runs on the way up; add `Capture` (`onClickCapture`) to run on the way down, before the handlers of the elements below. Use capture rarely, for example to see a click before a child can stop it.',
+      J`
+export default function App() {
+  return (
+    <div
+      onClickCapture={() => console.log('div capture')}
+      onClick={(e) => console.log('div bubble:', e.currentTarget.tagName, 'from', e.target.tagName)}
+    >
+      <button onClick={(e) => console.log('button:', e.currentTarget.tagName, 'from', e.target.tagName)}>
+        <span>go</span>
+      </button>
+    </div>
+  );
+}
+`,
+      { actions: [{ click: 'span' }], output: 'div capture\nbutton: BUTTON from SPAN\ndiv bubble: DIV from SPAN' },
+    ),
     watch('Render the snippet and click Send. The handler cancels the browser\'s reload with `preventDefault()` and reads the field through the form element, so the console prints `sent Ada` and the page stays. Change the text and send again.'),
     gotcha(
       '`onClick={save()}` runs `save` during rendering, once on every render, instead of on a click, and passes its return value (usually `undefined`) as the handler, so a click then does nothing. The usual symptom is an action firing on page load. Write `onClick={save}` or `onClick={() => save(id)}`. The same applies to `onChange={update(id)}` and to every other event prop.',
