@@ -1,0 +1,8 @@
+[
+  { "file": "src/state.ts", "name": "subscribe", "kind": "method", "range": [29, 36] },
+  { "file": "src/state.ts", "name": "publish", "kind": "method", "range": [38, 40] },
+  { "file": "src/state.ts", "name": "addToast", "kind": "method", "range": [42, 45] },
+  { "file": "src/state.ts", "name": "create", "kind": "method", "range": [47, 86] },
+  { "file": "src/state.ts", "name": "dismiss", "kind": "method", "range": [88, 99] },
+  { "file": "src/state.ts", "name": "custom", "kind": "method", "range": [243, 247] }
+]

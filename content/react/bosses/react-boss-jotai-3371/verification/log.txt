@@ -1,0 +1,11 @@
+react-boss-jotai-3371  (MIT, Poimandres; https://github.com/pmndrs/jotai 0c23f15 -> 85aa951)
+engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom
+mount: {"entry":"inkling-driver.jsx"}
+
+--- before (no uncaught error; 0 warning(s)) ---
+texts: ["Header: Ada is onlineFooter: Ada is checking"]
+console: 
+
+--- after (no uncaught error; 0 warning(s)) ---
+texts: ["Header: Ada is onlineFooter: Ada is online"]
+console: 

@@ -11548,7 +11548,488 @@
       ]
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "react-boss-jotai-3371",
+      "repoId": "react-boss-jotai-3371",
+      "art": "early-herald",
+      "title": "The Footer That Missed the News",
+      "text": "A connection atom starts as `'checking'`, and its `onMount` sets it to `'online'` synchronously as soon as anything subscribes. A derived label atom reads it together with the user's name, and two sibling components, a header and a footer, both show the label with `useAtomValue`. After the page has mounted, the store itself holds the new label (`store.get(labelAtom)` is \"Ada is online\") and the header shows it, but the footer still shows \"Ada is checking\" and keeps showing it until something else changes the label. The driver mounts both lines and shows the page text.",
+      "tracePrompt": "Start at the driver's StatusLine component and follow the first StatusLine's subscription, made after the first render, until the store calls the connection atom's onMount. Name each function once, in the order the path first enters it. Leave out React's own hooks, functions defined inside other functions (the store object's own get and sub methods among them), helpers that only test a value (names starting with is or has), and the store's read and recompute building blocks (storeGet, readAtomState, ensureAtomState, recomputeInvalidatedAtoms).",
+      "hints": [
+        "Both lines rendered 'checking' first. One of them was told about the change and one was not. When does each line subscribe to the store, and when does the connection atom change: before or after each subscription?",
+        "Follow the first subscription into the store: mounting the label atom mounts the connection atom, queues its onMount, and runs the queued callbacks before the subscribe call returns. Which listeners exist at that moment?",
+        "The second line subscribes after the change already happened. Subscribing only adds a listener for future changes; the hook never compares the value it rendered with the store's current value after subscribing, so nothing makes it render again."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "StatusLine"
+        },
+        {
+          "file": "src/react/useAtomValue.ts",
+          "name": "useAtomValue"
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "name": "useAtomValueRaw"
+        },
+        {
+          "file": "src/react/Provider.ts",
+          "name": "useStore"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_storeSub"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_mountAtom"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_flushCallbacks"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_atomOnMount"
+        }
+      ],
+      "goldFiles": [
+        "src/react/useAtomValueRaw.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "name": "useAtomValueRaw"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            14,
+            14
+          ]
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            27,
+            42
+          ]
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            48,
+            48
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The hook renders with the value it read from the store during render (the reducer's initial state, `store.get(atom)`), and subscribes only later, in a `useEffect` (`store.sub(atom, rerender)`).",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "The first subscription mounts the derived atom and its dependencies; the connection atom's `onMount` runs inside that `sub` call (queued as a mount callback and flushed before `sub` returns) and sets the value synchronously, which notifies only the listeners already registered: the first component.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The second component's effect subscribes after the value has already changed. Subscribing only listens for future changes, and the hook never checks whether the value changed between its render and its subscription, so it keeps the stale value it rendered.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The store itself is correct (`store.get` returns the new value); the bug is the gap between reading during render and subscribing in an effect, which is why the component order decides which one is stale.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "After subscribing, compare the rendered value with the store's current value and re-render if it differs (`Object.is(value, store.get(atom))`, as upstream did in the subscribe function it keeps in the reducer state), or use a subscription mechanism that re-checks the snapshot (as `useSyncExternalStore` does).",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the subscription stable across value changes (do not resubscribe on every new value), still resubscribe when the store or atom changes, and handle a `store.get` that throws by re-rendering instead of crashing.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Render two sibling components that read the same derived atom whose dependency's `onMount` sets a new value synchronously, let effects run, and assert both show the new value (and that `store.get` agrees).",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert that a normal update still reaches both components and that the hook subscribes once per store and atom (no resubscription on value changes).",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/react/useAtomValueRaw.ts",
+            "range": [
+              1,
+              54
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              537,
+              599
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              980,
+              1043
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              1142,
+              1164
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/react/useAtomValueRaw.ts",
+            "range": [
+              1,
+              54
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              35
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/react/useAtomValueRaw.ts b/src/react/useAtomValueRaw.ts\nindex 6cde365088..07a6acd03f 100644\n--- a/src/react/useAtomValueRaw.ts\n+++ b/src/react/useAtomValueRaw.ts\n@@ -12,6 +12,33 @@ type Store = ReturnType<typeof useStore>\n \n type Options = Parameters<typeof useStore>[0]\n \n+type Subscribe = (callback: () => void) => () => void\n+\n+type State<Value> = readonly [Value, Store, Atom<Value>, Subscribe]\n+\n+const createState = <Value>(\n+  store: Store,\n+  atom: Atom<Value>,\n+  value: Value,\n+): State<Value> => [\n+  value,\n+  store,\n+  atom,\n+  (callback) => {\n+    const unsub = store.sub(atom, callback)\n+    let needsRerender = true\n+    try {\n+      needsRerender = !Object.is(value, store.get(atom))\n+    } catch {\n+      // Rerender on error.\n+    }\n+    if (needsRerender) {\n+      callback()\n+    }\n+    return unsub\n+  },\n+]\n+\n export function useAtomValueRaw<Value>(\n   atom: Atom<Value>,\n   options?: Options,\n@@ -24,28 +51,28 @@ export function useAtomValueRaw<AtomType extends Atom<unknown>>(\n \n export function useAtomValueRaw<Value>(atom: Atom<Value>, options?: Options) {\n   const store = useStore(options)\n-  const [[valueFromReducer, storeFromReducer, atomFromReducer], rerender] =\n-    useReducer<readonly [Value, Store, typeof atom], undefined, []>(\n-      (prev) => {\n-        const nextValue = store.get(atom)\n-        if (\n-          Object.is(prev[0], nextValue) &&\n-          prev[1] === store &&\n-          prev[2] === atom\n-        ) {\n-          return prev\n-        }\n-        return [nextValue, store, atom]\n-      },\n-      undefined,\n-      () => [store.get(atom), store, atom],\n-    )\n+  const [\n+    [valueFromReducer, storeFromReducer, atomFromReducer, subscribe],\n+    rerender,\n+  ] = useReducer<State<Value>, undefined, []>(\n+    (prev) => {\n+      const nextValue = store.get(atom)\n+      if (prev[1] === store && prev[2] === atom) {\n+        return Object.is(prev[0], nextValue)\n+          ? prev\n+          : [nextValue, store, atom, prev[3]]\n+      }\n+      return createState(store, atom, nextValue)\n+    },\n+    undefined,\n+    () => createState(store, atom, store.get(atom)),\n+  )\n   let value = valueFromReducer\n   if (storeFromReducer !== store || atomFromReducer !== atom) {\n     rerender()\n     value = store.get(atom)\n   }\n-  useEffect(() => store.sub(atom, rerender), [store, atom])\n+  useEffect(() => subscribe(rerender), [subscribe])\n   useDebugValue(value)\n   if (isPromiseLike(value)) {\n     return createContinuablePromise(store, value, () => store.get(atom))\n"
+    },
+    {
+      "id": "react-boss-sonner-712",
+      "repoId": "react-boss-sonner-712",
+      "art": "double-ticket",
+      "title": "The Toast That Won't Cancel",
+      "text": "Our app shows its notifications through one small helper, `showDraftToast(options)`, which passes `{ id: options.id, duration: Infinity }` to the library's call for a toast built from your own JSX so that callers can choose an id when they need one. Most callers pass no options, so the id is simply undefined. The toast has its own Cancel button that calls the library's dismiss function with the id the toast was rendered with. Clicking Cancel does nothing: the toast stays on screen, no error is printed, and the toast never goes away. The library's built-in toasts dismiss fine. The driver clicks Save draft, then the toast's Cancel, and shows the page text after each step.",
+      "tracePrompt": "Start at the driver's helper that shows the toast and end at the library function that hands the new toast to its subscribers. Name each function once, in the order the path first enters it. Leave out the arrow function that renders the toast's JSX, the Toaster component and React itself.",
+      "hints": [
+        "Nothing crashes, so compare two numbers: the id the toast's Cancel button was rendered with, and the id the library stored the toast under. Are they the same toast?",
+        "Follow the library call that takes your JSX: it picks an id, renders your JSX with it, then hands an object to the function that creates toasts. Look at the order of the properties in that object literal and what an `id: undefined` coming from your options does there.",
+        "In an object literal, a later spread overwrites an earlier property with the same key, even when the spread value is `undefined`. The function that builds the toast then sees no id and takes a second number from the shared counter."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "showDraftToast"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "custom"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "create"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "addToast"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "publish"
+        }
+      ],
+      "goldFiles": [
+        "src/state.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/state.ts",
+          "name": "custom"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/state.ts",
+          "range": [
+            244,
+            245
+          ]
+        },
+        {
+          "file": "src/state.ts",
+          "range": [
+            56,
+            56
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The custom-toast method computes an id (`data?.id || toastsCounter++`), renders the caller's JSX with that id, and passes `{ jsx, id, ...data }` to `create`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "Because `...data` comes after `id`, the caller's own `id` key overwrites the computed one; when the caller passed `id: undefined` (the key is present but empty), the object handed to `create` has no usable id.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "`create` then takes a second number from the shared counter (`toastsCounter++`), so the toast is stored and rendered under a different id from the one the JSX's Cancel button holds.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "Dismissing by the first id matches no toast in the Toaster's list, so nothing is removed and nothing reports an error; built-in toasts are unaffected because their id is computed once.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Make the computed id win: spread the caller's data first and set `id` after it (`{ jsx: jsx(id), ...data, id }`, as upstream did), or strip an undefined id from the data before spreading.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep an explicit id from the caller working (updating an existing toast by id) and keep the counter advancing only once per new toast.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Show a custom toast with `id: undefined` in its options, click the toast's own dismiss button, and assert the toast is gone (after the exit delay).",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also check that the id returned by the custom-toast call (or passed to the JSX) is the id the toast is stored under, and that a custom toast with an explicit id still dismisses.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/state.ts",
+            "range": [
+              47,
+              99
+            ]
+          },
+          {
+            "file": "src/state.ts",
+            "range": [
+              243,
+              247
+            ]
+          },
+          {
+            "file": "src/index.tsx",
+            "range": [
+              646,
+              686
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/state.ts",
+            "range": [
+              243,
+              247
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              31
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/state.ts b/src/state.ts\nindex 23aa3717..b925ecac 100644\n--- a/src/state.ts\n+++ b/src/state.ts\n@@ -242,7 +242,7 @@ class Observer {\n \n   custom = (jsx: (id: number | string) => React.ReactElement, data?: ExternalToast) => {\n     const id = data?.id || toastsCounter++;\n-    this.create({ jsx: jsx(id), id, ...data });\n+    this.create({ jsx: jsx(id), ...data, id });\n     return id;\n   };\n \n"
+    },
+    {
+      "id": "react-boss-use-debounce-199",
+      "repoId": "react-boss-use-debounce-199",
+      "art": "stalled-hourglass",
+      "title": "Searching… Forever",
+      "text": "Our search box debounces what the user types with the library's value hook (an 8-second delay in the driver) and shows \"Searching…\" while `isPending()` is true. A Stop button calls `cancel()` so that a search the user no longer wants never runs. The search really is cancelled: the results line never changes and nothing fires later. But the page keeps showing \"Searching…\" after Stop, and it only corrects itself when something else makes the component render again (typing another letter, for example). The driver types `rust`, clicks Stop, and shows the page text after each step.",
+      "tracePrompt": "Start at the driver's component and follow the render that happens after the user types, until the library has scheduled the delayed call. Name each function once, in the order the path first enters it. Leave out React's own hooks (useState, useRef, useMemo, useCallback, useEffect) and the timer functions.",
+      "hints": [
+        "`cancel()` works: the delayed call never runs. So the question is not whether the timer stops but whether React finds out that it did. What makes a React component render again?",
+        "Look at where the library keeps the pending timer and how `isPending()` decides its answer. Then read what `cancel()` changes. Does any of it go through state?",
+        "The timer id lives in a ref (`timerId.current`). Changing a ref never schedules a render, so the component keeps showing the `isPending()` result from its last render. The value hook already passes the library a way to force a render; `cancel()` never uses it."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "SearchBox"
+        },
+        {
+          "file": "src/useDebounce.ts",
+          "name": "useDebounce"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "useDebouncedCallback"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "func"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "shouldInvoke"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "startTimer"
+        }
+      ],
+      "goldFiles": [
+        "src/useDebouncedCallback.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "useDebouncedCallback"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "range": [
+            288,
+            300
+          ]
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "range": [
+            302,
+            304
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The pending timer is kept in a ref (`timerId.current`) and `isPending()` only reads that ref (`!!timerId.current`); the component shows whatever `isPending()` returned during its last render.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "`cancel()` clears the timer and resets the refs to null, but writing to a ref does not schedule a re-render, so nothing tells React that the pending state changed.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The value hook (`useDebounce`) hands the callback hook a `forceUpdate` state setter, and the library already uses it in other places (e.g. when a leading call's timer expires), but `cancel()` never calls it.",
+          "weight": 2
+        },
+        {
+          "id": "rc4",
+          "point": "The UI is only stale, not wrong in the data: the search really is cancelled, and the next unrelated render shows the correct `isPending()` value.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "In `cancel()`, when a timer was actually pending, trigger a re-render through the provided `forceUpdate` (as upstream did: remember `hadTimer` before clearing, then `forceUpdate({})`), or keep the pending flag in React state.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Only re-render when something changed (a timer was pending) and when a `forceUpdate` was given, so `cancel()` on an idle debouncer or from the callback hook used alone does not cause extra renders or errors.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Render a component that shows `isPending()`, change the debounced value so it becomes pending, then call `cancel()` from a click and assert the rendered text says not pending, without waiting for the delay.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert that the debounced value did not change (the cancelled call never ran) and that cancelling when nothing is pending leaves the output unchanged.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              121,
+              192
+            ]
+          },
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              250,
+              324
+            ]
+          },
+          {
+            "file": "src/useDebounce.ts",
+            "range": [
+              1,
+              42
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              288,
+              304
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              23
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/useDebouncedCallback.ts b/src/useDebouncedCallback.ts\nindex c573db5..73655f6 100644\n--- a/src/useDebouncedCallback.ts\n+++ b/src/useDebouncedCallback.ts\n@@ -286,7 +286,8 @@ export default function useDebouncedCallback<\n     };\n \n     func.cancel = () => {\n-      if (timerId.current) {\n+      const hadTimer = timerId.current;\n+      if (hadTimer) {\n         useRAF\n           ? cancelAnimationFrame(timerId.current)\n           : clearTimeout(timerId.current);\n@@ -297,6 +298,11 @@ export default function useDebouncedCallback<\n         lastThis.current =\n         timerId.current =\n           null;\n+\n+      // Notify React to re-render when cancel is called and there was an active timer\n+      if (hadTimer && forceUpdate) {\n+        forceUpdate({});\n+      }\n     };\n \n     func.isPending = () => {\n"
+    }
+  ],
   "repoIds": [
     "react-s2-cart",
     "react-s2-checklist",
@@ -11559,7 +12040,10 @@
     "react-s3-router",
     "react-s3-search",
     "react-s3-signup",
-    "react-s3-ui"
+    "react-s3-ui",
+    "react-boss-jotai-3371",
+    "react-boss-sonner-712",
+    "react-boss-use-debounce-199"
   ],
   "chapters": [
     {

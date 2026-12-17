@@ -1,0 +1,25 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Emil Kowalski",
+    "file": "LICENSE.md"
+  },
+  "upstream": {
+    "url": "https://github.com/emilkowalski/sonner",
+    "parent": "c2d6990a3eee53823ec890d9146d60055428bf22",
+    "fix": "fe51da129d1520a5e8d2a5709af88b81e3cee9cc"
+  },
+  "mount": {
+    "entry": "inkling-driver.jsx",
+    "actions": [
+      { "click": "#save" },
+      { "click": "#cancel", "wait": 400 }
+    ]
+  },
+  "before": {
+    "texts": ["Save draft", "Save draftDraft saved.Cancel", "Save draftDraft saved.Cancel"]
+  },
+  "after": {
+    "texts": ["Save draft", "Save draftDraft saved.Cancel", "Save draft"]
+  }
+}

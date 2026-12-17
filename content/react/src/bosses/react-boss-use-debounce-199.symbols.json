@@ -1,0 +1,8 @@
+[
+  { "file": "src/useDebouncedCallback.ts", "name": "startTimer", "kind": "function", "range": [187, 192] },
+  { "file": "src/useDebouncedCallback.ts", "name": "shouldInvoke", "kind": "function", "range": [194, 209] },
+  { "file": "src/useDebouncedCallback.ts", "name": "timerExpired", "kind": "function", "range": [224, 248] },
+  { "file": "src/useDebouncedCallback.ts", "name": "func", "kind": "function", "range": [256, 286] },
+  { "file": "src/useDebouncedCallback.ts", "name": "cancel", "kind": "method", "range": [288, 300] },
+  { "file": "src/useDebouncedCallback.ts", "name": "isPending", "kind": "method", "range": [302, 304] }
+]

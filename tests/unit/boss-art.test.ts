@@ -99,4 +99,16 @@ describe('every boss artwork', () => {
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
   });
+  it('the three React boss Issues and the published React pack name their own registered, distinct artwork', () => {
+    const ids: string[] = [];
+    for (const f of readdirSync('content/react/src/bosses').filter((n) => n.endsWith('.json') && !n.endsWith('.symbols.json'))) {
+      const issue = JSON.parse(readFileSync(`content/react/src/bosses/${f}`, 'utf8'));
+      expect(BOSS_ART[issue.art], `${issue.id} art ${issue.art}`).toBeDefined();
+      expect(issue.art).not.toBe('generic');
+      ids.push(issue.art);
+    }
+    expect(ids.sort()).toEqual(['double-ticket', 'early-herald', 'stalled-hourglass']);
+    const pack = JSON.parse(readFileSync('public/content/react/pack.json', 'utf8'));
+    expect(pack.issues.map((i: { art: string }) => i.art).sort()).toEqual(ids);
+  });
 });

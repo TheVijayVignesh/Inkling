@@ -1,0 +1,176 @@
+{
+  "id": "react-boss-jotai-3371",
+  "repoId": "react-boss-jotai-3371",
+  "art": "early-herald",
+  "title": "The Footer That Missed the News",
+  "text": "A connection atom starts as `'checking'`, and its `onMount` sets it to `'online'` synchronously as soon as anything subscribes. A derived label atom reads it together with the user's name, and two sibling components, a header and a footer, both show the label with `useAtomValue`. After the page has mounted, the store itself holds the new label (`store.get(labelAtom)` is \"Ada is online\") and the header shows it, but the footer still shows \"Ada is checking\" and keeps showing it until something else changes the label. The driver mounts both lines and shows the page text.",
+  "tracePrompt": "Start at the driver's StatusLine component and follow the first StatusLine's subscription, made after the first render, until the store calls the connection atom's onMount. Name each function once, in the order the path first enters it. Leave out React's own hooks, functions defined inside other functions (the store object's own get and sub methods among them), helpers that only test a value (names starting with is or has), and the store's read and recompute building blocks (storeGet, readAtomState, ensureAtomState, recomputeInvalidatedAtoms).",
+  "hints": [
+    "Both lines rendered 'checking' first. One of them was told about the change and one was not. When does each line subscribe to the store, and when does the connection atom change: before or after each subscription?",
+    "Follow the first subscription into the store: mounting the label atom mounts the connection atom, queues its onMount, and runs the queued callbacks before the subscribe call returns. Which listeners exist at that moment?",
+    "The second line subscribes after the change already happened. Subscribing only adds a listener for future changes; the hook never compares the value it rendered with the store's current value after subscribing, so nothing makes it render again."
+  ],
+  "goldTrace": [
+    {
+      "file": "inkling-driver.jsx",
+      "name": "StatusLine"
+    },
+    {
+      "file": "src/react/useAtomValue.ts",
+      "name": "useAtomValue"
+    },
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "name": "useAtomValueRaw"
+    },
+    {
+      "file": "src/react/Provider.ts",
+      "name": "useStore"
+    },
+    {
+      "file": "src/vanilla/internals.ts",
+      "name": "BUILDING_BLOCK_storeSub"
+    },
+    {
+      "file": "src/vanilla/internals.ts",
+      "name": "BUILDING_BLOCK_mountAtom"
+    },
+    {
+      "file": "src/vanilla/internals.ts",
+      "name": "BUILDING_BLOCK_flushCallbacks"
+    },
+    {
+      "file": "src/vanilla/internals.ts",
+      "name": "BUILDING_BLOCK_atomOnMount"
+    }
+  ],
+  "goldFiles": [
+    "src/react/useAtomValueRaw.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "name": "useAtomValueRaw"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "range": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "range": [
+        27,
+        42
+      ]
+    },
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "range": [
+        48,
+        48
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The hook renders with the value it read from the store during render (the reducer's initial state, `store.get(atom)`), and subscribes only later, in a `useEffect` (`store.sub(atom, rerender)`).",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "The first subscription mounts the derived atom and its dependencies; the connection atom's `onMount` runs inside that `sub` call (queued as a mount callback and flushed before `sub` returns) and sets the value synchronously, which notifies only the listeners already registered: the first component.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The second component's effect subscribes after the value has already changed. Subscribing only listens for future changes, and the hook never checks whether the value changed between its render and its subscription, so it keeps the stale value it rendered.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "The store itself is correct (`store.get` returns the new value); the bug is the gap between reading during render and subscribing in an effect, which is why the component order decides which one is stale.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "After subscribing, compare the rendered value with the store's current value and re-render if it differs (`Object.is(value, store.get(atom))`, as upstream did in the subscribe function it keeps in the reducer state), or use a subscription mechanism that re-checks the snapshot (as `useSyncExternalStore` does).",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep the subscription stable across value changes (do not resubscribe on every new value), still resubscribe when the store or atom changes, and handle a `store.get` that throws by re-rendering instead of crashing.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Render two sibling components that read the same derived atom whose dependency's `onMount` sets a new value synchronously, let effects run, and assert both show the new value (and that `store.get` agrees).",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Also assert that a normal update still reaches both components and that the hook subscribes once per store and atom (no resubscription on value changes).",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/react/useAtomValueRaw.ts",
+        "range": [
+          1,
+          54
+        ]
+      },
+      {
+        "file": "src/vanilla/internals.ts",
+        "range": [
+          537,
+          599
+        ]
+      },
+      {
+        "file": "src/vanilla/internals.ts",
+        "range": [
+          980,
+          1043
+        ]
+      },
+      {
+        "file": "src/vanilla/internals.ts",
+        "range": [
+          1142,
+          1164
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/react/useAtomValueRaw.ts",
+        "range": [
+          1,
+          54
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "inkling-driver.jsx",
+        "range": [
+          1,
+          35
+        ]
+      }
+    ]
+  },
+  "referenceDiff": "diff --git a/src/react/useAtomValueRaw.ts b/src/react/useAtomValueRaw.ts\nindex 6cde365088..07a6acd03f 100644\n--- a/src/react/useAtomValueRaw.ts\n+++ b/src/react/useAtomValueRaw.ts\n@@ -12,6 +12,33 @@ type Store = ReturnType<typeof useStore>\n \n type Options = Parameters<typeof useStore>[0]\n \n+type Subscribe = (callback: () => void) => () => void\n+\n+type State<Value> = readonly [Value, Store, Atom<Value>, Subscribe]\n+\n+const createState = <Value>(\n+  store: Store,\n+  atom: Atom<Value>,\n+  value: Value,\n+): State<Value> => [\n+  value,\n+  store,\n+  atom,\n+  (callback) => {\n+    const unsub = store.sub(atom, callback)\n+    let needsRerender = true\n+    try {\n+      needsRerender = !Object.is(value, store.get(atom))\n+    } catch {\n+      // Rerender on error.\n+    }\n+    if (needsRerender) {\n+      callback()\n+    }\n+    return unsub\n+  },\n+]\n+\n export function useAtomValueRaw<Value>(\n   atom: Atom<Value>,\n   options?: Options,\n@@ -24,28 +51,28 @@ export function useAtomValueRaw<AtomType extends Atom<unknown>>(\n \n export function useAtomValueRaw<Value>(atom: Atom<Value>, options?: Options) {\n   const store = useStore(options)\n-  const [[valueFromReducer, storeFromReducer, atomFromReducer], rerender] =\n-    useReducer<readonly [Value, Store, typeof atom], undefined, []>(\n-      (prev) => {\n-        const nextValue = store.get(atom)\n-        if (\n-          Object.is(prev[0], nextValue) &&\n-          prev[1] === store &&\n-          prev[2] === atom\n-        ) {\n-          return prev\n-        }\n-        return [nextValue, store, atom]\n-      },\n-      undefined,\n-      () => [store.get(atom), store, atom],\n-    )\n+  const [\n+    [valueFromReducer, storeFromReducer, atomFromReducer, subscribe],\n+    rerender,\n+  ] = useReducer<State<Value>, undefined, []>(\n+    (prev) => {\n+      const nextValue = store.get(atom)\n+      if (prev[1] === store && prev[2] === atom) {\n+        return Object.is(prev[0], nextValue)\n+          ? prev\n+          : [nextValue, store, atom, prev[3]]\n+      }\n+      return createState(store, atom, nextValue)\n+    },\n+    undefined,\n+    () => createState(store, atom, store.get(atom)),\n+  )\n   let value = valueFromReducer\n   if (storeFromReducer !== store || atomFromReducer !== atom) {\n     rerender()\n     value = store.get(atom)\n   }\n-  useEffect(() => store.sub(atom, rerender), [store, atom])\n+  useEffect(() => subscribe(rerender), [subscribe])\n   useDebugValue(value)\n   if (isPromiseLike(value)) {\n     return createContinuablePromise(store, value, () => store.get(atom))\n"
+}

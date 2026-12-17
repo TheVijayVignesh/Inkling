@@ -1,0 +1,27 @@
+{
+  "id": "react-boss-jotai-3371",
+  "language": "react",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/react/useAtomValueRaw.ts",
+      "name": "useAtomValueRaw",
+      "kind": "function",
+      "range": [
+        15,
+        54
+      ],
+      "exported": true
+    }
+  ],
+  "license": {
+    "spdx": "MIT",
+    "holder": "Poimandres",
+    "file": "LICENSE"
+  },
+  "origin": {
+    "url": "https://github.com/pmndrs/jotai",
+    "parent": "0c23f15ab895be1d2b1df985a104fbb77cb9a845",
+    "fix": "85aa951942dc57493297d67108203662ca799b22"
+  }
+}

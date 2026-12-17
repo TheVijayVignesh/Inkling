@@ -92,3 +92,15 @@ Each boss ships a snapshot of an upstream pure-Python repository at the parent o
 | `py-boss-cachetools` | tkem/cachetools | `952e3bb` | MIT | Thomas Kemmer | `LICENSE` | `src/cachetools/{__init__,_cached,_cachedmethod,_descriptor,func,keys}.py`, `README.rst` |
 
 No upstream file is changed in any Python snapshot. Each adds an Inkling-written `driver.py` (the app's own code, not upstream's).
+
+## Boss repositories (React)
+
+Each boss ships a snapshot of an upstream React library at the parent of a bug-fix commit, as content in `content/react/repos/<id>/files/` (not as a dependency; none of the three has runtime dependencies, React is a peer). The upstream licence file travels with the snapshot, and `boss.json` and `repo.json` record it. Checked against the files of each snapshot on 2026-11-10; details are in each boss's `SOURCE.md`.
+
+| Boss repo | Upstream | Commit (parent of fix) | License | Holder | Licence file in the snapshot | Upstream files shipped |
+|---|---|---|---|---|---|---|
+| `react-boss-sonner-712` | emilkowalski/sonner | `c2d6990` | MIT | Emil Kowalski | `LICENSE.md` | `src/{index.tsx,state.ts,types.ts,hooks.tsx,assets.tsx,styles.css}`, `README.md` |
+| `react-boss-use-debounce-199` | xnimorz/use-debounce | `f1c7511` | MIT | Nikita Mostovoy | `LICENSE` | `src/{index,useDebounce,useDebouncedCallback,useThrottledCallback}.ts`, `README.md` |
+| `react-boss-jotai-3371` | pmndrs/jotai | `0c23f15` | MIT | Poimandres | `LICENSE` | `src/{react,vanilla}.ts`, `src/react/{Provider,useAtom,useAtomValue,useAtomValueRaw,useAtomValueRawSync,useSetAtom,continuablePromise}.ts`, `src/vanilla/{atom,internals,store,typeUtils}.ts`, `README.md` |
+
+No upstream file is changed in any React snapshot. Each adds an Inkling-written `inkling-driver.jsx` (the app's own code, not upstream's).

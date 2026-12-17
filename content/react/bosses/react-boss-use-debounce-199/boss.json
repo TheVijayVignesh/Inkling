@@ -1,0 +1,25 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Nikita Mostovoy",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/xnimorz/use-debounce",
+    "parent": "f1c751196dd82904a11ea4fc93081ba956465136",
+    "fix": "d2481ea9fa7f5b8bbacb2509e6e33f8ed1f1c85e"
+  },
+  "mount": {
+    "entry": "inkling-driver.jsx",
+    "actions": [
+      { "input": "#q", "value": "rust" },
+      { "click": "#stop" }
+    ]
+  },
+  "before": {
+    "texts": ["StopResults for: (nothing yet)Idle", "StopResults for: (nothing yet)Searching…", "StopResults for: (nothing yet)Searching…"]
+  },
+  "after": {
+    "texts": ["StopResults for: (nothing yet)Idle", "StopResults for: (nothing yet)Searching…", "StopResults for: (nothing yet)Idle"]
+  }
+}

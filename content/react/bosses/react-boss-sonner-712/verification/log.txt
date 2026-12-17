@@ -1,0 +1,11 @@
+react-boss-sonner-712  (MIT, Emil Kowalski; https://github.com/emilkowalski/sonner c2d6990 -> fe51da1)
+engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom
+mount: {"entry":"inkling-driver.jsx","actions":[{"click":"#save"},{"click":"#cancel","wait":400}]}
+
+--- before (no uncaught error; 0 warning(s)) ---
+texts: ["Save draft","Save draftDraft saved.Cancel","Save draftDraft saved.Cancel"]
+console: 
+
+--- after (no uncaught error; 0 warning(s)) ---
+texts: ["Save draft","Save draftDraft saved.Cancel","Save draft"]
+console: 

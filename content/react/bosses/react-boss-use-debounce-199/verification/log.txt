@@ -1,0 +1,11 @@
+react-boss-use-debounce-199  (MIT, Nikita Mostovoy; https://github.com/xnimorz/use-debounce f1c7511 -> d2481ea)
+engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom
+mount: {"entry":"inkling-driver.jsx","actions":[{"input":"#q","value":"rust"},{"click":"#stop"}]}
+
+--- before (no uncaught error; 0 warning(s)) ---
+texts: ["StopResults for: (nothing yet)Idle","StopResults for: (nothing yet)Searching…","StopResults for: (nothing yet)Searching…"]
+console: 
+
+--- after (no uncaught error; 0 warning(s)) ---
+texts: ["StopResults for: (nothing yet)Idle","StopResults for: (nothing yet)Searching…","StopResults for: (nothing yet)Idle"]
+console: 
