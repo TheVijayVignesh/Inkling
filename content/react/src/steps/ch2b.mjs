@@ -392,6 +392,29 @@ export default function App() {
 `,
       { actions: [{ input: 'input', value: 'hi' }, { click: 'button' }], output: 'render Ada ""\nrender Ada "hi"\nrender Bo ""' },
     ),
+    explain(
+      'Adjust state while rendering, when a key will not do',
+      'Sometimes state must follow a prop only in part, so a `key` (which resets all the state below it) is too much. Then keep the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state while rendering: React discards that render\'s output and renders it again at once, before its children and before anything reaches the screen, so there is no stale frame as with an effect. The condition is required (without it the update repeats forever), and only the component\'s own state may be set this way. react.dev calls the pattern rare: try a `key` or a value computed during render first.',
+      J`
+import { useState } from 'react';
+
+function List({ items }) {
+  const [prev, setPrev] = useState(items);
+  const [picked, setPicked] = useState(items[0]);
+  if (items !== prev) {
+    setPrev(items);
+    setPicked(items[0]);
+  }
+  console.log('render', items.join(), picked);
+  return <p>{picked}</p>;
+}
+export default function App() {
+  const [items, setItems] = useState(['a', 'b']);
+  return <><button onClick={() => setItems(['x', 'y'])}>swap</button><List items={items} /></>;
+}
+`,
+      { actions: clicks(1), texts: ['swapa', 'swapx'], output: 'render a,b a\nrender x,y a\nrender x,y x' },
+    ),
     watch('Render the snippet and click the button: one render per click, and the value is right in that render. In the Experiment console turn `total` back into state plus an effect and compare the console lines.'),
     gotcha(
       'A chain of effects, each setting state that triggers the next, makes a cascade of renders that is hard to follow, and each step can show an inconsistent frame. When two values must change together, change them together in the handler, or derive the second from the first. Keep an effect for the outside world, and ask of each effect: what external system does this synchronise with?',
@@ -619,6 +642,26 @@ export default function App() {
 }
 `,
       { actions: clicks(1), output: 'attached P\ndetached' },
+    ),
+    explain(
+      'Refs in a list: one ref, a Map of nodes',
+      'You cannot call `useRef` once per item, because hooks may not run in a loop. Keep one ref that holds a `Map` from item key to DOM node, and give each item a callback ref that fills it. In React 19 the callback can return a cleanup, which removes the entry when the item leaves the list, so the Map never holds a node that is gone. Read the Map in handlers and effects, for example to scroll to or focus one item by its key.',
+      J`
+import { useRef, useState } from 'react';
+
+export default function App() {
+  const [names, setNames] = useState(['ann', 'bo', 'cy']);
+  const nodes = useRef(new Map());
+  return <>
+    <ul>{names.map((name) => (
+      <li key={name} ref={(node) => { nodes.current.set(name, node); return () => nodes.current.delete(name); }}>{name}</li>
+    ))}</ul>
+    <button onClick={() => console.log([...nodes.current.keys()].join(), nodes.current.has('bo'))}>report</button>
+    <button onClick={() => setNames(['ann', 'cy'])}>remove bo</button>
+  </>;
+}
+`,
+      { actions: [{ click: 'button' }, { click: 'button ~ button' }, { click: 'button' }], output: 'ann,bo,cy true\nann,cy false' },
     ),
     watch('Render the snippet: during the render the console shows `null`, because the input does not exist yet. Press the button: the handler runs after the commit, `inputRef.current` is the input, and focusing it prints `focused: true`. In the Experiment console, call `focus()` in the body instead and watch it fail.'),
     gotcha(

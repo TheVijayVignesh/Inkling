@@ -1,0 +1,71 @@
+{
+  "id": "react-boss-sonner-712",
+  "language": "react",
+  "sizeTier": "medium",
+  "symbols": [
+    {
+      "file": "src/state.ts",
+      "name": "subscribe",
+      "kind": "method",
+      "range": [
+        29,
+        36
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "name": "publish",
+      "kind": "method",
+      "range": [
+        38,
+        40
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "name": "addToast",
+      "kind": "method",
+      "range": [
+        42,
+        45
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "name": "create",
+      "kind": "method",
+      "range": [
+        47,
+        86
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "name": "dismiss",
+      "kind": "method",
+      "range": [
+        88,
+        99
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "name": "custom",
+      "kind": "method",
+      "range": [
+        243,
+        247
+      ]
+    }
+  ],
+  "license": {
+    "spdx": "MIT",
+    "holder": "Emil Kowalski",
+    "file": "LICENSE.md"
+  },
+  "origin": {
+    "url": "https://github.com/emilkowalski/sonner",
+    "parent": "c2d6990a3eee53823ec890d9146d60055428bf22",
+    "fix": "fe51da129d1520a5e8d2a5709af88b81e3cee9cc"
+  }
+}

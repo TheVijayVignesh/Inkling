@@ -1,0 +1,154 @@
+{
+  "id": "react-boss-use-debounce-199",
+  "repoId": "react-boss-use-debounce-199",
+  "art": "stalled-hourglass",
+  "title": "Searching… Forever",
+  "text": "Our search box debounces what the user types with the library's value hook (an 8-second delay in the driver) and shows \"Searching…\" while `isPending()` is true. A Stop button calls `cancel()` so that a search the user no longer wants never runs. The search really is cancelled: the results line never changes and nothing fires later. But the page keeps showing \"Searching…\" after Stop, and it only corrects itself when something else makes the component render again (typing another letter, for example). The driver types `rust`, clicks Stop, and shows the page text after each step.",
+  "tracePrompt": "Start at the driver's component and follow the render that happens after the user types, until the library has scheduled the delayed call. Name each function once, in the order the path first enters it. Leave out React's own hooks (useState, useRef, useMemo, useCallback, useEffect) and the timer functions.",
+  "hints": [
+    "`cancel()` works: the delayed call never runs. So the question is not whether the timer stops but whether React finds out that it did. What makes a React component render again?",
+    "Look at where the library keeps the pending timer and how `isPending()` decides its answer. Then read what `cancel()` changes. Does any of it go through state?",
+    "The timer id lives in a ref (`timerId.current`). Changing a ref never schedules a render, so the component keeps showing the `isPending()` result from its last render. The value hook already passes the library a way to force a render; `cancel()` never uses it."
+  ],
+  "goldTrace": [
+    {
+      "file": "inkling-driver.jsx",
+      "name": "SearchBox"
+    },
+    {
+      "file": "src/useDebounce.ts",
+      "name": "useDebounce"
+    },
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "name": "useDebouncedCallback"
+    },
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "name": "func"
+    },
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "name": "shouldInvoke"
+    },
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "name": "startTimer"
+    }
+  ],
+  "goldFiles": [
+    "src/useDebouncedCallback.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "name": "useDebouncedCallback"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "range": [
+        288,
+        300
+      ]
+    },
+    {
+      "file": "src/useDebouncedCallback.ts",
+      "range": [
+        302,
+        304
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The pending timer is kept in a ref (`timerId.current`) and `isPending()` only reads that ref (`!!timerId.current`); the component shows whatever `isPending()` returned during its last render.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "`cancel()` clears the timer and resets the refs to null, but writing to a ref does not schedule a re-render, so nothing tells React that the pending state changed.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "The value hook (`useDebounce`) hands the callback hook a `forceUpdate` state setter, and the library already uses it in other places (e.g. when a leading call's timer expires), but `cancel()` never calls it.",
+      "weight": 2
+    },
+    {
+      "id": "rc4",
+      "point": "The UI is only stale, not wrong in the data: the search really is cancelled, and the next unrelated render shows the correct `isPending()` value.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "In `cancel()`, when a timer was actually pending, trigger a re-render through the provided `forceUpdate` (as upstream did: remember `hadTimer` before clearing, then `forceUpdate({})`), or keep the pending flag in React state.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Only re-render when something changed (a timer was pending) and when a `forceUpdate` was given, so `cancel()` on an idle debouncer or from the callback hook used alone does not cause extra renders or errors.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Render a component that shows `isPending()`, change the debounced value so it becomes pending, then call `cancel()` from a click and assert the rendered text says not pending, without waiting for the delay.",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Also assert that the debounced value did not change (the cancelled call never ran) and that cancelling when nothing is pending leaves the output unchanged.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/useDebouncedCallback.ts",
+        "range": [
+          121,
+          192
+        ]
+      },
+      {
+        "file": "src/useDebouncedCallback.ts",
+        "range": [
+          250,
+          324
+        ]
+      },
+      {
+        "file": "src/useDebounce.ts",
+        "range": [
+          1,
+          42
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/useDebouncedCallback.ts",
+        "range": [
+          288,
+          304
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "inkling-driver.jsx",
+        "range": [
+          1,
+          23
+        ]
+      }
+    ]
+  },
+  "referenceDiff": "diff --git a/src/useDebouncedCallback.ts b/src/useDebouncedCallback.ts\nindex c573db5..73655f6 100644\n--- a/src/useDebouncedCallback.ts\n+++ b/src/useDebouncedCallback.ts\n@@ -286,7 +286,8 @@ export default function useDebouncedCallback<\n     };\n \n     func.cancel = () => {\n-      if (timerId.current) {\n+      const hadTimer = timerId.current;\n+      if (hadTimer) {\n         useRAF\n           ? cancelAnimationFrame(timerId.current)\n           : clearTimeout(timerId.current);\n@@ -297,6 +298,11 @@ export default function useDebouncedCallback<\n         lastThis.current =\n         timerId.current =\n           null;\n+\n+      // Notify React to re-render when cancel is called and there was an active timer\n+      if (hadTimer && forceUpdate) {\n+        forceUpdate({});\n+      }\n     };\n \n     func.isPending = () => {\n"
+}

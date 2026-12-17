@@ -1,0 +1,64 @@
+diff --git a/src/state.ts b/src/state.ts
+index 23aa3717..b925ecac 100644
+--- a/src/state.ts
++++ b/src/state.ts
+@@ -242,7 +242,7 @@ class Observer {
+ 
+   custom = (jsx: (id: number | string) => React.ReactElement, data?: ExternalToast) => {
+     const id = data?.id || toastsCounter++;
+-    this.create({ jsx: jsx(id), id, ...data });
++    this.create({ jsx: jsx(id), ...data, id });
+     return id;
+   };
+ 
+diff --git a/test/src/app/page.tsx b/test/src/app/page.tsx
+index fc1b5f9a..ef509653 100644
+--- a/test/src/app/page.tsx
++++ b/test/src/app/page.tsx
+@@ -121,6 +121,27 @@ export default function Home({ searchParams }: any) {
+       >
+         Render Custom Cancel Button
+       </button>
++      <button
++        data-testid="custom-with-empty-id"
++        className="button"
++        onClick={() =>
++          toast.custom(
++            (t) => (
++              <div>
++                <h1>jsx</h1>
++                <button data-testid="dismiss-button" onClick={() => toast.dismiss(t)}>
++                  Dismiss
++                </button>
++              </div>
++            ),
++            {
++              id: undefined,
++            },
++          )
++        }
++      >
++        Render Custom Toast with empty id
++      </button>
+       <button data-testid="infinity-toast" className="button" onClick={() => toast('My Toast', { duration: Infinity })}>
+         Render Infinity Toast
+       </button>
+diff --git a/test/tests/basic.spec.ts b/test/tests/basic.spec.ts
+index eca62cb3..34f6e015 100644
+--- a/test/tests/basic.spec.ts
++++ b/test/tests/basic.spec.ts
+@@ -270,6 +270,14 @@ test.describe('Basic functionality', () => {
+     await expect(button).toHaveCSS('background-color', 'rgb(254, 226, 226)');
+   });
+ 
++  test('cancel button dismisses the custom toast with empty id', async ({ page }) => {
++    await page.getByTestId('custom-with-empty-id').click();
++
++    await expect(page.locator('[data-sonner-toast]')).toHaveCount(1);
++    await page.locator('[data-dismiss]').click();
++    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
++  });
++
+   test('action button is rendered with custom styles', async ({ page }) => {
+     await page.getByTestId('action').click();
+     const button = await page.locator('[data-button]');

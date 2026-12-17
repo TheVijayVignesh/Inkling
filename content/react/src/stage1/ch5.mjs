@@ -7,6 +7,87 @@ const HS = "import { useState } from 'react';\n";
 const EFFECT_NOTE = '(`useEffect(fn, [])` runs `fn` once, after the first render.)';
 const LOAD = "const cache = new Map();\nconst load = (k) => cache.get(k) ?? cache.set(k, new Promise((r) => setTimeout(() => r(k + ' done'), 600))).get(k);\n";
 
+const ASYNC_PLAIN = `import { Suspense, use, useState, useTransition } from 'react';
+
+let reply, rows;
+const request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));
+function Posts() { return <p>{use(data)}</p>; }
+
+export default function App() {
+  const [tab, setTab] = useState('home');
+  const [pending, start] = useTransition();
+  const go = () => start(async () => { await request; setTab('posts'); });
+  return <>
+    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>
+    <span>{pending ? 'pending' : 'idle'}</span>
+    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>
+  </>;
+}`;
+const ASYNC_WRAPPED = ASYNC_PLAIN.replace("import { Suspense, use,", "import { Suspense, startTransition, use,").replace("setTab('posts'); });", "startTransition(() => setTab('posts')); });");
+const PRIORITY = `import { startTransition, useEffect, useState } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [tab, setTab] = useState('home');
+  useEffect(() => { console.log('committed', count, tab); });
+  function handleClick() {
+    startTransition(() => setTab('posts'));
+    setCount(count + 1);
+  }
+  return <button onClick={handleClick}>{count} {tab}</button>;
+}`;
+// Check g: a variant of the lesson's priority example (whose output the lesson prints), with both updates on one string, so the
+// answer turns on the order in which the transition render replays the queue.
+const REBASE = `import { startTransition, useEffect, useState } from 'react';
+
+export default function App() {
+  const [log, setLog] = useState('');
+  useEffect(() => { console.log('committed', JSON.stringify(log)); });
+  function handleClick() {
+    startTransition(() => setLog((l) => l + 'T'));
+    setLog((l) => l + 'U');
+  }
+  return <button onClick={handleClick}>{log || 'start'}</button>;
+}`;
+// Check h of react-error-boundaries: a route page in a boundary keyed by the route pattern (the router repo keys its boundary
+// the same way). The statements about key={path} are run on the same code with only that key changed.
+const EB_KEY = `import { Component, useState } from 'react';
+const names = { 1: 'Site', 2: 'App' }, pattern = '/projects/:id';
+class Boundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }
+}
+function Project({ id }) {
+  const [tab, setTab] = useState('overview');
+  if (!names[id]) throw new Error('no project ' + id);
+  return <p>{names[id]} <button onClick={() => setTab('tasks')}>{tab}</button></p>;
+}
+export default function App() {
+  const [path, setPath] = useState('/projects/1');
+  const links = ['/projects/1', '/projects/2', '/projects/9'].map((p) => <button key={p} onClick={() => setPath(p)}>{p}</button>);
+  return <>{links}<Boundary key={pattern}><Project id={path.split('/')[2]} /></Boundary></>;
+}`;
+const EB_KEY_PATH = EB_KEY.replace('<Boundary key={pattern}>', '<Boundary key={path}>');
+const TO_2 = { click: '#root > button:nth-child(2)' }, TO_9 = { click: '#root > button:nth-child(3)' }, TASKS = { click: 'p button' };
+const LINKS = '/projects/1/projects/2/projects/9';
+const SLICING =`import { startTransition, useState } from 'react';
+
+let timerRan = false;
+function Slow({ last }) {
+  for (const end = performance.now() + 8; performance.now() < end; ) {}
+  if (last) console.log('timer ran before the last row:', timerRan);
+  return <i>x</i>;
+}
+export default function App() {
+  const [rows, setRows] = useState(0);
+  const go = (update) => { timerRan = false; setTimeout(() => { timerRan = true; }, 0); update(); };
+  return <>
+    <button onClick={() => go(() => setRows(4))}>urgent</button><button onClick={() => go(() => startTransition(() => setRows(8)))}>transition</button>
+    {Array.from({ length: rows }, (_, i) => <Slow key={i} last={i === rows - 1} />)}
+  </>;
+}`;
+
 export default [
   {
     concept: 'react-memo',
@@ -416,6 +497,19 @@ export default function App() {
         { actions: [{ input: 'input', value: 'tea' }], texts: ['list for []', 'list for [tea]'] },
         ['A hook that returns a copy of the value that may lag behind.'],
       ),
+      multi(
+        'f',
+        4,
+        'This tab switch is started by an async transition, and the update after the `await` is not wrapped again. Which statements are true? (go, reply and rows are three clicks, in that order; the third button stands for the data of the new tab.)\n' + F(ASYNC_PLAIN),
+        ['While the request is waiting (after go), `isPending` is true', 'After reply, the `loading` fallback is shown and `isPending` is already false', 'After reply, `home` stays on screen with `isPending` true until rows arrive', 'Wrapping `setTab` in `startTransition` again keeps `home` and `pending` until rows arrive', 'The `loading` fallback is shown right after go, before reply'],
+        [0, 1, 3],
+        ['Which updates does React still count as part of the transition after an `await`?'],
+        { checks: [
+          { files: app(ASYNC_PLAIN), actions: [{ click: 'button' }], text: 'goreplyrowspendinghome' },
+          { files: app(ASYNC_PLAIN), actions: [{ click: 'button' }, { click: 'button ~ button' }], text: 'goreplyrowsidlehomeloading' },
+          { files: app(ASYNC_WRAPPED), actions: [{ click: 'button' }, { click: 'button ~ button' }], text: 'goreplyrowspendinghome' },
+        ] },
+      ),
     ],
   },
 
@@ -559,6 +653,20 @@ createRoot(document.getElementById('root'), {
           }],
         },
       ),
+      multi(
+        'h',
+        4,
+        'A route page sits in an error boundary keyed by the route\'s pattern, the way a small router might write it. The three buttons stand for links. Which statements are true? (The statements about `key={path}` describe the same code with only the boundary\'s key changed.)\n' + F(EB_KEY),
+        ['As written, after the link to `/projects/9` fails, the link to `/projects/2` still shows the failure', 'With `key={path}`, the link to `/projects/2` after the failure shows that project', 'With `key={path}`, a project switched to its tasks tab still shows the tasks tab after the link to the other project', 'As written, a project switched to its tasks tab still shows the tasks tab after the link to the other project', 'With `key={path}`, the boundary starts fresh on each link, but `Project` keeps its state'],
+        [0, 1, 3],
+        ['What does React compare to decide that the boundary is still the same component?', 'What else lives inside the boundary besides the error?'],
+        { checks: [
+          { files: app(EB_KEY), actions: [TO_9, TO_2], text: LINKS + 'Failed: no project 9', warns: 'Caught by an error boundary', allowWarnings: true },
+          { files: app(EB_KEY_PATH), actions: [TO_9, TO_2], text: LINKS + 'App overview', warns: 'Caught by an error boundary', allowWarnings: true },
+          { files: app(EB_KEY_PATH), actions: [TASKS, TO_2], texts: [LINKS + 'Site overview', LINKS + 'Site tasks', LINKS + 'App overview'] },
+          { files: app(EB_KEY), actions: [TASKS, TO_2], texts: [LINKS + 'Site overview', LINKS + 'Site tasks', LINKS + 'App tasks'] },
+        ] },
+      ),
     ],
   },
 
@@ -666,6 +774,27 @@ export default function App() { return <><button onClick={change}>change</button
         [0, 1, 3],
         ['What is interruptible: the render, or the commit?'],
         { reasoning: 'react.dev React v18 blog (concurrent rendering is interruptible), Keeping Components Pure (renders may be repeated or discarded), flushSync reference (forces synchronous flush); the commit phase is synchronous and not interruptible (React docs, Render and Commit).' },
+      ),
+      mcq(
+        'g',
+        4,
+        'The page has just mounted, so the console shows `committed ""`. One click runs `handleClick`. Which lines does the click add to the console?\n' + F(REBASE),
+        ['`committed "TU"`, once', '`committed "U"`, then `committed "TU"`', '`committed "U"`, then `committed "UT"`', '`committed "T"`, then `committed "TU"`'],
+        1,
+        ['Which update is urgent, and in which order does the later transition render apply the queued updates?'],
+        { checks: [{ files: app(REBASE), actions: clicks(1), output: 'committed ""\ncommitted "U"\ncommitted "TU"' }] },
+      ),
+      multi(
+        'h',
+        4,
+        'Which statements about priorities and time slicing are true? Pick every one.',
+        ['An urgent update made after a transition in the same handler is committed first', 'When one handler queues a transition and then an urgent update, the page can be committed with the transition\'s update but without the urgent one', 'A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go', 'Once React has started a commit it may pause it for a timer callback'],
+        [0, 2],
+        ['Which phase is time-sliced: rendering, or committing?'],
+        { checks: [
+          { files: app(PRIORITY), actions: clicks(1), output: 'committed 0 home\ncommitted 1 home\ncommitted 1 posts' },
+          { files: app(SLICING), actions: [{ click: 'button' }, { click: 'button ~ button' }], output: 'timer ran before the last row: false\ntimer ran before the last row: true' },
+        ], reasoning: 'react.dev React v18 blog (concurrent rendering is interruptible): rendering can pause, the commit is synchronous and not interrupted.' },
       ),
     ],
   },

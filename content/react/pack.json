@@ -908,6 +908,12 @@
           "code": "function Item({ id, onRemove }) {\n  return <button onClick={() => onRemove(id)}>remove {id}</button>;\n}\n\nexport default function App() {\n  return <div onClick={() => console.log('div saw it')}>\n    <Item id={7} onRemove={(id) => console.log('removing', id)} />\n  </div>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "currentTarget, and the capture phase",
+          "text": "`e.target` is the element that was clicked, which can be a child such as the `span` inside a button; `e.currentTarget` is the element whose handler is running, so it is the one you attached the prop to. An event first travels down from the root (the capture phase) and then back up (the bubble phase). `onClick` runs on the way up; add `Capture` (`onClickCapture`) to run on the way down, before the handlers of the elements below. Use capture rarely, for example to see a click before a child can stop it.",
+          "code": "export default function App() {\n  return (\n    <div\n      onClickCapture={() => console.log('div capture')}\n      onClick={(e) => console.log('div bubble:', e.currentTarget.tagName, 'from', e.target.tagName)}\n    >\n      <button onClick={(e) => console.log('button:', e.currentTarget.tagName, 'from', e.target.tagName)}>\n        <span>go</span>\n      </button>\n    </div>\n  );\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet and click Send. The handler cancels the browser's reload with `preventDefault()` and reads the field through the form element, so the console prints `sent Ada` and the page stays. Change the text and send again."
         },
@@ -1954,6 +1960,12 @@
           "code": "import { useState } from 'react';\n\nfunction Editor({ userId }) {\n  const [draft, setDraft] = useState('');\n  console.log('render', userId, JSON.stringify(draft));\n  return <input value={draft} onChange={(e) => setDraft(e.target.value)} />;\n}\nexport default function App() {\n  const [id, setId] = useState('Ada');\n  return <><button onClick={() => setId('Bo')}>Bo</button><Editor key={id} userId={id} /></>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "Adjust state while rendering, when a key will not do",
+          "text": "Sometimes state must follow a prop only in part, so a `key` (which resets all the state below it) is too much. Then keep the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state while rendering: React discards that render's output and renders it again at once, before its children and before anything reaches the screen, so there is no stale frame as with an effect. The condition is required (without it the update repeats forever), and only the component's own state may be set this way. react.dev calls the pattern rare: try a `key` or a value computed during render first.",
+          "code": "import { useState } from 'react';\n\nfunction List({ items }) {\n  const [prev, setPrev] = useState(items);\n  const [picked, setPicked] = useState(items[0]);\n  if (items !== prev) {\n    setPrev(items);\n    setPicked(items[0]);\n  }\n  console.log('render', items.join(), picked);\n  return <p>{picked}</p>;\n}\nexport default function App() {\n  const [items, setItems] = useState(['a', 'b']);\n  return <><button onClick={() => setItems(['x', 'y'])}>swap</button><List items={items} /></>;\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet and click the button: one render per click, and the value is right in that render. In the Experiment console turn `total` back into state plus an effect and compare the console lines."
         },
@@ -2120,6 +2132,12 @@
           "title": "Callback refs and their cleanup",
           "text": "A ref can also be a function. React calls it with the node when the element is attached; in React 19 the function may return a cleanup, which React calls when the element is detached. That is a good place for something tied to one element that appears and disappears, such as observing its size or measuring it. The function runs again if its identity changes between renders, so define it outside the component or keep it stable.",
           "code": "import { useState } from 'react';\n\nfunction attach(node) {\n  console.log('attached', node.tagName);\n  return () => console.log('detached');\n}\nexport default function App() {\n  const [show, setShow] = useState(true);\n  return <><button onClick={() => setShow(false)}>remove</button>{show && <p ref={attach}>hello</p>}</>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Refs in a list: one ref, a Map of nodes",
+          "text": "You cannot call `useRef` once per item, because hooks may not run in a loop. Keep one ref that holds a `Map` from item key to DOM node, and give each item a callback ref that fills it. In React 19 the callback can return a cleanup, which removes the entry when the item leaves the list, so the Map never holds a node that is gone. Read the Map in handlers and effects, for example to scroll to or focus one item by its key.",
+          "code": "import { useRef, useState } from 'react';\n\nexport default function App() {\n  const [names, setNames] = useState(['ann', 'bo', 'cy']);\n  const nodes = useRef(new Map());\n  return <>\n    <ul>{names.map((name) => (\n      <li key={name} ref={(node) => { nodes.current.set(name, node); return () => nodes.current.delete(name); }}>{name}</li>\n    ))}</ul>\n    <button onClick={() => console.log([...nodes.current.keys()].join(), nodes.current.has('bo'))}>report</button>\n    <button onClick={() => setNames(['ann', 'cy'])}>remove bo</button>\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -3288,6 +3306,18 @@
           "code": "import { Suspense, use } from 'react';\nconst cache = new Map();\nconst load = (k, ms) => cache.get(k) ?? cache.set(k, new Promise((r) => setTimeout(() => r('data ' + k), ms))).get(k);\n\nfunction A() { return <b>{use(load('a', 200))}</b>; }\nfunction B() { return <i>{use(load('b', 600))}</i>; }\nexport default function App() {\n  return <Suspense fallback=\"outer...\"><A /><Suspense fallback=\"inner...\"><B /></Suspense></Suspense>;\n}"
         },
         {
+          "kind": "explain",
+          "title": "A rejected promise goes to an error boundary",
+          "text": "If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both (react.dev's example puts the error boundary around the `Suspense`). `use` never returns the error as a value, and it may not be called inside `try`/`catch`. To show a value instead of failing, give `use` a promise that already handles the rejection, such as `promise.catch(() => 'unknown')`.",
+          "code": "import { Component, Suspense, use } from 'react';\n\nclass Boundary extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }\n}\nconst user = new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 600));\n\nfunction Name() { return <b>{use(user)}</b>; }\nexport default function App() {\n  return <Boundary><Suspense fallback={<p>Loading...</p>}><Name /></Suspense></Boundary>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Reveal throttling: content that arrives close together appears together",
+          "text": "When content behind a fallback that is already on screen becomes ready, React does not always reveal it at once: it holds the reveal until about 300 ms after the last fallback appeared, so pieces that arrive close together show up in one step instead of popping in one by one. Below, the details are ready the moment the page is shown, yet they appear about 300 ms later. The 300 ms is `FALLBACK_THROTTLE_MS` in react-dom 19.3.1: an implementation detail, not a documented guarantee, so never time anything by it. The run prints a yes or no rather than the milliseconds, which vary.",
+          "code": "import { Suspense, use, useEffect } from 'react';\n\nlet openInner, shownAt;\nconst page = new Promise((r) => setTimeout(r, 100)), details = new Promise((r) => (openInner = r));\nfunction Page({ children }) {\n  use(page);\n  useEffect(() => { shownAt = performance.now(); openInner('details'); }, []);\n  return <>page {children}</>;\n}\nfunction Details() {\n  useEffect(() => console.log('details held back 200 ms or more:', performance.now() - shownAt >= 200), []);\n  return <b>{use(details)}</b>;\n}\nexport default function App() {\n  return <Suspense fallback=\"loading page\"><Page><Suspense fallback=\"loading details\"><Details /></Suspense></Page></Suspense>;\n}"
+        },
+        {
           "kind": "watch",
           "text": "Render the snippet: the first part appears while the second still shows its own fallback, then the second fills in. Change the delays in the Experiment console and render again to change the order."
         },
@@ -3332,7 +3362,8 @@
         "react-s1-transitions-b",
         "react-s1-transitions-c",
         "react-s1-transitions-d",
-        "react-s1-transitions-e"
+        "react-s1-transitions-e",
+        "react-s1-transitions-f"
       ],
       "steps": [
         {
@@ -3364,6 +3395,18 @@
           "title": "useDeferredValue: a copy that lags",
           "text": "`useDeferredValue(value)` returns the value, but during an urgent update it keeps returning the previous value first and updates in a background render, interrupted if the user types again. Use it for a slow part that follows an input: the input stays responsive with the real value, the list uses the deferred one. A controlled input's own value must never be deferred or put in a transition: it has to update on every key. Where you control the update, use a transition; where you only receive a value, defer it.",
           "code": "import { useDeferredValue, useState } from 'react';\n\nexport default function App() {\n  const [q, setQ] = useState('');\n  const deferred = useDeferredValue(q);\n  return <>\n    <input value={q} onChange={(e) => setQ(e.target.value)} />\n    <p>typed [{q}] showing [{deferred}] {q !== deferred ? 'stale' : 'fresh'}</p>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Async transitions: set the result inside another transition",
+          "text": "`startTransition` accepts an async function (an Action). `isPending` turns true at once and stays true until the function has finished and the updates it marked are on screen, which suits a save or a slow request. But React can only mark the updates made before the first `await`: JavaScript loses the transition's context there, so a `set` call after it is an ordinary urgent update. A tab that suspends then shows its fallback, and since the function has returned, `isPending` is false. Wrap each update after an `await` in `startTransition` again, as here (react.dev calls this a known limitation). Click go, reply, then rows (they stand for the request and the data).",
+          "code": "import { Suspense, startTransition, use, useState, useTransition } from 'react';\n\nlet reply, rows;\nconst request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));\nfunction Posts() { return <p>{use(data)}</p>; }\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [pending, start] = useTransition();\n  const go = () => start(async () => { await request; startTransition(() => setTab('posts')); });\n  return <>\n    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>\n    <span>{pending ? 'pending' : 'idle'}</span>\n    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "While an Action runs, other transitions wait for it",
+          "text": "While an async transition (an Action) is still running, React gathers the transitions started meanwhile into one batch: they share one pending state, and their results are committed together once all of them have finished. Below, x is answered first, yet its `isPending` and its new value wait for y. react.dev lists this batching as a current limitation that may be removed. Measured on 19.3.1: two plain (synchronous) transitions that suspend on different data are revealed separately, so here it is the running Action that holds the others back. Treat both as this version's behaviour, not a guarantee: a quick update started next to a slow Action can wait for it.",
+          "code": "import { startTransition, useState, useTransition } from 'react';\n\nconst gate = () => { let open; return [new Promise((r) => (open = r)), () => open()]; };\nconst [xDone, finishX] = gate(), [yDone, finishY] = gate();\n\nexport default function App() {\n  const [x, setX] = useState('-'), [y, setY] = useState('-');\n  const [px, runX] = useTransition(), [py, runY] = useTransition();\n  return <>\n    <button onClick={() => runX(async () => { await xDone; startTransition(() => setX('x done')); })}>x</button>\n    <button onClick={() => runY(async () => { await yDone; startTransition(() => setY('y done')); })}>y</button>\n    <button onClick={finishX}>finish x</button><button onClick={finishY}>finish y</button>\n    <p>{'X ' + (px ? 'pending' : x) + ' / Y ' + (py ? 'pending' : y)}</p>\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -3412,7 +3455,8 @@
         "react-s1-error-boundaries-d",
         "react-s1-error-boundaries-e",
         "react-s1-error-boundaries-f",
-        "react-s1-error-boundaries-g"
+        "react-s1-error-boundaries-g",
+        "react-s1-error-boundaries-h"
       ],
       "steps": [
         {
@@ -3487,7 +3531,9 @@
         "react-s1-concurrent-internals-c",
         "react-s1-concurrent-internals-d",
         "react-s1-concurrent-internals-e",
-        "react-s1-concurrent-internals-f"
+        "react-s1-concurrent-internals-f",
+        "react-s1-concurrent-internals-g",
+        "react-s1-concurrent-internals-h"
       ],
       "steps": [
         {
@@ -3524,6 +3570,18 @@
           "title": "Activity: hidden but alive",
           "text": "Hiding a component with a condition (`{show && <Panel />}`) unmounts it and loses its state. `<Activity mode=\"hidden\">` hides its children (they get `display: none`) but keeps their state and DOM, and React stops running their effects while hidden, restoring them when the mode becomes `\"visible\"`. It is for a tab or panel the user is likely to come back to, so the draft they typed is still there. Hidden content renders at a lower priority, so it does not slow the visible page.",
           "code": "import { Activity, useState } from 'react';\n\nfunction Draft() {\n  const [text, setText] = useState('');\n  return <input value={text} onChange={(e) => setText(e.target.value)} />;\n}\nexport default function App() {\n  const [shown, setShown] = useState(true);\n  return <><button onClick={() => setShown(!shown)}>toggle</button><Activity mode={shown ? 'visible' : 'hidden'}><Draft /></Activity></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Priority order: the urgent update first, the transition rebased",
+          "text": "Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, skipping the transition, so the page shows the new count with the old tab. Then it renders the transition: it replays the queued updates in the order they were made (the transition is rebased), so this render includes the count too and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.",
+          "code": "import { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [tab, setTab] = useState('home');\n  useEffect(() => { console.log('committed', count, tab); });\n  function handleClick() {\n    startTransition(() => setTab('posts'));\n    setCount(count + 1);\n  }\n  return <button onClick={handleClick}>{count} {tab}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Time slicing: a transition render gives way",
+          "text": "A transition (or deferred) render is cut into slices. Between components React checks the clock; once its slice is used up it hands control back to the browser so events, timers and painting can run, then continues (one slow component is never split). In 19.3.1 a slice is 5 ms (`frameInterval` in the `scheduler` package): an implementation detail, not a documented number, that can change. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.",
+          "code": "import { startTransition, useState } from 'react';\n\nlet timerRan = false;\nfunction Slow({ last }) {\n  for (const end = performance.now() + 8; performance.now() < end; ) {}\n  if (last) console.log('timer ran before the last row:', timerRan);\n  return <i>x</i>;\n}\nexport default function App() {\n  const [rows, setRows] = useState(0);\n  const go = (update) => { timerRan = false; setTimeout(() => { timerRan = true; }, 0); update(); };\n  return <>\n    <button onClick={() => go(() => setRows(4))}>urgent</button><button onClick={() => go(() => startTransition(() => setRows(8)))}>transition</button>\n    {Array.from({ length: rows }, (_, i) => <Slow key={i} last={i === rows - 1} />)}\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -8696,6 +8754,33 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-transitions-f",
+      "conceptIds": [
+        "react-transitions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "This tab switch is started by an async transition, and the update after the `await` is not wrapped again. Which statements are true? (go, reply and rows are three clicks, in that order; the third button stands for the data of the new tab.)\n```jsx\nimport { Suspense, use, useState, useTransition } from 'react';\n\nlet reply, rows;\nconst request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));\nfunction Posts() { return <p>{use(data)}</p>; }\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [pending, start] = useTransition();\n  const go = () => start(async () => { await request; setTab('posts'); });\n  return <>\n    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>\n    <span>{pending ? 'pending' : 'idle'}</span>\n    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>\n  </>;\n}\n```",
+      "choices": [
+        "While the request is waiting (after go), `isPending` is true",
+        "After reply, the `loading` fallback is shown and `isPending` is already false",
+        "After reply, `home` stays on screen with `isPending` true until rows arrive",
+        "Wrapping `setTab` in `startTransition` again keeps `home` and `pending` until rows arrive",
+        "The `loading` fallback is shown right after go, before reply"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Which updates does React still count as part of the transition after an `await`?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "react-s1-error-boundaries-a",
       "conceptIds": [
         "react-error-boundaries"
@@ -8845,6 +8930,34 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-error-boundaries-h",
+      "conceptIds": [
+        "react-error-boundaries"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A route page sits in an error boundary keyed by the route's pattern, the way a small router might write it. The three buttons stand for links. Which statements are true? (The statements about `key={path}` describe the same code with only the boundary's key changed.)\n```jsx\nimport { Component, useState } from 'react';\nconst names = { 1: 'Site', 2: 'App' }, pattern = '/projects/:id';\nclass Boundary extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }\n}\nfunction Project({ id }) {\n  const [tab, setTab] = useState('overview');\n  if (!names[id]) throw new Error('no project ' + id);\n  return <p>{names[id]} <button onClick={() => setTab('tasks')}>{tab}</button></p>;\n}\nexport default function App() {\n  const [path, setPath] = useState('/projects/1');\n  const links = ['/projects/1', '/projects/2', '/projects/9'].map((p) => <button key={p} onClick={() => setPath(p)}>{p}</button>);\n  return <>{links}<Boundary key={pattern}><Project id={path.split('/')[2]} /></Boundary></>;\n}\n```",
+      "choices": [
+        "As written, after the link to `/projects/9` fails, the link to `/projects/2` still shows the failure",
+        "With `key={path}`, the link to `/projects/2` after the failure shows that project",
+        "With `key={path}`, a project switched to its tasks tab still shows the tasks tab after the link to the other project",
+        "As written, a project switched to its tasks tab still shows the tasks tab after the link to the other project",
+        "With `key={path}`, the boundary starts fresh on each link, but `Project` keeps its state"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "What does React compare to decide that the boundary is still the same component?",
+        "What else lives inside the boundary besides the error?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "react-s1-concurrent-internals-a",
       "conceptIds": [
         "react-concurrent-internals"
@@ -8966,6 +9079,53 @@
         "What is interruptible: the render, or the commit?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-concurrent-internals-g",
+      "conceptIds": [
+        "react-concurrent-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The page has just mounted, so the console shows `committed \"\"`. One click runs `handleClick`. Which lines does the click add to the console?\n```jsx\nimport { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [log, setLog] = useState('');\n  useEffect(() => { console.log('committed', JSON.stringify(log)); });\n  function handleClick() {\n    startTransition(() => setLog((l) => l + 'T'));\n    setLog((l) => l + 'U');\n  }\n  return <button onClick={handleClick}>{log || 'start'}</button>;\n}\n```",
+      "choices": [
+        "`committed \"TU\"`, once",
+        "`committed \"U\"`, then `committed \"TU\"`",
+        "`committed \"U\"`, then `committed \"UT\"`",
+        "`committed \"T\"`, then `committed \"TU\"`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which update is urgent, and in which order does the later transition render apply the queued updates?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-concurrent-internals-h",
+      "conceptIds": [
+        "react-concurrent-internals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about priorities and time slicing are true? Pick every one.",
+      "choices": [
+        "An urgent update made after a transition in the same handler is committed first",
+        "When one handler queues a transition and then an urgent update, the page can be committed with the transition's update but without the urgent one",
+        "A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go",
+        "Once React has started a commit it may pause it for a timer callback"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Which phase is time-sliced: rendering, or committing?"
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-typescript-a",
@@ -11548,7 +11708,488 @@
       ]
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "id": "react-boss-jotai-3371",
+      "repoId": "react-boss-jotai-3371",
+      "art": "early-herald",
+      "title": "The Footer That Missed the News",
+      "text": "A connection atom starts as `'checking'`, and its `onMount` sets it to `'online'` synchronously as soon as anything subscribes. A derived label atom reads it together with the user's name, and two sibling components, a header and a footer, both show the label with `useAtomValue`. After the page has mounted, the store itself holds the new label (`store.get(labelAtom)` is \"Ada is online\") and the header shows it, but the footer still shows \"Ada is checking\" and keeps showing it until something else changes the label. The driver mounts both lines and shows the page text.",
+      "tracePrompt": "Start at the driver's StatusLine component and follow the first StatusLine's subscription, made after the first render, until the store calls the connection atom's onMount. Name each function once, in the order the path first enters it. Leave out React's own hooks, functions defined inside other functions (the store object's own get and sub methods among them), helpers that only test a value (names starting with is or has), and the store's read and recompute building blocks (storeGet, readAtomState, ensureAtomState, recomputeInvalidatedAtoms).",
+      "hints": [
+        "Both lines rendered 'checking' first. One of them was told about the change and one was not. When does each line subscribe to the store, and when does the connection atom change: before or after each subscription?",
+        "Follow the first subscription into the store: mounting the label atom mounts the connection atom, queues its onMount, and runs the queued callbacks before the subscribe call returns. Which listeners exist at that moment?",
+        "The second line subscribes after the change already happened. Subscribing only adds a listener for future changes; the hook never compares the value it rendered with the store's current value after subscribing, so nothing makes it render again."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "StatusLine"
+        },
+        {
+          "file": "src/react/useAtomValue.ts",
+          "name": "useAtomValue"
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "name": "useAtomValueRaw"
+        },
+        {
+          "file": "src/react/Provider.ts",
+          "name": "useStore"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_storeSub"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_mountAtom"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_flushCallbacks"
+        },
+        {
+          "file": "src/vanilla/internals.ts",
+          "name": "BUILDING_BLOCK_atomOnMount"
+        }
+      ],
+      "goldFiles": [
+        "src/react/useAtomValueRaw.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "name": "useAtomValueRaw"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            14,
+            14
+          ]
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            27,
+            42
+          ]
+        },
+        {
+          "file": "src/react/useAtomValueRaw.ts",
+          "range": [
+            48,
+            48
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The hook renders with the value it read from the store during render (the reducer's initial state, `store.get(atom)`), and subscribes only later, in a `useEffect` (`store.sub(atom, rerender)`).",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "The first subscription mounts the derived atom and its dependencies; the connection atom's `onMount` runs inside that `sub` call (queued as a mount callback and flushed before `sub` returns) and sets the value synchronously, which notifies only the listeners already registered: the first component.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The second component's effect subscribes after the value has already changed. Subscribing only listens for future changes, and the hook never checks whether the value changed between its render and its subscription, so it keeps the stale value it rendered.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "The store itself is correct (`store.get` returns the new value); the bug is the gap between reading during render and subscribing in an effect, which is why the component order decides which one is stale.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "After subscribing, compare the rendered value with the store's current value and re-render if it differs (`Object.is(value, store.get(atom))`, as upstream did in the subscribe function it keeps in the reducer state), or use a subscription mechanism that re-checks the snapshot (as `useSyncExternalStore` does).",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep the subscription stable across value changes (do not resubscribe on every new value), still resubscribe when the store or atom changes, and handle a `store.get` that throws by re-rendering instead of crashing.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Render two sibling components that read the same derived atom whose dependency's `onMount` sets a new value synchronously, let effects run, and assert both show the new value (and that `store.get` agrees).",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert that a normal update still reaches both components and that the hook subscribes once per store and atom (no resubscription on value changes).",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/react/useAtomValueRaw.ts",
+            "range": [
+              1,
+              54
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              537,
+              599
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              980,
+              1043
+            ]
+          },
+          {
+            "file": "src/vanilla/internals.ts",
+            "range": [
+              1142,
+              1164
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/react/useAtomValueRaw.ts",
+            "range": [
+              1,
+              54
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              35
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/react/useAtomValueRaw.ts b/src/react/useAtomValueRaw.ts\nindex 6cde365088..07a6acd03f 100644\n--- a/src/react/useAtomValueRaw.ts\n+++ b/src/react/useAtomValueRaw.ts\n@@ -12,6 +12,33 @@ type Store = ReturnType<typeof useStore>\n \n type Options = Parameters<typeof useStore>[0]\n \n+type Subscribe = (callback: () => void) => () => void\n+\n+type State<Value> = readonly [Value, Store, Atom<Value>, Subscribe]\n+\n+const createState = <Value>(\n+  store: Store,\n+  atom: Atom<Value>,\n+  value: Value,\n+): State<Value> => [\n+  value,\n+  store,\n+  atom,\n+  (callback) => {\n+    const unsub = store.sub(atom, callback)\n+    let needsRerender = true\n+    try {\n+      needsRerender = !Object.is(value, store.get(atom))\n+    } catch {\n+      // Rerender on error.\n+    }\n+    if (needsRerender) {\n+      callback()\n+    }\n+    return unsub\n+  },\n+]\n+\n export function useAtomValueRaw<Value>(\n   atom: Atom<Value>,\n   options?: Options,\n@@ -24,28 +51,28 @@ export function useAtomValueRaw<AtomType extends Atom<unknown>>(\n \n export function useAtomValueRaw<Value>(atom: Atom<Value>, options?: Options) {\n   const store = useStore(options)\n-  const [[valueFromReducer, storeFromReducer, atomFromReducer], rerender] =\n-    useReducer<readonly [Value, Store, typeof atom], undefined, []>(\n-      (prev) => {\n-        const nextValue = store.get(atom)\n-        if (\n-          Object.is(prev[0], nextValue) &&\n-          prev[1] === store &&\n-          prev[2] === atom\n-        ) {\n-          return prev\n-        }\n-        return [nextValue, store, atom]\n-      },\n-      undefined,\n-      () => [store.get(atom), store, atom],\n-    )\n+  const [\n+    [valueFromReducer, storeFromReducer, atomFromReducer, subscribe],\n+    rerender,\n+  ] = useReducer<State<Value>, undefined, []>(\n+    (prev) => {\n+      const nextValue = store.get(atom)\n+      if (prev[1] === store && prev[2] === atom) {\n+        return Object.is(prev[0], nextValue)\n+          ? prev\n+          : [nextValue, store, atom, prev[3]]\n+      }\n+      return createState(store, atom, nextValue)\n+    },\n+    undefined,\n+    () => createState(store, atom, store.get(atom)),\n+  )\n   let value = valueFromReducer\n   if (storeFromReducer !== store || atomFromReducer !== atom) {\n     rerender()\n     value = store.get(atom)\n   }\n-  useEffect(() => store.sub(atom, rerender), [store, atom])\n+  useEffect(() => subscribe(rerender), [subscribe])\n   useDebugValue(value)\n   if (isPromiseLike(value)) {\n     return createContinuablePromise(store, value, () => store.get(atom))\n"
+    },
+    {
+      "id": "react-boss-sonner-712",
+      "repoId": "react-boss-sonner-712",
+      "art": "double-ticket",
+      "title": "The Toast That Won't Cancel",
+      "text": "Our app shows its notifications through one small helper, `showDraftToast(options)`, which passes `{ id: options.id, duration: Infinity }` to the library's call for a toast built from your own JSX so that callers can choose an id when they need one. Most callers pass no options, so the id is simply undefined. The toast has its own Cancel button that calls the library's dismiss function with the id the toast was rendered with. Clicking Cancel does nothing: the toast stays on screen, no error is printed, and the toast never goes away. The library's built-in toasts dismiss fine. The driver clicks Save draft, then the toast's Cancel, and shows the page text after each step.",
+      "tracePrompt": "Start at the driver's helper that shows the toast and end at the library function that hands the new toast to its subscribers. Name each function once, in the order the path first enters it. Leave out the arrow function that renders the toast's JSX, the Toaster component and React itself.",
+      "hints": [
+        "Nothing crashes, so compare two numbers: the id the toast's Cancel button was rendered with, and the id the library stored the toast under. Are they the same toast?",
+        "Follow the library call that takes your JSX: it picks an id, renders your JSX with it, then hands an object to the function that creates toasts. Look at the order of the properties in that object literal and what an `id: undefined` coming from your options does there.",
+        "In an object literal, a later spread overwrites an earlier property with the same key, even when the spread value is `undefined`. The function that builds the toast then sees no id and takes a second number from the shared counter."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "showDraftToast"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "custom"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "create"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "addToast"
+        },
+        {
+          "file": "src/state.ts",
+          "name": "publish"
+        }
+      ],
+      "goldFiles": [
+        "src/state.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/state.ts",
+          "name": "custom"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/state.ts",
+          "range": [
+            244,
+            245
+          ]
+        },
+        {
+          "file": "src/state.ts",
+          "range": [
+            56,
+            56
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The custom-toast method computes an id (`data?.id || toastsCounter++`), renders the caller's JSX with that id, and passes `{ jsx, id, ...data }` to `create`.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "Because `...data` comes after `id`, the caller's own `id` key overwrites the computed one; when the caller passed `id: undefined` (the key is present but empty), the object handed to `create` has no usable id.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "`create` then takes a second number from the shared counter (`toastsCounter++`), so the toast is stored and rendered under a different id from the one the JSX's Cancel button holds.",
+          "weight": 3
+        },
+        {
+          "id": "rc4",
+          "point": "Dismissing by the first id matches no toast in the Toaster's list, so nothing is removed and nothing reports an error; built-in toasts are unaffected because their id is computed once.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "Make the computed id win: spread the caller's data first and set `id` after it (`{ jsx: jsx(id), ...data, id }`, as upstream did), or strip an undefined id from the data before spreading.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Keep an explicit id from the caller working (updating an existing toast by id) and keep the counter advancing only once per new toast.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Show a custom toast with `id: undefined` in its options, click the toast's own dismiss button, and assert the toast is gone (after the exit delay).",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also check that the id returned by the custom-toast call (or passed to the JSX) is the id the toast is stored under, and that a custom toast with an explicit id still dismisses.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/state.ts",
+            "range": [
+              47,
+              99
+            ]
+          },
+          {
+            "file": "src/state.ts",
+            "range": [
+              243,
+              247
+            ]
+          },
+          {
+            "file": "src/index.tsx",
+            "range": [
+              646,
+              686
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/state.ts",
+            "range": [
+              243,
+              247
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              31
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/state.ts b/src/state.ts\nindex 23aa3717..b925ecac 100644\n--- a/src/state.ts\n+++ b/src/state.ts\n@@ -242,7 +242,7 @@ class Observer {\n \n   custom = (jsx: (id: number | string) => React.ReactElement, data?: ExternalToast) => {\n     const id = data?.id || toastsCounter++;\n-    this.create({ jsx: jsx(id), id, ...data });\n+    this.create({ jsx: jsx(id), ...data, id });\n     return id;\n   };\n \n"
+    },
+    {
+      "id": "react-boss-use-debounce-199",
+      "repoId": "react-boss-use-debounce-199",
+      "art": "stalled-hourglass",
+      "title": "Searching… Forever",
+      "text": "Our search box debounces what the user types with the library's value hook (an 8-second delay in the driver) and shows \"Searching…\" while `isPending()` is true. A Stop button calls `cancel()` so that a search the user no longer wants never runs. The search really is cancelled: the results line never changes and nothing fires later. But the page keeps showing \"Searching…\" after Stop, and it only corrects itself when something else makes the component render again (typing another letter, for example). The driver types `rust`, clicks Stop, and shows the page text after each step.",
+      "tracePrompt": "Start at the driver's component and follow the render that happens after the user types, until the library has scheduled the delayed call. Name each function once, in the order the path first enters it. Leave out React's own hooks (useState, useRef, useMemo, useCallback, useEffect) and the timer functions.",
+      "hints": [
+        "`cancel()` works: the delayed call never runs. So the question is not whether the timer stops but whether React finds out that it did. What makes a React component render again?",
+        "Look at where the library keeps the pending timer and how `isPending()` decides its answer. Then read what `cancel()` changes. Does any of it go through state?",
+        "The timer id lives in a ref (`timerId.current`). Changing a ref never schedules a render, so the component keeps showing the `isPending()` result from its last render. The value hook already passes the library a way to force a render; `cancel()` never uses it."
+      ],
+      "goldTrace": [
+        {
+          "file": "inkling-driver.jsx",
+          "name": "SearchBox"
+        },
+        {
+          "file": "src/useDebounce.ts",
+          "name": "useDebounce"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "useDebouncedCallback"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "func"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "shouldInvoke"
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "startTimer"
+        }
+      ],
+      "goldFiles": [
+        "src/useDebouncedCallback.ts"
+      ],
+      "goldFunctions": [
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "name": "useDebouncedCallback"
+        }
+      ],
+      "goldRanges": [
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "range": [
+            288,
+            300
+          ]
+        },
+        {
+          "file": "src/useDebouncedCallback.ts",
+          "range": [
+            302,
+            304
+          ]
+        }
+      ],
+      "rootCauseRubric": [
+        {
+          "id": "rc1",
+          "point": "The pending timer is kept in a ref (`timerId.current`) and `isPending()` only reads that ref (`!!timerId.current`); the component shows whatever `isPending()` returned during its last render.",
+          "weight": 2
+        },
+        {
+          "id": "rc2",
+          "point": "`cancel()` clears the timer and resets the refs to null, but writing to a ref does not schedule a re-render, so nothing tells React that the pending state changed.",
+          "weight": 3
+        },
+        {
+          "id": "rc3",
+          "point": "The value hook (`useDebounce`) hands the callback hook a `forceUpdate` state setter, and the library already uses it in other places (e.g. when a leading call's timer expires), but `cancel()` never calls it.",
+          "weight": 2
+        },
+        {
+          "id": "rc4",
+          "point": "The UI is only stale, not wrong in the data: the search really is cancelled, and the next unrelated render shows the correct `isPending()` value.",
+          "weight": 1
+        }
+      ],
+      "fixRubric": [
+        {
+          "id": "fx1",
+          "point": "In `cancel()`, when a timer was actually pending, trigger a re-render through the provided `forceUpdate` (as upstream did: remember `hadTimer` before clearing, then `forceUpdate({})`), or keep the pending flag in React state.",
+          "weight": 3
+        },
+        {
+          "id": "fx2",
+          "point": "Only re-render when something changed (a timer was pending) and when a `forceUpdate` was given, so `cancel()` on an idle debouncer or from the callback hook used alone does not cause extra renders or errors.",
+          "weight": 2
+        }
+      ],
+      "regressionRubric": [
+        {
+          "id": "rt1",
+          "point": "Render a component that shows `isPending()`, change the debounced value so it becomes pending, then call `cancel()` from a click and assert the rendered text says not pending, without waiting for the delay.",
+          "weight": 3
+        },
+        {
+          "id": "rt2",
+          "point": "Also assert that the debounced value did not change (the cancelled call never ran) and that cancelling when nothing is pending leaves the output unchanged.",
+          "weight": 2
+        }
+      ],
+      "graderContext": {
+        "rootCause": [
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              121,
+              192
+            ]
+          },
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              250,
+              324
+            ]
+          },
+          {
+            "file": "src/useDebounce.ts",
+            "range": [
+              1,
+              42
+            ]
+          }
+        ],
+        "fix": [
+          {
+            "file": "src/useDebouncedCallback.ts",
+            "range": [
+              288,
+              304
+            ]
+          }
+        ],
+        "regressionTest": [
+          {
+            "file": "inkling-driver.jsx",
+            "range": [
+              1,
+              23
+            ]
+          }
+        ]
+      },
+      "referenceDiff": "diff --git a/src/useDebouncedCallback.ts b/src/useDebouncedCallback.ts\nindex c573db5..73655f6 100644\n--- a/src/useDebouncedCallback.ts\n+++ b/src/useDebouncedCallback.ts\n@@ -286,7 +286,8 @@ export default function useDebouncedCallback<\n     };\n \n     func.cancel = () => {\n-      if (timerId.current) {\n+      const hadTimer = timerId.current;\n+      if (hadTimer) {\n         useRAF\n           ? cancelAnimationFrame(timerId.current)\n           : clearTimeout(timerId.current);\n@@ -297,6 +298,11 @@ export default function useDebouncedCallback<\n         lastThis.current =\n         timerId.current =\n           null;\n+\n+      // Notify React to re-render when cancel is called and there was an active timer\n+      if (hadTimer && forceUpdate) {\n+        forceUpdate({});\n+      }\n     };\n \n     func.isPending = () => {\n"
+    }
+  ],
   "repoIds": [
     "react-s2-cart",
     "react-s2-checklist",
@@ -11559,7 +12200,10 @@
     "react-s3-router",
     "react-s3-search",
     "react-s3-signup",
-    "react-s3-ui"
+    "react-s3-ui",
+    "react-boss-jotai-3371",
+    "react-boss-sonner-712",
+    "react-boss-use-debounce-199"
   ],
   "chapters": [
     {

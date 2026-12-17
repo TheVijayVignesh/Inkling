@@ -26,9 +26,8 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   c: { counts: [40, 40, 3, 13], stages: [299, 25, 30], s3: ['c-s3-arenalog', 'c-s3-argparse', 'c-s3-hashmap', 'c-s3-jsonlite', 'c-s3-minivm'] },
   cpp: { counts: [39, 39, 3, 13], stages: [273, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
   py: { counts: [44, 44, 3, 13], stages: [340, 25, 30], s3: ['py-s3-jinjalite', 'py-s3-lispy', 'py-s3-mdlite', 'py-s3-miniargs', 'py-s3-validate'] },
-  // React and Rust (listed 2026-11-10). End state: both tracks have 3 bosses like the other six (Rust's are built; the React
-  // row below still says 0 until the React branch with its three bosses is merged, then it becomes 3).
-  react: { counts: [44, 44, 0, 10], stages: [280, 25, 30], s3: ['react-s3-kanban', 'react-s3-router', 'react-s3-search', 'react-s3-signup', 'react-s3-ui'] },
+  // React and Rust (listed 2026-11-10). End state: both tracks have 3 bosses like the other six (built 2026-11-10: Rust's three, then React's three).
+  react: { counts: [44, 44, 3, 13], stages: [284, 25, 30], s3: ['react-s3-kanban', 'react-s3-router', 'react-s3-search', 'react-s3-signup', 'react-s3-ui'] },
   rust: { counts: [53, 53, 3, 14], stages: [383, 25, 36], s3: ['rust-s3-calc', 'rust-s3-ledger', 'rust-s3-lru', 'rust-s3-mdlite', 'rust-s3-taskloop', 'rust-s3-workers'] },
 };
 

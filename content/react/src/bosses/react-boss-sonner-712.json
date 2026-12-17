@@ -1,0 +1,150 @@
+{
+  "id": "react-boss-sonner-712",
+  "repoId": "react-boss-sonner-712",
+  "art": "double-ticket",
+  "title": "The Toast That Won't Cancel",
+  "text": "Our app shows its notifications through one small helper, `showDraftToast(options)`, which passes `{ id: options.id, duration: Infinity }` to the library's call for a toast built from your own JSX so that callers can choose an id when they need one. Most callers pass no options, so the id is simply undefined. The toast has its own Cancel button that calls the library's dismiss function with the id the toast was rendered with. Clicking Cancel does nothing: the toast stays on screen, no error is printed, and the toast never goes away. The library's built-in toasts dismiss fine. The driver clicks Save draft, then the toast's Cancel, and shows the page text after each step.",
+  "tracePrompt": "Start at the driver's helper that shows the toast and end at the library function that hands the new toast to its subscribers. Name each function once, in the order the path first enters it. Leave out the arrow function that renders the toast's JSX, the Toaster component and React itself.",
+  "hints": [
+    "Nothing crashes, so compare two numbers: the id the toast's Cancel button was rendered with, and the id the library stored the toast under. Are they the same toast?",
+    "Follow the library call that takes your JSX: it picks an id, renders your JSX with it, then hands an object to the function that creates toasts. Look at the order of the properties in that object literal and what an `id: undefined` coming from your options does there.",
+    "In an object literal, a later spread overwrites an earlier property with the same key, even when the spread value is `undefined`. The function that builds the toast then sees no id and takes a second number from the shared counter."
+  ],
+  "goldTrace": [
+    {
+      "file": "inkling-driver.jsx",
+      "name": "showDraftToast"
+    },
+    {
+      "file": "src/state.ts",
+      "name": "custom"
+    },
+    {
+      "file": "src/state.ts",
+      "name": "create"
+    },
+    {
+      "file": "src/state.ts",
+      "name": "addToast"
+    },
+    {
+      "file": "src/state.ts",
+      "name": "publish"
+    }
+  ],
+  "goldFiles": [
+    "src/state.ts"
+  ],
+  "goldFunctions": [
+    {
+      "file": "src/state.ts",
+      "name": "custom"
+    }
+  ],
+  "goldRanges": [
+    {
+      "file": "src/state.ts",
+      "range": [
+        244,
+        245
+      ]
+    },
+    {
+      "file": "src/state.ts",
+      "range": [
+        56,
+        56
+      ]
+    }
+  ],
+  "rootCauseRubric": [
+    {
+      "id": "rc1",
+      "point": "The custom-toast method computes an id (`data?.id || toastsCounter++`), renders the caller's JSX with that id, and passes `{ jsx, id, ...data }` to `create`.",
+      "weight": 2
+    },
+    {
+      "id": "rc2",
+      "point": "Because `...data` comes after `id`, the caller's own `id` key overwrites the computed one; when the caller passed `id: undefined` (the key is present but empty), the object handed to `create` has no usable id.",
+      "weight": 3
+    },
+    {
+      "id": "rc3",
+      "point": "`create` then takes a second number from the shared counter (`toastsCounter++`), so the toast is stored and rendered under a different id from the one the JSX's Cancel button holds.",
+      "weight": 3
+    },
+    {
+      "id": "rc4",
+      "point": "Dismissing by the first id matches no toast in the Toaster's list, so nothing is removed and nothing reports an error; built-in toasts are unaffected because their id is computed once.",
+      "weight": 1
+    }
+  ],
+  "fixRubric": [
+    {
+      "id": "fx1",
+      "point": "Make the computed id win: spread the caller's data first and set `id` after it (`{ jsx: jsx(id), ...data, id }`, as upstream did), or strip an undefined id from the data before spreading.",
+      "weight": 3
+    },
+    {
+      "id": "fx2",
+      "point": "Keep an explicit id from the caller working (updating an existing toast by id) and keep the counter advancing only once per new toast.",
+      "weight": 2
+    }
+  ],
+  "regressionRubric": [
+    {
+      "id": "rt1",
+      "point": "Show a custom toast with `id: undefined` in its options, click the toast's own dismiss button, and assert the toast is gone (after the exit delay).",
+      "weight": 3
+    },
+    {
+      "id": "rt2",
+      "point": "Also check that the id returned by the custom-toast call (or passed to the JSX) is the id the toast is stored under, and that a custom toast with an explicit id still dismisses.",
+      "weight": 2
+    }
+  ],
+  "graderContext": {
+    "rootCause": [
+      {
+        "file": "src/state.ts",
+        "range": [
+          47,
+          99
+        ]
+      },
+      {
+        "file": "src/state.ts",
+        "range": [
+          243,
+          247
+        ]
+      },
+      {
+        "file": "src/index.tsx",
+        "range": [
+          646,
+          686
+        ]
+      }
+    ],
+    "fix": [
+      {
+        "file": "src/state.ts",
+        "range": [
+          243,
+          247
+        ]
+      }
+    ],
+    "regressionTest": [
+      {
+        "file": "inkling-driver.jsx",
+        "range": [
+          1,
+          31
+        ]
+      }
+    ]
+  },
+  "referenceDiff": "diff --git a/src/state.ts b/src/state.ts\nindex 23aa3717..b925ecac 100644\n--- a/src/state.ts\n+++ b/src/state.ts\n@@ -242,7 +242,7 @@ class Observer {\n \n   custom = (jsx: (id: number | string) => React.ReactElement, data?: ExternalToast) => {\n     const id = data?.id || toastsCounter++;\n-    this.create({ jsx: jsx(id), id, ...data });\n+    this.create({ jsx: jsx(id), ...data, id });\n     return id;\n   };\n \n"
+}

@@ -1,0 +1,21 @@
+{
+  "license": {
+    "spdx": "MIT",
+    "holder": "Poimandres",
+    "file": "LICENSE"
+  },
+  "upstream": {
+    "url": "https://github.com/pmndrs/jotai",
+    "parent": "0c23f15ab895be1d2b1df985a104fbb77cb9a845",
+    "fix": "85aa951942dc57493297d67108203662ca799b22"
+  },
+  "mount": {
+    "entry": "inkling-driver.jsx"
+  },
+  "before": {
+    "texts": ["Header: Ada is onlineFooter: Ada is checking"]
+  },
+  "after": {
+    "texts": ["Header: Ada is onlineFooter: Ada is online"]
+  }
+}
