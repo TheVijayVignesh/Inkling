@@ -111,6 +111,8 @@ for (const issue of pack.issues)
     await page.goto(`/#/boss?id=${issue.id}`);
     await expect(page.getByRole('heading', { name: issue.title })).toBeVisible();
     await page.getByRole('button', { name: 'Start the fight' }).click();
+    // The fight opens on the Inkling driver, not on LICENSE (the first file by name).
+    await expect(page.getByRole('tablist', { name: 'Open files' }).getByRole('tab', { selected: true })).toHaveAttribute('title', 'inkling-driver.jsx');
     const bar = page.getByTestId('boss-bar');
     const arena = await bar.getAttribute('data-arena');
     expect(arena).toBeTruthy();

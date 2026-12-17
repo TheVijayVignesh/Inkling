@@ -105,6 +105,7 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
       expect(entry in r.files, i.id).toBe(true);
       expect(entry, i.id).not.toMatch(/(^|\/)(LICEN[CS]E|COPYING|README|CHANGELOG|Cargo\.toml|package\.json)[^/]*$/i);
       if (['c', 'cpp', 'py', 'rust'].includes(track)) expect(entry, i.id).toMatch(/(^|\/)driver\.(c|cpp|py|rs)$/);
+      if (track === 'react') expect(entry, i.id).toBe('inkling-driver.jsx');
     }
   });
 

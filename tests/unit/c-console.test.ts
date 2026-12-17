@@ -98,6 +98,7 @@ describe('a boss fight opens on the right file, not on LICENSE', () => {
     expect(bossEntry(['LICENSE', 'driver.py', 'src/dotenv/main.py'])).toBe('driver.py');
     expect(bossEntry(['LICENSE.txt', 'README', 'driver.c', 'src/ini.c'], { entries: ['driver.c'] })).toBe('driver.c');
     expect(bossEntry(['LICENSE', 'lib/index.js', 'lib/a.js'])).toBe('lib/index.js');
+    expect(bossEntry(['LICENSE', 'inkling-driver.jsx', 'src/index.ts', 'src/hooks.tsx'])).toBe('inkling-driver.jsx');
   });
   it('with no entry of its language it takes the first source file, never licence, readme or manifest; else today’s first file', () => {
     expect(bossEntry(['LICENSE.md', 'README.md', 'package.json', 'src/Lexer.js', 'src/marked.js'])).toBe('src/Lexer.js');
