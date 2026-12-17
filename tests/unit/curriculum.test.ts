@@ -26,7 +26,7 @@ const SHAPE: Partial<Record<Language, { counts: number[]; stages: number[]; s3: 
   cpp: { counts: [39, 39, 3, 13], stages: [273, 25, 30], s3: ['cpp-s3-exprcalc', 'cpp-s3-ini', 'cpp-s3-jsonlite', 'cpp-s3-lrucache', 'cpp-s3-smallvec'] },
   py: { counts: [44, 44, 3, 13], stages: [340, 25, 30], s3: ['py-s3-jinjalite', 'py-s3-lispy', 'py-s3-mdlite', 'py-s3-miniargs', 'py-s3-validate'] },
   // React and Rust (listed 2026-11-10 with no bosses yet: the boss step waits for the owner, docs/overnight/BOSS_RUNBOOK.md).
-  react: { counts: [44, 44, 3, 13], stages: [280, 25, 30], s3: ['react-s3-kanban', 'react-s3-router', 'react-s3-search', 'react-s3-signup', 'react-s3-ui'] },
+  react: { counts: [44, 44, 3, 13], stages: [280, 25, 31], s3: ['react-s3-kanban', 'react-s3-router', 'react-s3-search', 'react-s3-signup', 'react-s3-ui'], s3q: { 'react-s3-router': 7 } },
   rust: { counts: [51, 51, 0, 10], stages: [367, 25, 30], s3: ['rust-s3-calc', 'rust-s3-ledger', 'rust-s3-lru', 'rust-s3-mdlite', 'rust-s3-workers'] },
 };
 
@@ -198,6 +198,6 @@ describe.each(PUBLISHED)('published %s curriculum', (track) => {
     if (!shape) return;
     expect(stageOverview(pack, s, 1).lessons).toHaveLength(shape.counts[1]);
     expect(stageOverview(pack, s, 2).exercises).toHaveLength(5);
-    expect(stageOverview(pack, s, 3).exercises.map((e) => [e.repoId, e.questions.length])).toEqual(shape.s3.map((r) => [r, 6]));
+    expect(stageOverview(pack, s, 3).exercises.map((e) => [e.repoId, e.questions.length])).toEqual(shape.s3.map((r) => [r, (shape as { s3q?: Record<string, number> }).s3q?.[r] ?? 6]));
   });
 });
