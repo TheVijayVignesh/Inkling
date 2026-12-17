@@ -359,6 +359,51 @@ export default function App() {
 `,
       { actions: [{ input: 'input', value: 'tea' }], texts: ['typed [] showing [] fresh', 'typed [tea] showing [tea] fresh'] },
     ),
+    explain(
+      'Async transitions: set the result inside another transition',
+      '`startTransition` accepts an async function, and `isPending` stays true until that function has finished, which suits a save or a slow request. But React follows the transition only up to the first `await`: a `set` call after it is an ordinary urgent update, so `isPending` is already false and a tab that suspends shows its fallback. Wrap the update after each `await` in `startTransition` again, as here. Click go, reply, then rows (they stand for the request and the data).',
+      J`
+import { Suspense, startTransition, use, useState, useTransition } from 'react';
+
+let reply, rows;
+const request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));
+function Posts() { return <p>{use(data)}</p>; }
+
+export default function App() {
+  const [tab, setTab] = useState('home');
+  const [pending, start] = useTransition();
+  const go = () => start(async () => { await request; startTransition(() => setTab('posts')); });
+  return <>
+    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>
+    <span>{pending ? 'pending' : 'idle'}</span>
+    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>
+  </>;
+}
+`,
+      { actions: [{ click: 'button' }, { click: 'button ~ button' }, { click: 'button ~ button ~ button' }], texts: ['goreplyrowsidlehome', 'goreplyrowspendinghome', 'goreplyrowspendinghome', 'goreplyrowsidleposts loaded'] },
+    ),
+    explain(
+      'Transitions in flight finish together',
+      'While several transitions are in flight, React batches them: their results appear together, when the last one is ready. Below, x is answered first, yet its `isPending` and its new value wait for y. The react.dev reference for `startTransition` lists this as a current limitation. So a slow transition can hold back a fast one that started at about the same time; if they must not wait for each other, they should not both be transitions.',
+      J`
+import { startTransition, useState, useTransition } from 'react';
+
+const gate = () => { let open; return [new Promise((r) => (open = r)), () => open()]; };
+const [xDone, finishX] = gate(), [yDone, finishY] = gate();
+
+export default function App() {
+  const [x, setX] = useState('-'), [y, setY] = useState('-');
+  const [px, runX] = useTransition(), [py, runY] = useTransition();
+  return <>
+    <button onClick={() => runX(async () => { await xDone; startTransition(() => setX('x done')); })}>x</button>
+    <button onClick={() => runY(async () => { await yDone; startTransition(() => setY('y done')); })}>y</button>
+    <button onClick={finishX}>finish x</button><button onClick={finishY}>finish y</button>
+    <p>{'X ' + (px ? 'pending' : x) + ' / Y ' + (py ? 'pending' : y)}</p>
+  </>;
+}
+`,
+      { actions: [{ click: 'button' }, { click: 'button ~ button' }, { click: 'button ~ button ~ button' }, { click: 'button ~ button ~ button ~ button' }], texts: ['xyfinish xfinish yX - / Y -', 'xyfinish xfinish yX pending / Y -', 'xyfinish xfinish yX pending / Y pending', 'xyfinish xfinish yX pending / Y pending', 'xyfinish xfinish yX x done / Y y done'] },
+    ),
     watch('Render the snippet and type: when rendering is cheap the deferred value catches up at once. The value only lags when the rest of the screen is slow, which is when `deferred` helps; the first paragraph tells you when the two differ.'),
     gotcha(
       'Putting a controlled input\'s state update inside a transition breaks typing: the input must show each key at once, but a transition is allowed to wait and be interrupted, so the field can lag or drop characters. Wrap only the work that follows from the input (the expensive state), or defer the value you pass to the slow child, and leave `setText` itself urgent.',
@@ -554,6 +599,48 @@ export default function App() {
 }
 `,
       { actions: clicks(1), html: '<div id="root"><button>toggle</button><input value="" style="display: none;"></div>' },
+    ),
+    explain(
+      'Priority order: the urgent update first, the transition rebased',
+      'Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, so the page shows the new count with the old tab. Then it renders the transition again on top of the latest state, with the count included, and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.',
+      J`
+import { startTransition, useEffect, useState } from 'react';
+
+export default function App() {
+  const [count, setCount] = useState(0);
+  const [tab, setTab] = useState('home');
+  useEffect(() => { console.log('committed', count, tab); });
+  function handleClick() {
+    startTransition(() => setTab('posts'));
+    setCount(count + 1);
+  }
+  return <button onClick={handleClick}>{count} {tab}</button>;
+}
+`,
+      { actions: clicks(1), output: 'committed 0 home\ncommitted 1 home\ncommitted 1 posts' },
+    ),
+    explain(
+      'Time slicing: a transition render gives way',
+      'A transition (or deferred) render is cut into slices. React works for about 5 ms (the scheduler\'s frame interval), then hands control back to the browser so events, timers and painting can run, and continues in the next slice. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.',
+      J`
+import { startTransition, useState } from 'react';
+
+let timerRan = false;
+function Slow({ last }) {
+  for (const end = performance.now() + 8; performance.now() < end; ) {}
+  if (last) console.log('timer ran before the last row:', timerRan);
+  return <i>x</i>;
+}
+export default function App() {
+  const [rows, setRows] = useState(0);
+  const go = (update) => { timerRan = false; setTimeout(() => { timerRan = true; }, 0); update(); };
+  return <>
+    <button onClick={() => go(() => setRows(4))}>urgent</button><button onClick={() => go(() => startTransition(() => setRows(8)))}>transition</button>
+    {Array.from({ length: rows }, (_, i) => <Slow key={i} last={i === rows - 1} />)}
+  </>;
+}
+`,
+      { actions: [{ click: 'button' }, { click: 'button ~ button' }], output: 'timer ran before the last row: false\ntimer ran before the last row: true' },
     ),
     watch('Render the snippet and press +: both counters read the store through `useSyncExternalStore`, so a change re-renders both and they always agree. In the Experiment console, make one of them read `store.count` directly instead: it stays at 0 while the other counts.'),
     gotcha(

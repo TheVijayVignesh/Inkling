@@ -3356,7 +3356,8 @@
         "react-s1-transitions-b",
         "react-s1-transitions-c",
         "react-s1-transitions-d",
-        "react-s1-transitions-e"
+        "react-s1-transitions-e",
+        "react-s1-transitions-f"
       ],
       "steps": [
         {
@@ -3388,6 +3389,18 @@
           "title": "useDeferredValue: a copy that lags",
           "text": "`useDeferredValue(value)` returns the value, but during an urgent update it keeps returning the previous value first and updates in a background render, interrupted if the user types again. Use it for a slow part that follows an input: the input stays responsive with the real value, the list uses the deferred one. A controlled input's own value must never be deferred or put in a transition: it has to update on every key. Where you control the update, use a transition; where you only receive a value, defer it.",
           "code": "import { useDeferredValue, useState } from 'react';\n\nexport default function App() {\n  const [q, setQ] = useState('');\n  const deferred = useDeferredValue(q);\n  return <>\n    <input value={q} onChange={(e) => setQ(e.target.value)} />\n    <p>typed [{q}] showing [{deferred}] {q !== deferred ? 'stale' : 'fresh'}</p>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Async transitions: set the result inside another transition",
+          "text": "`startTransition` accepts an async function, and `isPending` stays true until that function has finished, which suits a save or a slow request. But React follows the transition only up to the first `await`: a `set` call after it is an ordinary urgent update, so `isPending` is already false and a tab that suspends shows its fallback. Wrap the update after each `await` in `startTransition` again, as here. Click go, reply, then rows (they stand for the request and the data).",
+          "code": "import { Suspense, startTransition, use, useState, useTransition } from 'react';\n\nlet reply, rows;\nconst request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));\nfunction Posts() { return <p>{use(data)}</p>; }\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [pending, start] = useTransition();\n  const go = () => start(async () => { await request; startTransition(() => setTab('posts')); });\n  return <>\n    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>\n    <span>{pending ? 'pending' : 'idle'}</span>\n    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>\n  </>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Transitions in flight finish together",
+          "text": "While several transitions are in flight, React batches them: their results appear together, when the last one is ready. Below, x is answered first, yet its `isPending` and its new value wait for y. The react.dev reference for `startTransition` lists this as a current limitation. So a slow transition can hold back a fast one that started at about the same time; if they must not wait for each other, they should not both be transitions.",
+          "code": "import { startTransition, useState, useTransition } from 'react';\n\nconst gate = () => { let open; return [new Promise((r) => (open = r)), () => open()]; };\nconst [xDone, finishX] = gate(), [yDone, finishY] = gate();\n\nexport default function App() {\n  const [x, setX] = useState('-'), [y, setY] = useState('-');\n  const [px, runX] = useTransition(), [py, runY] = useTransition();\n  return <>\n    <button onClick={() => runX(async () => { await xDone; startTransition(() => setX('x done')); })}>x</button>\n    <button onClick={() => runY(async () => { await yDone; startTransition(() => setY('y done')); })}>y</button>\n    <button onClick={finishX}>finish x</button><button onClick={finishY}>finish y</button>\n    <p>{'X ' + (px ? 'pending' : x) + ' / Y ' + (py ? 'pending' : y)}</p>\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -3511,7 +3524,9 @@
         "react-s1-concurrent-internals-c",
         "react-s1-concurrent-internals-d",
         "react-s1-concurrent-internals-e",
-        "react-s1-concurrent-internals-f"
+        "react-s1-concurrent-internals-f",
+        "react-s1-concurrent-internals-g",
+        "react-s1-concurrent-internals-h"
       ],
       "steps": [
         {
@@ -3548,6 +3563,18 @@
           "title": "Activity: hidden but alive",
           "text": "Hiding a component with a condition (`{show && <Panel />}`) unmounts it and loses its state. `<Activity mode=\"hidden\">` hides its children (they get `display: none`) but keeps their state and DOM, and React stops running their effects while hidden, restoring them when the mode becomes `\"visible\"`. It is for a tab or panel the user is likely to come back to, so the draft they typed is still there. Hidden content renders at a lower priority, so it does not slow the visible page.",
           "code": "import { Activity, useState } from 'react';\n\nfunction Draft() {\n  const [text, setText] = useState('');\n  return <input value={text} onChange={(e) => setText(e.target.value)} />;\n}\nexport default function App() {\n  const [shown, setShown] = useState(true);\n  return <><button onClick={() => setShown(!shown)}>toggle</button><Activity mode={shown ? 'visible' : 'hidden'}><Draft /></Activity></>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Priority order: the urgent update first, the transition rebased",
+          "text": "Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, so the page shows the new count with the old tab. Then it renders the transition again on top of the latest state, with the count included, and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.",
+          "code": "import { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [tab, setTab] = useState('home');\n  useEffect(() => { console.log('committed', count, tab); });\n  function handleClick() {\n    startTransition(() => setTab('posts'));\n    setCount(count + 1);\n  }\n  return <button onClick={handleClick}>{count} {tab}</button>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Time slicing: a transition render gives way",
+          "text": "A transition (or deferred) render is cut into slices. React works for about 5 ms (the scheduler's frame interval), then hands control back to the browser so events, timers and painting can run, and continues in the next slice. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.",
+          "code": "import { startTransition, useState } from 'react';\n\nlet timerRan = false;\nfunction Slow({ last }) {\n  for (const end = performance.now() + 8; performance.now() < end; ) {}\n  if (last) console.log('timer ran before the last row:', timerRan);\n  return <i>x</i>;\n}\nexport default function App() {\n  const [rows, setRows] = useState(0);\n  const go = (update) => { timerRan = false; setTimeout(() => { timerRan = true; }, 0); update(); };\n  return <>\n    <button onClick={() => go(() => setRows(4))}>urgent</button><button onClick={() => go(() => startTransition(() => setRows(8)))}>transition</button>\n    {Array.from({ length: rows }, (_, i) => <Slow key={i} last={i === rows - 1} />)}\n  </>;\n}"
         },
         {
           "kind": "watch",
@@ -8720,6 +8747,33 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-transitions-f",
+      "conceptIds": [
+        "react-transitions"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "This tab switch is started by an async transition, and the update after the `await` is not wrapped again. Which statements are true? (go, reply and rows are three clicks, in that order; the third button stands for the data of the new tab.)\n```jsx\nimport { Suspense, use, useState, useTransition } from 'react';\n\nlet reply, rows;\nconst request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));\nfunction Posts() { return <p>{use(data)}</p>; }\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [pending, start] = useTransition();\n  const go = () => start(async () => { await request; setTab('posts'); });\n  return <>\n    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>\n    <span>{pending ? 'pending' : 'idle'}</span>\n    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>\n  </>;\n}\n```",
+      "choices": [
+        "While the request is waiting (after go), `isPending` is true",
+        "After reply, the `loading` fallback is shown and `isPending` is already false",
+        "After reply, `home` stays on screen with `isPending` true until rows arrive",
+        "Wrapping `setTab` in `startTransition` again keeps `home` and `pending` until rows arrive",
+        "The `loading` fallback is shown right after go, before reply"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "Which updates does React still count as part of the transition after an `await`?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "react-s1-error-boundaries-a",
       "conceptIds": [
         "react-error-boundaries"
@@ -8990,6 +9044,53 @@
         "What is interruptible: the render, or the commit?"
       ],
       "difficulty": 3
+    },
+    {
+      "id": "react-s1-concurrent-internals-g",
+      "conceptIds": [
+        "react-concurrent-internals"
+      ],
+      "stage": 1,
+      "type": "mcq",
+      "prompt": "The page has just mounted, so the console shows `committed 0 home`. One click runs `handleClick`. Which lines does the click add to the console?\n```jsx\nimport { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [tab, setTab] = useState('home');\n  useEffect(() => { console.log('committed', count, tab); });\n  function handleClick() {\n    startTransition(() => setTab('posts'));\n    setCount(count + 1);\n  }\n  return <button onClick={handleClick}>{count} {tab}</button>;\n}\n```",
+      "choices": [
+        "`committed 1 posts`, once",
+        "`committed 1 home`, then `committed 1 posts`",
+        "`committed 1 posts`, then `committed 1 home`",
+        "`committed 0 posts`, then `committed 1 posts`"
+      ],
+      "answerKey": {
+        "correct": 1
+      },
+      "hints": [
+        "Which of the two updates is urgent, and what does the later render of the transition include?"
+      ],
+      "difficulty": 4
+    },
+    {
+      "id": "react-s1-concurrent-internals-h",
+      "conceptIds": [
+        "react-concurrent-internals"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "Which statements about priorities and time slicing are true? Pick every one.",
+      "choices": [
+        "An urgent update made after a transition in the same handler is committed first",
+        "The page can be committed showing the new tab with the old count in the example of the last question",
+        "A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go",
+        "Once React has started a commit it may pause it for a timer callback"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          2
+        ]
+      },
+      "hints": [
+        "Which phase is time-sliced: rendering, or committing?"
+      ],
+      "difficulty": 4
     },
     {
       "id": "react-s1-typescript-a",
