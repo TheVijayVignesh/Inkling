@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { freeText, harness, q } from '../stagelib.mjs';
 
 const mark = (file) => `console.log('@@trace ${file}'); `;
@@ -10,11 +9,6 @@ const HOME = `${NAV}Welcome backPick up where you left off in your projects.`;
 const LIST3 = `${NAV}Projects3 shown. Show archivedGo to project number GoWebsite redesignMobile appData pipeline`;
 const LIST5 = `${NAV}Projects5 shown. Hide archivedGo to project number GoWebsite redesignMobile appData pipelineOld intranet (archived)Launch party (archived)`;
 const CRASH = `${NAV}Something went wrong: Project 99 not foundTry again`;
-const ROUTES = 'src/router/Routes.jsx';
-const ROUTES_SRC = readFileSync(new URL('../../repos/react-s3-router/files/src/router/Routes.jsx', import.meta.url), 'utf8');
-// Routes.jsx with the boundary keyed by the path itself (line 22 changed), for the claims about that variant.
-const KEYED_BY_PATH = { [ROUTES]: ROUTES_SRC.replace('key={route.path}', 'key={location.pathname}') };
-const TASKS_TAB = { click: '[aria-label="Sections"] button:nth-child(2)' };
 const GO_99 = [link('/projects'), { input: '[aria-label="Project number"]', value: '99' }, { submit: 'form' }];
 
 export default {
@@ -151,25 +145,6 @@ export default {
           { file: 'src/router/Routes.jsx', name: 'Routes' },
           { file: 'src/router/match.js', name: 'matchPath' },
           { file: 'src/router/ErrorBoundary.jsx', name: 'ErrorBoundary' },
-        ],
-      }),
-    q('q7', 'multi_select', ['react-error-boundaries', 'react-reconciliation', 'react-keys-deep'],
-      'Line 22 keys the error boundary by the route pattern. Which statements are true? (The statements about a changed key describe the file with line 22 reading `<ErrorBoundary key={location.pathname}>`.)',
-      'src/router/Routes.jsx', 4, { correct: [0, 1, 3] },
-      {
-        checks: [
-          { files: KEYED_BY_PATH, entry: 'src/main.jsx', actions: [...GO_99, link('/projects/1')], allowWarnings: true, text: `${NAV}Website redesignoverviewtasks3 open tasks.` },
-          { files: KEYED_BY_PATH, entry: 'src/main.jsx', actions: [link('/projects/1'), TASKS_TAB, link('/projects/2')], text: `${NAV}Mobile appoverviewtasks2 open tasks.` },
-          { entry: 'src/main.jsx', actions: [...GO_99, { click: '[role="alert"] button' }], allowWarnings: true, text: CRASH },
-          { entry: 'src/main.jsx', actions: [link('/projects/1'), TASKS_TAB, link('/projects/2')], text: `${NAV}Mobile appoverviewtasksSet up push notificationsFix the login crash` },
-        ],
-      },
-      {
-        choices: [
-          'Keyed by the path, a quick link from the failing project page to an existing project shows that project.',
-          'Keyed by the path, a learner on the tasks tab of one project who follows a quick link to another project sees the other project on its overview tab.',
-          'As written, pressing Try again on the failing project page makes the project appear.',
-          'As written, a learner on the tasks tab of one project who follows a quick link to another project still sees the tasks tab.',
         ],
       }),
   ],

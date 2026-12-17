@@ -1962,7 +1962,7 @@
         {
           "kind": "explain",
           "title": "Adjust state while rendering, when a key will not do",
-          "text": "Sometimes state must follow a prop but only in part, so a `key` (which resets all of it) is too much. Then store the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state during rendering; React throws that render away and renders again at once, before anything reaches the screen, so there is no stale frame like the effect version has. The guard is required (without it the component would update itself forever) and it only works for the component's own state.",
+          "text": "Sometimes state must follow a prop only in part, so a `key` (which resets all the state below it) is too much. Then keep the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state while rendering: React discards that render's output and renders it again at once, before its children and before anything reaches the screen, so there is no stale frame as with an effect. The condition is required (without it the update repeats forever), and only the component's own state may be set this way. react.dev calls the pattern rare: try a `key` or a value computed during render first.",
           "code": "import { useState } from 'react';\n\nfunction List({ items }) {\n  const [prev, setPrev] = useState(items);\n  const [picked, setPicked] = useState(items[0]);\n  if (items !== prev) {\n    setPrev(items);\n    setPicked(items[0]);\n  }\n  console.log('render', items.join(), picked);\n  return <p>{picked}</p>;\n}\nexport default function App() {\n  const [items, setItems] = useState(['a', 'b']);\n  return <><button onClick={() => setItems(['x', 'y'])}>swap</button><List items={items} /></>;\n}"
         },
         {
@@ -3308,8 +3308,14 @@
         {
           "kind": "explain",
           "title": "A rejected promise goes to an error boundary",
-          "text": "If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both, with the error boundary outside the `Suspense` so that it covers the content too. `use` never returns the error as a value.",
+          "text": "If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both (react.dev's example puts the error boundary around the `Suspense`). `use` never returns the error as a value, and it may not be called inside `try`/`catch`. To show a value instead of failing, give `use` a promise that already handles the rejection, such as `promise.catch(() => 'unknown')`.",
           "code": "import { Component, Suspense, use } from 'react';\n\nclass Boundary extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }\n}\nconst user = new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 600));\n\nfunction Name() { return <b>{use(user)}</b>; }\nexport default function App() {\n  return <Boundary><Suspense fallback={<p>Loading...</p>}><Name /></Suspense></Boundary>;\n}"
+        },
+        {
+          "kind": "explain",
+          "title": "Reveal throttling: content that arrives close together appears together",
+          "text": "When content behind a fallback that is already on screen becomes ready, React does not always reveal it at once: it holds the reveal until about 300 ms after the last fallback appeared, so pieces that arrive close together show up in one step instead of popping in one by one. Below, the details are ready the moment the page is shown, yet they appear about 300 ms later. The 300 ms is `FALLBACK_THROTTLE_MS` in react-dom 19.3.1: an implementation detail, not a documented guarantee, so never time anything by it. The run prints a yes or no rather than the milliseconds, which vary.",
+          "code": "import { Suspense, use, useEffect } from 'react';\n\nlet openInner, shownAt;\nconst page = new Promise((r) => setTimeout(r, 100)), details = new Promise((r) => (openInner = r));\nfunction Page({ children }) {\n  use(page);\n  useEffect(() => { shownAt = performance.now(); openInner('details'); }, []);\n  return <>page {children}</>;\n}\nfunction Details() {\n  useEffect(() => console.log('details held back 200 ms or more:', performance.now() - shownAt >= 200), []);\n  return <b>{use(details)}</b>;\n}\nexport default function App() {\n  return <Suspense fallback=\"loading page\"><Page><Suspense fallback=\"loading details\"><Details /></Suspense></Page></Suspense>;\n}"
         },
         {
           "kind": "watch",
@@ -3393,13 +3399,13 @@
         {
           "kind": "explain",
           "title": "Async transitions: set the result inside another transition",
-          "text": "`startTransition` accepts an async function, and `isPending` stays true until that function has finished, which suits a save or a slow request. But React follows the transition only up to the first `await`: a `set` call after it is an ordinary urgent update, so `isPending` is already false and a tab that suspends shows its fallback. Wrap the update after each `await` in `startTransition` again, as here. Click go, reply, then rows (they stand for the request and the data).",
+          "text": "`startTransition` accepts an async function (an Action). `isPending` turns true at once and stays true until the function has finished and the updates it marked are on screen, which suits a save or a slow request. But React can only mark the updates made before the first `await`: JavaScript loses the transition's context there, so a `set` call after it is an ordinary urgent update. A tab that suspends then shows its fallback, and since the function has returned, `isPending` is false. Wrap each update after an `await` in `startTransition` again, as here (react.dev calls this a known limitation). Click go, reply, then rows (they stand for the request and the data).",
           "code": "import { Suspense, startTransition, use, useState, useTransition } from 'react';\n\nlet reply, rows;\nconst request = new Promise((r) => (reply = r)), data = new Promise((r) => (rows = r));\nfunction Posts() { return <p>{use(data)}</p>; }\n\nexport default function App() {\n  const [tab, setTab] = useState('home');\n  const [pending, start] = useTransition();\n  const go = () => start(async () => { await request; startTransition(() => setTab('posts')); });\n  return <>\n    <button onClick={go}>go</button><button onClick={() => reply()}>reply</button><button onClick={() => rows('posts loaded')}>rows</button>\n    <span>{pending ? 'pending' : 'idle'}</span>\n    <Suspense fallback={<i>loading</i>}>{tab === 'home' ? <p>home</p> : <Posts />}</Suspense>\n  </>;\n}"
         },
         {
           "kind": "explain",
-          "title": "Transitions in flight finish together",
-          "text": "While several transitions are in flight, React batches them: their results appear together, when the last one is ready. Below, x is answered first, yet its `isPending` and its new value wait for y. The react.dev reference for `startTransition` lists this as a current limitation. So a slow transition can hold back a fast one that started at about the same time; if they must not wait for each other, they should not both be transitions.",
+          "title": "While an Action runs, other transitions wait for it",
+          "text": "While an async transition (an Action) is still running, React gathers the transitions started meanwhile into one batch: they share one pending state, and their results are committed together once all of them have finished. Below, x is answered first, yet its `isPending` and its new value wait for y. react.dev lists this batching as a current limitation that may be removed. Measured on 19.3.1: two plain (synchronous) transitions that suspend on different data are revealed separately, so here it is the running Action that holds the others back. Treat both as this version's behaviour, not a guarantee: a quick update started next to a slow Action can wait for it.",
           "code": "import { startTransition, useState, useTransition } from 'react';\n\nconst gate = () => { let open; return [new Promise((r) => (open = r)), () => open()]; };\nconst [xDone, finishX] = gate(), [yDone, finishY] = gate();\n\nexport default function App() {\n  const [x, setX] = useState('-'), [y, setY] = useState('-');\n  const [px, runX] = useTransition(), [py, runY] = useTransition();\n  return <>\n    <button onClick={() => runX(async () => { await xDone; startTransition(() => setX('x done')); })}>x</button>\n    <button onClick={() => runY(async () => { await yDone; startTransition(() => setY('y done')); })}>y</button>\n    <button onClick={finishX}>finish x</button><button onClick={finishY}>finish y</button>\n    <p>{'X ' + (px ? 'pending' : x) + ' / Y ' + (py ? 'pending' : y)}</p>\n  </>;\n}"
         },
         {
@@ -3449,7 +3455,8 @@
         "react-s1-error-boundaries-d",
         "react-s1-error-boundaries-e",
         "react-s1-error-boundaries-f",
-        "react-s1-error-boundaries-g"
+        "react-s1-error-boundaries-g",
+        "react-s1-error-boundaries-h"
       ],
       "steps": [
         {
@@ -3567,13 +3574,13 @@
         {
           "kind": "explain",
           "title": "Priority order: the urgent update first, the transition rebased",
-          "text": "Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, so the page shows the new count with the old tab. Then it renders the transition again on top of the latest state, with the count included, and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.",
+          "text": "Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, skipping the transition, so the page shows the new count with the old tab. Then it renders the transition: it replays the queued updates in the order they were made (the transition is rebased), so this render includes the count too and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.",
           "code": "import { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [tab, setTab] = useState('home');\n  useEffect(() => { console.log('committed', count, tab); });\n  function handleClick() {\n    startTransition(() => setTab('posts'));\n    setCount(count + 1);\n  }\n  return <button onClick={handleClick}>{count} {tab}</button>;\n}"
         },
         {
           "kind": "explain",
           "title": "Time slicing: a transition render gives way",
-          "text": "A transition (or deferred) render is cut into slices. React works for about 5 ms (the scheduler's frame interval), then hands control back to the browser so events, timers and painting can run, and continues in the next slice. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.",
+          "text": "A transition (or deferred) render is cut into slices. Between components React checks the clock; once its slice is used up it hands control back to the browser so events, timers and painting can run, then continues (one slow component is never split). In 19.3.1 a slice is 5 ms (`frameInterval` in the `scheduler` package): an implementation detail, not a documented number, that can change. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.",
           "code": "import { startTransition, useState } from 'react';\n\nlet timerRan = false;\nfunction Slow({ last }) {\n  for (const end = performance.now() + 8; performance.now() < end; ) {}\n  if (last) console.log('timer ran before the last row:', timerRan);\n  return <i>x</i>;\n}\nexport default function App() {\n  const [rows, setRows] = useState(0);\n  const go = (update) => { timerRan = false; setTimeout(() => { timerRan = true; }, 0); update(); };\n  return <>\n    <button onClick={() => go(() => setRows(4))}>urgent</button><button onClick={() => go(() => startTransition(() => setRows(8)))}>transition</button>\n    {Array.from({ length: rows }, (_, i) => <Slow key={i} last={i === rows - 1} />)}\n  </>;\n}"
         },
         {
@@ -8923,6 +8930,34 @@
       "difficulty": 3
     },
     {
+      "id": "react-s1-error-boundaries-h",
+      "conceptIds": [
+        "react-error-boundaries"
+      ],
+      "stage": 1,
+      "type": "multi_select",
+      "prompt": "A route page sits in an error boundary keyed by the route's pattern, the way a small router might write it. The three buttons stand for links. Which statements are true? (The statements about `key={path}` describe the same code with only the boundary's key changed.)\n```jsx\nimport { Component, useState } from 'react';\nconst names = { 1: 'Site', 2: 'App' }, pattern = '/projects/:id';\nclass Boundary extends Component {\n  state = { error: null };\n  static getDerivedStateFromError(error) { return { error }; }\n  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }\n}\nfunction Project({ id }) {\n  const [tab, setTab] = useState('overview');\n  if (!names[id]) throw new Error('no project ' + id);\n  return <p>{names[id]} <button onClick={() => setTab('tasks')}>{tab}</button></p>;\n}\nexport default function App() {\n  const [path, setPath] = useState('/projects/1');\n  const links = ['/projects/1', '/projects/2', '/projects/9'].map((p) => <button key={p} onClick={() => setPath(p)}>{p}</button>);\n  return <>{links}<Boundary key={pattern}><Project id={path.split('/')[2]} /></Boundary></>;\n}\n```",
+      "choices": [
+        "As written, after the link to `/projects/9` fails, the link to `/projects/2` still shows the failure",
+        "With `key={path}`, the link to `/projects/2` after the failure shows that project",
+        "With `key={path}`, a project switched to its tasks tab still shows the tasks tab after the link to the other project",
+        "As written, a project switched to its tasks tab still shows the tasks tab after the link to the other project",
+        "With `key={path}`, the boundary starts fresh on each link, but `Project` keeps its state"
+      ],
+      "answerKey": {
+        "correct": [
+          0,
+          1,
+          3
+        ]
+      },
+      "hints": [
+        "What does React compare to decide that the boundary is still the same component?",
+        "What else lives inside the boundary besides the error?"
+      ],
+      "difficulty": 4
+    },
+    {
       "id": "react-s1-concurrent-internals-a",
       "conceptIds": [
         "react-concurrent-internals"
@@ -9052,18 +9087,18 @@
       ],
       "stage": 1,
       "type": "mcq",
-      "prompt": "The page has just mounted, so the console shows `committed 0 home`. One click runs `handleClick`. Which lines does the click add to the console?\n```jsx\nimport { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [count, setCount] = useState(0);\n  const [tab, setTab] = useState('home');\n  useEffect(() => { console.log('committed', count, tab); });\n  function handleClick() {\n    startTransition(() => setTab('posts'));\n    setCount(count + 1);\n  }\n  return <button onClick={handleClick}>{count} {tab}</button>;\n}\n```",
+      "prompt": "The page has just mounted, so the console shows `committed \"\"`. One click runs `handleClick`. Which lines does the click add to the console?\n```jsx\nimport { startTransition, useEffect, useState } from 'react';\n\nexport default function App() {\n  const [log, setLog] = useState('');\n  useEffect(() => { console.log('committed', JSON.stringify(log)); });\n  function handleClick() {\n    startTransition(() => setLog((l) => l + 'T'));\n    setLog((l) => l + 'U');\n  }\n  return <button onClick={handleClick}>{log || 'start'}</button>;\n}\n```",
       "choices": [
-        "`committed 1 posts`, once",
-        "`committed 1 home`, then `committed 1 posts`",
-        "`committed 1 posts`, then `committed 1 home`",
-        "`committed 0 posts`, then `committed 1 posts`"
+        "`committed \"TU\"`, once",
+        "`committed \"U\"`, then `committed \"TU\"`",
+        "`committed \"U\"`, then `committed \"UT\"`",
+        "`committed \"T\"`, then `committed \"TU\"`"
       ],
       "answerKey": {
         "correct": 1
       },
       "hints": [
-        "Which of the two updates is urgent, and what does the later render of the transition include?"
+        "Which update is urgent, and in which order does the later transition render apply the queued updates?"
       ],
       "difficulty": 4
     },
@@ -9077,7 +9112,7 @@
       "prompt": "Which statements about priorities and time slicing are true? Pick every one.",
       "choices": [
         "An urgent update made after a transition in the same handler is committed first",
-        "The page can be committed showing the new tab with the old count in the example of the last question",
+        "When one handler queues a transition and then an urgent update, the page can be committed with the transition's update but without the urgent one",
         "A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go",
         "Once React has started a commit it may pause it for a timer callback"
       ],
@@ -11056,36 +11091,6 @@
           "name": "ErrorBoundary"
         }
       ]
-    },
-    {
-      "id": "react-s3-router-q7",
-      "conceptIds": [
-        "react-error-boundaries",
-        "react-reconciliation",
-        "react-keys-deep"
-      ],
-      "stage": 3,
-      "type": "multi_select",
-      "prompt": "Line 22 keys the error boundary by the route pattern. Which statements are true? (The statements about a changed key describe the file with line 22 reading `<ErrorBoundary key={location.pathname}>`.)",
-      "codeRef": {
-        "repoId": "react-s3-router",
-        "file": "src/router/Routes.jsx"
-      },
-      "choices": [
-        "Keyed by the path, a quick link from the failing project page to an existing project shows that project.",
-        "Keyed by the path, a learner on the tasks tab of one project who follows a quick link to another project sees the other project on its overview tab.",
-        "As written, pressing Try again on the failing project page makes the project appear.",
-        "As written, a learner on the tasks tab of one project who follows a quick link to another project still sees the tasks tab."
-      ],
-      "answerKey": {
-        "correct": [
-          0,
-          1,
-          3
-        ]
-      },
-      "hints": [],
-      "difficulty": 4
     },
     {
       "id": "react-s3-search-q1",

@@ -5,7 +5,7 @@ checked when the pack was built; the build fails on any mismatch.
 
 Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, the same transform and React build the learner's browser runs.
 
-283 questions over 44 concepts. mcq correct positions: {"0":22,"1":27,"2":21,"3":20}.
+284 questions over 44 concepts. mcq correct positions: {"0":22,"1":27,"2":21,"3":20}.
 
 | Question | Type | Verified by | Result |
 |---|---|---|---|
@@ -246,6 +246,7 @@ Execution engine: react@19.3.1 (development build) + sucrase@3.35.1 on jsdom, th
 | `react-s1-error-boundaries-e` | spot_error | execution (React, jsdom) | faulty ≠ intended; line 7 fixed = intended |
 | `react-s1-error-boundaries-f` | multi_select | reasoning | see reasoning |
 | `react-s1-error-boundaries-g` | mcq | execution (React, jsdom) | 1 check(s) pass |
+| `react-s1-error-boundaries-h` | multi_select | execution (React, jsdom) | 4 check(s) pass |
 | `react-s1-concurrent-internals-a` | mcq | reasoning | see reasoning |
 | `react-s1-concurrent-internals-b` | predict_output | execution (React, jsdom) | output matches the run |
 | `react-s1-concurrent-internals-c` | fill_blank | execution (React, jsdom) | filled code gives the expected result |

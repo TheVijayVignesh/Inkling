@@ -8,17 +8,31 @@ const NEXT = { click: 'nav button:nth-child(2)' };
 const PREV = { click: 'nav button:nth-child(1)' };
 
 // Scripts that drive the app with the Testing Library, so that two changes can overlap (an action always waits for the page to go quiet).
+// The app's own timers (the 30 ms debounce, the fake API's 60 ms answer) run on a virtual clock that only the script advances, so
+// the order of debounce, request, abort and answer is the same on every run, however busy the machine (real sleeps flipped under
+// load: expert review 2026-11-10). React's scheduler keeps the real timers it found at import; `settle` gives it event-loop turns.
 const SCRIPT_HEAD = `import { render, screen, fireEvent } from '@testing-library/react';
 import App from './src/App';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let now = 0, seq = 0;
+const timers = new Map();
+globalThis.setTimeout = (fn, ms = 0) => (timers.set(++seq, { fn, at: now + Number(ms || 0) }), seq);
+globalThis.clearTimeout = (id) => void timers.delete(id);
+const settle = async () => { for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r)); };
+const due = (end) => [...timers].filter(([, t]) => t.at <= end).sort(([a, x], [b, y]) => x.at - y.at || a - b)[0];
+const advance = async (ms) => {
+  const end = now + ms;
+  for (let next = due(end); next; next = due(end)) (timers.delete(next[0]), (now = next[1].at), next[1].fn(), await settle());
+  now = end;
+};
 render(<App debounceMs={30} />);
+await settle();
 const box = screen.getByLabelText('Search books');
-const change = (value) => fireEvent.change(box, { target: { value } });
+const change = async (value) => { fireEvent.change(box, { target: { value } }); await settle(); };
 `;
-const FAST_TYPING = { '__fast.jsx': `${SCRIPT_HEAD}for (const v of ['a', 'at', 'atw']) {\n  change(v);\n  await sleep(10);\n}\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
-// Wait until the first request is really in flight (the status line says so) instead of guessing it with a sleep: the overlap is then the same on a busy machine.
-const OVERLAP = { '__overlap.jsx': `${SCRIPT_HEAD}change('at');\nfor (let i = 0; i < 100 && screen.getByRole('status').textContent !== 'Searching…'; i++) await sleep(2);\nchange('atw');\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
-const CLEAR = { '__clear.jsx': `${SCRIPT_HEAD}change('atw');\nawait sleep(300);\nfireEvent.click(screen.getByText('Clear'));\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
+const FAST_TYPING = { '__fast.jsx': `${SCRIPT_HEAD}for (const v of ['a', 'at', 'atw']) {\n  await change(v);\n  await advance(10);\n}\nawait advance(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
+// At 30 ms the debounce sends "at" (answer due at 90); "atw" is typed then, so its debounce fires at 60, while "at" is in flight.
+const OVERLAP = { '__overlap.jsx': `${SCRIPT_HEAD}await change('at');\nawait advance(30);\nawait change('atw');\nawait advance(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
+const CLEAR = { '__clear.jsx': `${SCRIPT_HEAD}await change('atw');\nawait advance(300);\nfireEvent.click(screen.getByText('Clear'));\nawait settle();\nawait advance(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
 
 export default {
   id: 'react-s3-search',

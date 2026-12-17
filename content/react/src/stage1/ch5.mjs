@@ -36,7 +36,42 @@ export default function App() {
   }
   return <button onClick={handleClick}>{count} {tab}</button>;
 }`;
-const SLICING = `import { startTransition, useState } from 'react';
+// Check g: a variant of the lesson's priority example (whose output the lesson prints), with both updates on one string, so the
+// answer turns on the order in which the transition render replays the queue.
+const REBASE = `import { startTransition, useEffect, useState } from 'react';
+
+export default function App() {
+  const [log, setLog] = useState('');
+  useEffect(() => { console.log('committed', JSON.stringify(log)); });
+  function handleClick() {
+    startTransition(() => setLog((l) => l + 'T'));
+    setLog((l) => l + 'U');
+  }
+  return <button onClick={handleClick}>{log || 'start'}</button>;
+}`;
+// Check h of react-error-boundaries: a route page in a boundary keyed by the route pattern (the router repo keys its boundary
+// the same way). The statements about key={path} are run on the same code with only that key changed.
+const EB_KEY = `import { Component, useState } from 'react';
+const names = { 1: 'Site', 2: 'App' }, pattern = '/projects/:id';
+class Boundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() { return this.state.error ? <p>Failed: {this.state.error.message}</p> : this.props.children; }
+}
+function Project({ id }) {
+  const [tab, setTab] = useState('overview');
+  if (!names[id]) throw new Error('no project ' + id);
+  return <p>{names[id]} <button onClick={() => setTab('tasks')}>{tab}</button></p>;
+}
+export default function App() {
+  const [path, setPath] = useState('/projects/1');
+  const links = ['/projects/1', '/projects/2', '/projects/9'].map((p) => <button key={p} onClick={() => setPath(p)}>{p}</button>);
+  return <>{links}<Boundary key={pattern}><Project id={path.split('/')[2]} /></Boundary></>;
+}`;
+const EB_KEY_PATH = EB_KEY.replace('<Boundary key={pattern}>', '<Boundary key={path}>');
+const TO_2 = { click: '#root > button:nth-child(2)' }, TO_9 = { click: '#root > button:nth-child(3)' }, TASKS = { click: 'p button' };
+const LINKS = '/projects/1/projects/2/projects/9';
+const SLICING =`import { startTransition, useState } from 'react';
 
 let timerRan = false;
 function Slow({ last }) {
@@ -618,6 +653,20 @@ createRoot(document.getElementById('root'), {
           }],
         },
       ),
+      multi(
+        'h',
+        4,
+        'A route page sits in an error boundary keyed by the route\'s pattern, the way a small router might write it. The three buttons stand for links. Which statements are true? (The statements about `key={path}` describe the same code with only the boundary\'s key changed.)\n' + F(EB_KEY),
+        ['As written, after the link to `/projects/9` fails, the link to `/projects/2` still shows the failure', 'With `key={path}`, the link to `/projects/2` after the failure shows that project', 'With `key={path}`, a project switched to its tasks tab still shows the tasks tab after the link to the other project', 'As written, a project switched to its tasks tab still shows the tasks tab after the link to the other project', 'With `key={path}`, the boundary starts fresh on each link, but `Project` keeps its state'],
+        [0, 1, 3],
+        ['What does React compare to decide that the boundary is still the same component?', 'What else lives inside the boundary besides the error?'],
+        { checks: [
+          { files: app(EB_KEY), actions: [TO_9, TO_2], text: LINKS + 'Failed: no project 9', warns: 'Caught by an error boundary', allowWarnings: true },
+          { files: app(EB_KEY_PATH), actions: [TO_9, TO_2], text: LINKS + 'App overview', warns: 'Caught by an error boundary', allowWarnings: true },
+          { files: app(EB_KEY_PATH), actions: [TASKS, TO_2], texts: [LINKS + 'Site overview', LINKS + 'Site tasks', LINKS + 'App overview'] },
+          { files: app(EB_KEY), actions: [TASKS, TO_2], texts: [LINKS + 'Site overview', LINKS + 'Site tasks', LINKS + 'App tasks'] },
+        ] },
+      ),
     ],
   },
 
@@ -729,17 +778,17 @@ export default function App() { return <><button onClick={change}>change</button
       mcq(
         'g',
         4,
-        'The page has just mounted, so the console shows `committed 0 home`. One click runs `handleClick`. Which lines does the click add to the console?\n' + F(PRIORITY),
-        ['`committed 1 posts`, once', '`committed 1 home`, then `committed 1 posts`', '`committed 1 posts`, then `committed 1 home`', '`committed 0 posts`, then `committed 1 posts`'],
+        'The page has just mounted, so the console shows `committed ""`. One click runs `handleClick`. Which lines does the click add to the console?\n' + F(REBASE),
+        ['`committed "TU"`, once', '`committed "U"`, then `committed "TU"`', '`committed "U"`, then `committed "UT"`', '`committed "T"`, then `committed "TU"`'],
         1,
-        ['Which of the two updates is urgent, and what does the later render of the transition include?'],
-        { checks: [{ files: app(PRIORITY), actions: clicks(1), output: 'committed 0 home\ncommitted 1 home\ncommitted 1 posts' }] },
+        ['Which update is urgent, and in which order does the later transition render apply the queued updates?'],
+        { checks: [{ files: app(REBASE), actions: clicks(1), output: 'committed ""\ncommitted "U"\ncommitted "TU"' }] },
       ),
       multi(
         'h',
         4,
         'Which statements about priorities and time slicing are true? Pick every one.',
-        ['An urgent update made after a transition in the same handler is committed first', 'The page can be committed showing the new tab with the old count in the example of the last question', 'A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go', 'Once React has started a commit it may pause it for a timer callback'],
+        ['An urgent update made after a transition in the same handler is committed first', 'When one handler queues a transition and then an urgent update, the page can be committed with the transition\'s update but without the urgent one', 'A transition render can pause so that a timer callback runs before the render finishes; the same update made urgently renders in one go', 'Once React has started a commit it may pause it for a timer callback'],
         [0, 2],
         ['Which phase is time-sliced: rendering, or committing?'],
         { checks: [

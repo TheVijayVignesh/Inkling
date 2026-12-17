@@ -254,7 +254,7 @@ export default function App() {
     ),
     explain(
       'A rejected promise goes to an error boundary',
-      'If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both, with the error boundary outside the `Suspense` so that it covers the content too. `use` never returns the error as a value.',
+      'If the promise given to `use` rejects, `use` throws the rejection while the component renders, and the nearest error boundary above it shows its fallback, exactly as for any error thrown in render. `Suspense` handles waiting and an error boundary handles failing, so a data component usually has both (react.dev\'s example puts the error boundary around the `Suspense`). `use` never returns the error as a value, and it may not be called inside `try`/`catch`. To show a value instead of failing, give `use` a promise that already handles the rejection, such as `promise.catch(() => \'unknown\')`.',
       J`
 import { Component, Suspense, use } from 'react';
 
@@ -271,6 +271,29 @@ export default function App() {
 }
 `,
       { actions: [{ wait: 800 }], texts: ['Loading...', 'Failed: offline'], warns: 'Caught by an error boundary', allowWarnings: true },
+    ),
+    explain(
+      'Reveal throttling: content that arrives close together appears together',
+      'When content behind a fallback that is already on screen becomes ready, React does not always reveal it at once: it holds the reveal until about 300 ms after the last fallback appeared, so pieces that arrive close together show up in one step instead of popping in one by one. Below, the details are ready the moment the page is shown, yet they appear about 300 ms later. The 300 ms is `FALLBACK_THROTTLE_MS` in react-dom 19.3.1: an implementation detail, not a documented guarantee, so never time anything by it. The run prints a yes or no rather than the milliseconds, which vary.',
+      J`
+import { Suspense, use, useEffect } from 'react';
+
+let openInner, shownAt;
+const page = new Promise((r) => setTimeout(r, 100)), details = new Promise((r) => (openInner = r));
+function Page({ children }) {
+  use(page);
+  useEffect(() => { shownAt = performance.now(); openInner('details'); }, []);
+  return <>page {children}</>;
+}
+function Details() {
+  useEffect(() => console.log('details held back 200 ms or more:', performance.now() - shownAt >= 200), []);
+  return <b>{use(details)}</b>;
+}
+export default function App() {
+  return <Suspense fallback="loading page"><Page><Suspense fallback="loading details"><Details /></Suspense></Page></Suspense>;
+}
+`,
+      { actions: [{ wait: 1000 }], output: 'details held back 200 ms or more: true' },
     ),
     watch('Render the snippet: the first part appears while the second still shows its own fallback, then the second fills in. Change the delays in the Experiment console and render again to change the order.'),
     gotcha(
@@ -361,7 +384,7 @@ export default function App() {
     ),
     explain(
       'Async transitions: set the result inside another transition',
-      '`startTransition` accepts an async function, and `isPending` stays true until that function has finished, which suits a save or a slow request. But React follows the transition only up to the first `await`: a `set` call after it is an ordinary urgent update, so `isPending` is already false and a tab that suspends shows its fallback. Wrap the update after each `await` in `startTransition` again, as here. Click go, reply, then rows (they stand for the request and the data).',
+      '`startTransition` accepts an async function (an Action). `isPending` turns true at once and stays true until the function has finished and the updates it marked are on screen, which suits a save or a slow request. But React can only mark the updates made before the first `await`: JavaScript loses the transition\'s context there, so a `set` call after it is an ordinary urgent update. A tab that suspends then shows its fallback, and since the function has returned, `isPending` is false. Wrap each update after an `await` in `startTransition` again, as here (react.dev calls this a known limitation). Click go, reply, then rows (they stand for the request and the data).',
       J`
 import { Suspense, startTransition, use, useState, useTransition } from 'react';
 
@@ -383,8 +406,8 @@ export default function App() {
       { actions: [{ click: 'button' }, { click: 'button ~ button' }, { click: 'button ~ button ~ button' }], texts: ['goreplyrowsidlehome', 'goreplyrowspendinghome', 'goreplyrowspendinghome', 'goreplyrowsidleposts loaded'] },
     ),
     explain(
-      'Transitions in flight finish together',
-      'While several transitions are in flight, React batches them: their results appear together, when the last one is ready. Below, x is answered first, yet its `isPending` and its new value wait for y. The react.dev reference for `startTransition` lists this as a current limitation. So a slow transition can hold back a fast one that started at about the same time; if they must not wait for each other, they should not both be transitions.',
+      'While an Action runs, other transitions wait for it',
+      'While an async transition (an Action) is still running, React gathers the transitions started meanwhile into one batch: they share one pending state, and their results are committed together once all of them have finished. Below, x is answered first, yet its `isPending` and its new value wait for y. react.dev lists this batching as a current limitation that may be removed. Measured on 19.3.1: two plain (synchronous) transitions that suspend on different data are revealed separately, so here it is the running Action that holds the others back. Treat both as this version\'s behaviour, not a guarantee: a quick update started next to a slow Action can wait for it.',
       J`
 import { startTransition, useState, useTransition } from 'react';
 
@@ -602,7 +625,7 @@ export default function App() {
     ),
     explain(
       'Priority order: the urgent update first, the transition rebased',
-      'Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, so the page shows the new count with the old tab. Then it renders the transition again on top of the latest state, with the count included, and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.',
+      'Each update gets a lane. Here a handler queues a transition first and an urgent `setCount` second. React still renders and commits the urgent one first, skipping the transition, so the page shows the new count with the old tab. Then it renders the transition: it replays the queued updates in the order they were made (the transition is rebased), so this render includes the count too and commits `1 posts`. The page never shows the new tab with the old count. The effect logs every commit.',
       J`
 import { startTransition, useEffect, useState } from 'react';
 
@@ -621,7 +644,7 @@ export default function App() {
     ),
     explain(
       'Time slicing: a transition render gives way',
-      'A transition (or deferred) render is cut into slices. React works for about 5 ms (the scheduler\'s frame interval), then hands control back to the browser so events, timers and painting can run, and continues in the next slice. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.',
+      'A transition (or deferred) render is cut into slices. Between components React checks the clock; once its slice is used up it hands control back to the browser so events, timers and painting can run, then continues (one slow component is never split). In 19.3.1 a slice is 5 ms (`frameInterval` in the `scheduler` package): an implementation detail, not a documented number, that can change. An urgent update is rendered in one go. Each `Slow` row below busy-waits 8 ms. A timer set at the click runs in the middle of the transition render, before its last row, but only after the urgent render has finished.',
       J`
 import { startTransition, useState } from 'react';
 

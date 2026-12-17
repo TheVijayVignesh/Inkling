@@ -394,7 +394,7 @@ export default function App() {
     ),
     explain(
       'Adjust state while rendering, when a key will not do',
-      'Sometimes state must follow a prop but only in part, so a `key` (which resets all of it) is too much. Then store the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state during rendering; React throws that render away and renders again at once, before anything reaches the screen, so there is no stale frame like the effect version has. The guard is required (without it the component would update itself forever) and it only works for the component\'s own state.',
+      'Sometimes state must follow a prop only in part, so a `key` (which resets all the state below it) is too much. Then keep the previous prop in state and compare in the body: `if (items !== prev) { setPrev(items); setPicked(items[0]); }`. A component may set its own state while rendering: React discards that render\'s output and renders it again at once, before its children and before anything reaches the screen, so there is no stale frame as with an effect. The condition is required (without it the update repeats forever), and only the component\'s own state may be set this way. react.dev calls the pattern rare: try a `key` or a value computed during render first.',
       J`
 import { useState } from 'react';
 
