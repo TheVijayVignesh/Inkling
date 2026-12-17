@@ -1,7 +1,8 @@
 // The REAL React curriculum in the shipped app (public/content/react, app on 4174, curriculum-* projects): its island on the world
-// map and its Today page (no bosses yet: an honest "No bosses yet", not an error), a Stage 1 lesson that renders its code and its
+// map and its Today page with its three bosses, a Stage 1 lesson that renders its code and its
 // checks and renders a snippet in the sandbox frame, a predict check graded against a real render, and a Stage 2 repo that opens in
-// The Study with the React console (a repo component rendered in the preview).
+// The Study with the React console (a repo component rendered in the preview); each boss arena loads with its own art, and a boss console renders its
+// driver and shows the bug.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { ContentPack, Question, Repo } from '../../src/lib/types';
@@ -12,17 +13,17 @@ const ROOT = 'public/content/react';
 const pack = JSON.parse(readFileSync(`${ROOT}/pack.json`, 'utf8')) as ContentPack;
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
-test('React is on the world map with its counts and opens its page: no bosses yet, and Stage 4 says so too', async ({ page }) => {
+test('React is on the world map with its counts and opens its page: its three bosses in the gallery and on Stage 4', async ({ page }) => {
   await page.goto('/#/');
   await expect(page.getByTestId('island-react')).toContainText(`${pack.concepts.length} concepts`);
   await expect(page.getByTestId('island-react')).toContainText('after JavaScript');
   await page.getByTestId('island-react').click();
   await expect(page.getByTestId('track-title')).toHaveText('React');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here/);
-  expect(pack.issues).toHaveLength(0);
-  await expect(page.getByTestId('boss-gallery')).toContainText('No bosses yet.');
+  expect(pack.issues).toHaveLength(3);
+  for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);
   await page.goto('/#/stage?track=react&n=4');
-  await expect(page.getByTestId('stage-bosses')).toContainText('No bosses yet.');
+  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
   await page.goto('/#/skills?track=react');
   await expect(page.getByRole('heading', { name: 'Skill map' })).toBeVisible();
 });
@@ -95,13 +96,40 @@ async function seedUpTo(page: Page, stage: number) {
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
-test('answering every auto-graded question opens each stage in turn (a concept a stage asks little about needs all of it), and Stage 4 opens onto "No bosses yet"', async ({ page }) => {
+test('answering every auto-graded question opens each stage in turn (a concept a stage asks little about needs all of it), and Stage 4 opens onto its bosses', async ({ page }) => {
   await seedUpTo(page, 3);
   await page.goto('/#/stage?track=react&n=3');
   await expect(page.getByTestId('stage-status')).toContainText(/Cleared/i);
   await page.goto('/#/stage?track=react&n=4');
   await expect(page.getByTestId('stage-status')).not.toContainText(/LOCKED/);
-  await expect(page.getByTestId('stage-bosses')).toContainText('No bosses yet.');
-  await page.goto('/#/track?track=react');
-  await expect(page.getByTestId('boss-gallery')).toContainText('No bosses yet.');
+  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
+});
+
+for (const issue of pack.issues)
+  test(`the react boss "${issue.title}" loads with its own art and arena`, async ({ page }) => {
+    await seedUpTo(page, 3);
+    await page.goto(`/#/boss?id=${issue.id}`);
+    await expect(page.getByRole('heading', { name: issue.title })).toBeVisible();
+    await page.getByRole('button', { name: 'Start the fight' }).click();
+    const bar = page.getByTestId('boss-bar');
+    const arena = await bar.getAttribute('data-arena');
+    expect(arena).toBeTruthy();
+    await expect(bar.locator(`svg[data-scene="${arena}"]`)).toHaveCount(1);
+    expect(issue.art).toBeTruthy();
+    await expect(bar.locator('svg').first()).toBeVisible();
+  });
+
+test('in a React boss fight the console renders the Inkling driver, and the browser frame shows the bug the build recorded', async ({ page }) => {
+  test.setTimeout(120_000);
+  // jotai #3371: the driver shims `process` for the frame; the second reader of the label misses the onMount update.
+  await seedUpTo(page, 3);
+  await page.goto('/#/boss?id=react-boss-jotai-3371');
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await page.getByRole('tab', { name: 'Console' }).click();
+  const con = page.getByTestId('react-console');
+  await con.getByLabel('Render a repo component').selectOption('inkling-driver.jsx');
+  await con.getByRole('button', { name: 'Run', exact: true }).click();
+  const frame = con.frameLocator('iframe[title="Component preview"]');
+  await expect(frame.getByText('Header: Ada is online')).toBeVisible({ timeout: 60_000 });
+  await expect(frame.getByText('Footer: Ada is checking')).toBeVisible();
 });
