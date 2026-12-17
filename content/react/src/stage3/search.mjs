@@ -16,7 +16,8 @@ const box = screen.getByLabelText('Search books');
 const change = (value) => fireEvent.change(box, { target: { value } });
 `;
 const FAST_TYPING = { '__fast.jsx': `${SCRIPT_HEAD}for (const v of ['a', 'at', 'atw']) {\n  change(v);\n  await sleep(10);\n}\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
-const OVERLAP = { '__overlap.jsx': `${SCRIPT_HEAD}change('at');\nawait sleep(50);\nchange('atw');\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
+// Wait until the first request is really in flight (the status line says so) instead of guessing it with a sleep: the overlap is then the same on a busy machine.
+const OVERLAP = { '__overlap.jsx': `${SCRIPT_HEAD}change('at');\nfor (let i = 0; i < 100 && screen.getByRole('status').textContent !== 'Searching…'; i++) await sleep(2);\nchange('atw');\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
 const CLEAR = { '__clear.jsx': `${SCRIPT_HEAD}change('atw');\nawait sleep(300);\nfireEvent.click(screen.getByText('Clear'));\nawait sleep(300);\nconsole.log(screen.getByRole('status').textContent);\n` };
 
 export default {
