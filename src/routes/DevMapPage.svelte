@@ -1,0 +1,145 @@
+<script lang="ts">
+  // Dev-only preview of the new home map (#/dev/map), loaded only in dev builds (App.svelte). A small control bar
+  // switches the sample learner, light and dark, motion (on, reduced, fast) without touching saved settings; the
+  // same choices can be given in the hash (#/dev/map?learner=mixed&mode=dark&motion=still) for screenshots.
+  import { onDestroy } from 'svelte';
+  import TopBar from '../lib/ui/TopBar.svelte';
+  import MainlandMap from '../lib/home/world/MainlandMap.svelte';
+  import TopStrip from '../lib/home/world/TopStrip.svelte';
+  import { SAMPLES } from '../lib/home/world/samples';
+  import { router } from '../lib/router.svelte';
+  import { applyPalette, theme, type Mode } from '../lib/theme/theme.svelte';
+  import { paletteById } from '../lib/theme/palettes';
+  import type { MascotPose } from '../lib/home/model';
+
+  type Motion = 'on' | 'still' | 'fast';
+  let learner = $state(SAMPLES[router.query.learner] ? router.query.learner : 'mixed');
+  let mode = $state<Mode>(router.query.mode === 'dark' ? 'dark' : router.query.mode === 'light' ? 'light' : theme.mode);
+  let motion = $state<Motion>((['on', 'still', 'fast'] as const).find((m) => m === router.query.motion) ?? 'on');
+  let open = $state(router.query.bar !== 'hide');
+
+  const sample = $derived(SAMPLES[learner]);
+  const pose = $derived<MascotPose>(learner === 'all' ? 'cheering' : 'idle');
+
+  $effect(() => {
+    applyPalette(paletteById(theme.paletteId), mode);
+    const q = new URLSearchParams({ learner, mode, motion, ...(open ? {} : { bar: 'hide' }) });
+    history.replaceState(null, '', `#/dev/map?${q}`);
+  });
+  // Leave the saved theme as it was.
+  onDestroy(() => applyPalette(paletteById(theme.paletteId), theme.mode));
+
+  const select = (id: string) => (location.hash = `#/track?track=${id}`);
+</script>
+
+<TopBar>
+  {#if sample.summary.streak > 0}
+    <span class="streak" data-testid="streak"
+      ><svg viewBox="-8 -22 16 23" width="14" height="20" aria-hidden="true"
+        ><path d="M0 0 C-8 0 -9 -8 -5 -13 C-4 -9 -2 -9 -2 -10 C-3 -15 0 -19 3 -21 C3 -15 8 -13 7 -6 C7 -2 4 0 0 0 Z" fill="#ef6c3c" stroke="#111" stroke-width="2" stroke-linejoin="round" /></svg
+      >Streak {sample.summary.streak} {sample.summary.streak === 1 ? 'day' : 'days'}</span
+    >
+  {/if}
+</TopBar>
+
+<main class="home">
+  <h1 class="visually-hidden">Your map</h1>
+  <TopStrip tracks={sample.tracks} currentId={sample.currentId} summary={sample.summary} />
+  <div class="frame">
+    <MainlandMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+  </div>
+</main>
+
+<aside class="dev" class:open aria-label="Map preview controls">
+  <button type="button" class="toggle" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide' : 'Preview'}</button>
+  {#if open}
+    <label
+      >Learner
+      <select bind:value={learner} data-testid="dev-learner">
+        {#each Object.entries(SAMPLES) as [id, s] (id)}<option value={id}>{s.label}</option>{/each}
+      </select>
+    </label>
+    <div class="seg" role="group" aria-label="Mode">
+      {#each ['light', 'dark'] as const as m (m)}<button type="button" aria-pressed={mode === m} onclick={() => (mode = m)}>{m === 'light' ? 'Light' : 'Dark'}</button>{/each}
+    </div>
+    <div class="seg" role="group" aria-label="Motion">
+      {#each [['on', 'Motion'], ['still', 'Reduced'], ['fast', 'Fast ×4']] as const as [m, label] (m)}<button type="button" aria-pressed={motion === m} onclick={() => (motion = m)}>{label}</button>{/each}
+    </div>
+  {/if}
+</aside>
+
+<style>
+  .home {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 60px);
+    min-height: 480px;
+    box-sizing: border-box;
+    padding: 0 18px 18px 12px;
+  }
+  .frame {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    border: 4px solid #111;
+    box-shadow: 6px 6px 0 #111;
+  }
+  .frame > :global(*) {
+    flex: 1;
+    min-width: 0;
+  }
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .dev {
+    position: fixed;
+    left: 10px;
+    bottom: 10px;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 20px);
+    padding: 6px 8px;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 2px solid #111;
+    box-shadow: 3px 3px 0 #111;
+    opacity: 0.94;
+  }
+  .dev:not(.open) {
+    padding: 0;
+  }
+  .dev label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dev select,
+  .dev button {
+    font: inherit;
+    color: var(--ink);
+    background: var(--panel);
+    border: 2px solid #111;
+    padding: 2px 8px;
+    cursor: pointer;
+  }
+  .seg {
+    display: flex;
+  }
+  .seg button + button {
+    border-left: 0;
+  }
+  .seg button[aria-pressed='true'] {
+    background: var(--reward);
+    color: #111;
+  }
+  .toggle {
+    font-weight: 700;
+  }
+</style>

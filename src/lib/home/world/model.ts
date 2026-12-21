@@ -1,0 +1,122 @@
+// What the mainland map shows for each track and for the learner, from plain props. Pure, so it is unit-tested.
+//
+// Progress is shown two ways and only these two (activity on the map never depends on it):
+// - a small flag at each landmark: a bare pole with a "Start" sign before the track is started, a flag one notch
+//   higher per stage cleared while in progress, a gold flag with a star once all four stages are cleared;
+// - the name plate: a four-segment meter that fills with ink per stage cleared, one line of text, plain paper before
+//   the start and a gold stamp at the end; reviews due and an open boss are small badges on it.
+
+export interface MapTrack {
+  id: string;
+  name: string;
+  /** False when the track's content is missing from this build (shown, but not a link). */
+  available: boolean;
+  /** Any XP or answer in the track. */
+  started: boolean;
+  /** Stages cleared, 0 to 4. */
+  stagesCleared: number;
+  /** Concepts mastered and the track's total. */
+  mastered: number;
+  concepts: number;
+  level: number;
+  reviewsDue: number;
+  /** Stage 4 is open and its boss not yet beaten. */
+  bossOpen: boolean;
+  /** Best boss rank once the track is finished (S, A, B or C), else null. */
+  rank: string | null;
+}
+
+export interface ContinueTo {
+  trackId: string;
+  /** "Read a file" (the next lesson's or chapter's title). */
+  title: string;
+  /** Stage number of the next lesson. */
+  stage: number;
+  href: string;
+}
+
+export interface LearnerSummary {
+  level: number;
+  streak: number;
+  /** Where Continue goes (the learner's track's next lesson), or null for a fresh learner. */
+  continueTo: ContinueTo | null;
+  daily: { href: string; bonus: number; done: boolean } | null;
+  bossesBeaten: number;
+  /** Bosses beaten at rank S. */
+  rankS: number;
+  /** Bosses beaten below rank S (a rematch could raise them). */
+  rematchable: number;
+}
+
+export type TrackState = 'new' | 'progress' | 'done';
+
+export const trackState = (t: MapTrack): TrackState => (t.stagesCleared >= 4 ? 'done' : t.started ? 'progress' : 'new');
+
+/** Meter segment: cleared (ink), the stage being worked on (hatched), or empty. */
+export type Segment = 'ink' | 'part' | 'empty';
+
+export interface PlateView {
+  state: TrackState;
+  segments: Segment[];
+  /** "Not started", "Stage 2 · 15 of 40", "Cleared · rank A". */
+  text: string;
+  /** Read out with the plate, after the text. */
+  detail: string;
+  due: number;
+  boss: boolean;
+}
+
+export function plateView(t: MapTrack): PlateView {
+  const state = trackState(t);
+  const cleared = Math.max(0, Math.min(4, Math.floor(t.stagesCleared)));
+  const segments: Segment[] = [0, 1, 2, 3].map((i) => (i < cleared ? 'ink' : i === cleared && state === 'progress' ? 'part' : 'empty'));
+  const text = !t.available
+    ? 'Not in this build'
+    : state === 'new'
+      ? 'Not started'
+      : state === 'done'
+        ? `Cleared${t.rank ? ` · rank ${t.rank}` : ''}`
+        : `Stage ${cleared + 1} · ${t.mastered} of ${t.concepts}`;
+  const detail =
+    state === 'new' ? `${t.concepts} ${t.concepts === 1 ? 'concept' : 'concepts'}` : state === 'progress' ? `${cleared} of 4 stages cleared, level ${t.level}` : `level ${t.level}`;
+  return { state, segments, text, detail, due: t.reviewsDue, boss: t.bossOpen && state !== 'done' };
+}
+
+export interface FlagView {
+  kind: 'pole' | 'flag' | 'gold';
+  /** Notch 0 (bottom) to 3; the gold flag flies at the top. */
+  notch: number;
+}
+
+export function flagView(t: MapTrack): FlagView {
+  const state = trackState(t);
+  if (state === 'new') return { kind: 'pole', notch: 0 };
+  if (state === 'done') return { kind: 'gold', notch: 4 };
+  return { kind: 'flag', notch: Math.max(0, Math.min(3, Math.floor(t.stagesCleared))) };
+}
+
+/** The strip above the map, in the board's four states. */
+export type StripState = 'fresh' | 'mid' | 'review' | 'all';
+
+export function stripState(tracks: readonly MapTrack[], currentId: string | null, s: LearnerSummary): StripState {
+  const live = tracks.filter((t) => t.available);
+  if (live.length && live.every((t) => trackState(t) === 'done')) return 'all';
+  if (!live.some((t) => t.started) || !currentId) return 'fresh';
+  const cur = tracks.find((t) => t.id === currentId);
+  if (cur && trackState(cur) === 'done') return 'review';
+  return s.continueTo ? 'mid' : 'fresh';
+}
+
+/** Suggested order (the routes on the map): the track after this one, if any. */
+export const NEXT_ON_ROUTE: Readonly<Record<string, string>> = { js: 'svelte', svelte: 'react', c: 'cpp', cpp: 'rust' };
+
+/** Reading and tab order: each route in order, then the islands (JavaScript, Svelte, React, SQL, C, C++, Rust, Python). */
+export const TRAIL: readonly string[] = ['js', 'svelte', 'react', 'sql', 'c', 'cpp', 'rust', 'py'];
+
+export function trailOrder<T extends { id: string }>(tracks: readonly T[]): T[] {
+  const rank = (id: string) => {
+    const i = TRAIL.indexOf(id);
+    return i < 0 ? TRAIL.length : i;
+  };
+  return [...tracks].sort((a, b) => rank(a.id) - rank(b.id));
+}

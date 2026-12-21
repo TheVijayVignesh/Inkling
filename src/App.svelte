@@ -30,6 +30,8 @@
   const loadDaily = () => import('./routes/DailyPage.svelte');
   const loadCheckpoint = () => import('./routes/CheckpointPage.svelte');
   const loadBoss = () => import('./routes/BossPage.svelte');
+  // The new home map's preview (dev builds only: the import is dropped from production builds).
+  const loadDevMap = import.meta.env.DEV ? () => import('./routes/DevMapPage.svelte') : null;
 
   // A failed import is logged in full; the page shows a plain sentence and a Retry that runs the import again.
   let attempt = $state(0);
@@ -60,6 +62,7 @@
     '/gallery/avatar': 'Avatar gallery',
     '/gallery/bosses': 'Boss gallery',
     '/dev/m1': 'Dev',
+    '/dev/map': 'Map preview',
   };
   // Pages whose own heading (the lesson's or boss's name) makes a better title than the generic one.
   const HEADING_TITLES = new Set(['/lesson', '/primer', '/checkpoint', '/boss', '/stage', '/track']);
@@ -223,6 +226,16 @@
   <GalleryPage />
 {:else if router.path === '/dev/m1'}
   <DevM1 />
+{:else if loadDevMap && router.path === '/dev/map'}
+  {#key attempt}
+    {#await load(loadDevMap, 'the map preview')}
+      {@render pending('the map preview')}
+    {:then { default: DevMapPage }}
+      <DevMapPage />
+    {:catch}
+      {@render failed('the map preview')}
+    {/await}
+  {/key}
 {:else}
   <NotFound path={router.path} />
 {/if}
