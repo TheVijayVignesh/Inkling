@@ -559,15 +559,13 @@
   letter-spacing: 1.3px;
   text-transform: uppercase;
   margin-top: 2px;
-  /* Bangers is already heavy and tight; a hairline in the plate colour shaves the strokes so the counters (A, R, P)
-     stay open, and the extra tracking keeps neighbours apart. Same in light and dark. */
-  -webkit-text-stroke: 0.3px var(--panel);
-}
-.hm .plate[data-state='done'] .name {
-  -webkit-text-stroke-color: var(--reward);
-}
-.hm span.plate-link .name {
-  -webkit-text-stroke-color: var(--locked);
+  /* Flat: one solid colour, no stroke, shadow or filter (a hairline stroke in the plate colour left a grey second
+     edge that read as 3D). Counters stay open through the smaller size and the extra tracking. */
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  /* Bangers only has a 400 face; the link inherits bold, so the browser smeared a fake bold over it (the doubled edge). */
+  font-weight: 400;
+  font-synthesis: none;
 }
 .hm .row {
   display: flex;
