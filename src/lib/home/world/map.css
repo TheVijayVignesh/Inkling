@@ -22,7 +22,7 @@
 }
 .hm .world.glide,
 .hm .labels.glide {
-  transition: transform 0.85s cubic-bezier(0.55, 0, 0.15, 1);
+  transition: transform 0.8s cubic-bezier(0.55, 0, 0.15, 1);
 }
 .hm .world.glide.out,
 .hm .labels.glide.out {

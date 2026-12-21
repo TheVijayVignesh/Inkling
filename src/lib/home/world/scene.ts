@@ -58,7 +58,7 @@ export function movingItems(): Set<number> {
   const out = new Set<number>();
   ITEMS.forEach(([k, x, y, , , src], i) => {
     if ((k === 'tree' || k === 'tree2' || k === 'pine') && SWAYING.some((p) => near(x, y, p))) out.add(i);
-    if (k === 'buoy' || k === 'squid' || k === 'fish') out.add(i);
+    if (k === 'buoy' || k === 'squid' || k === 'fish' || k === 'sheep') out.add(i);
     if (src === 'wave' && x > CORE.x - 140 && x < CORE.x + CORE.w + 140 && y > CORE.y - 60 && y < CORE.y + CORE.h + 60) out.add(i);
   });
   return out;
@@ -131,6 +131,21 @@ export function road(pts: readonly Pt[], w = 19): string {
 
 export const RIVER_D = pathD(RIVER, false);
 
+/** The cows' paddock in the woods west of the river (a clearing on the board). */
+export const PADDOCK = { x: 480, y: 356, w: 74, h: 38 };
+
+/** The paddock's fence: the back rail and sides under the cows, the front rail over them. */
+export function paddockMarkup(part: 'back' | 'front'): string {
+  const { x, y, w, h } = PADDOCK;
+  const posts = (y0: number, xs: number[]) => xs.map((px) => `<rect x="${px - 1.3}" y="${y0 - 8}" width="2.6" height="9" fill="#9a6634" stroke="#111" stroke-width="1"/>`).join('');
+  const rail = (y0: number, x0: number, x1: number) =>
+    `<path d="M${x0} ${y0 - 6} H${x1} M${x0} ${y0 - 2.5} H${x1}" stroke="#111" stroke-width="2.6" stroke-linecap="round"/><path d="M${x0} ${y0 - 6} H${x1} M${x0} ${y0 - 2.5} H${x1}" stroke="#c8924f" stroke-width="1.2" stroke-linecap="round"/>`;
+  const xs = Array.from({ length: 7 }, (_, i) => x + (i * w) / 6);
+  if (part === 'front') return rail(y + h, x, x + w) + posts(y + h, xs);
+  const side = (px: number) => `<path d="M${px} ${y - 4} V${y + h - 4}" stroke="#111" stroke-width="2.6"/><path d="M${px} ${y - 4} V${y + h - 4}" stroke="#c8924f" stroke-width="1.2"/>`;
+  return `<path d="M${x} ${y} H${x + w} V${y + h} H${x} Z" fill="#7cc27f" opacity=".5"/>` + rail(y, x, x + w) + posts(y, xs) + side(x) + side(x + w);
+}
+
 /** The still ground: sea, shallows, land, beach, river, roads, piers and every item not drawn elsewhere, back to front. */
 export function groundMarkup(skip: ReadonlySet<number>): string {
   const W = WORLD;
@@ -167,6 +182,7 @@ export function groundMarkup(skip: ReadonlySet<number>): string {
     river +
     ROADS.map((r) => road(r)).join('') +
     piers +
+    paddockMarkup('back') +
     items +
     sign
   );
@@ -212,7 +228,7 @@ export function pieces(): Piece[] {
     if (k === 'wave') out.push({ kind: 'wave', sprite: 'wave', x, y, s, delay: -g * 5, dur: 3.6 + g * 2, box: [-13, -6, 26, 8] });
     else if (k === 'buoy') out.push({ kind: 'buoy', sprite: 'buoy', x, y, s, delay: -g * 3, dur: 3.2, box: [-16, -28, 32, 32] });
     else if (k === 'squid') out.push({ kind: 'squid', sprite: 'squid', x, y, s, delay: -g * 3, dur: 3.4, box: [-28, -26, 56, 44] });
-    else if (k !== 'fish') out.push({ kind: 'sway', sprite: k, x, y, s, flip: !!flip, delay: -g * 6, dur: 4.5 + g * 3, box: [-18, -44, 36, 46] });
+    else if (k !== 'fish' && k !== 'sheep') out.push({ kind: 'sway', sprite: k, x, y, s, flip: !!flip, delay: -g * 6, dur: 4.5 + g * 3, box: [-18, -44, 36, 46] });
   });
   // Foam lapping the coasts: short white arcs just off the shore, sliding in and fading.
   const coasts: [readonly Pt[], number][] = [

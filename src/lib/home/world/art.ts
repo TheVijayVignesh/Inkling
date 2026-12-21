@@ -179,6 +179,7 @@ const peopleSets: Record<string, Record<string, string>> = {
   docker: { carry: CRATE, all: CAP.replace('#1d4e89', '#e63946') },
   gardener: { all: HAT },
   forager: { all: BASKET },
+  farmer: { all: HAT.replace('#f2b705', '#e9c46a') + '<path d="M-2.4 -5.4 L-4.6 -12" stroke="#9a6634" stroke-width=".9"/>' },
   woodcutter: { all: AXE_SHOULDER },
 };
 
@@ -193,6 +194,12 @@ function peopleDefs(): Record<string, string> {
       out[`${kind}-cb`] = person('b', all + acc.carry, behind);
     }
   }
+  // The farmer hoes a furrow: the hoe up, then down into the soil.
+  const HOE_UP = '<path d="M1.6 -5.6 L4.6 -11.4" stroke="#9a6634" stroke-width=".9"/><path d="M4.2 -11.8 l1.8 1.2" stroke="#c9c9c9" stroke-width="1.2"/>';
+  const HOE_DOWN = '<path d="M1.6 -5 L6.2 -1.4" stroke="#9a6634" stroke-width=".9"/><path d="M6 -1.8 l.4 1.8" stroke="#c9c9c9" stroke-width="1.2"/><circle cx="7.2" cy="-.4" r=".7" fill="#9a6634"/>';
+  const FHAT = HAT.replace('#f2b705', '#e9c46a');
+  out['farmer-hoea'] = person('s', FHAT + HOE_UP, '', -6);
+  out['farmer-hoeb'] = person('s', FHAT + HOE_DOWN, '', 16);
   out['woodcutter-choppinga'] = person('s', AXE_UP);
   out['woodcutter-choppingb'] = person('s', AXE_DOWN, '', 12);
   out['forager-picka'] = person('s', BASKET, '', 28);
@@ -204,7 +211,47 @@ function peopleDefs(): Record<string, string> {
 
 const T = 'stroke="#111" stroke-linejoin="round" stroke-linecap="round"';
 
+const farmAnimals: Record<string, string> = {};
 function animalDefs(): Record<string, string> {
+  // Farm life: cows in the paddock, a small flock of sheep, chickens, the villager's dog.
+  const cowLegs = (f: 'a' | 'b' | 's') =>
+    `<path d="${f === 'a' ? 'M-4.4 -3 L-5.2 0 M-3 -3 L-2.4 0 M3 -3 L2.4 0 M4.4 -3 L5.2 0' : f === 'b' ? 'M-4.4 -3 L-3.8 0 M-3 -3 L-3.6 0 M3 -3 L3.6 0 M4.4 -3 L3.8 0' : 'M-4.4 -3 L-4.6 0 M-3 -3 L-3 0 M3 -3 L3 0 M4.4 -3 L4.6 0'}" stroke="#111" stroke-width="1.1" stroke-linecap="round"/>`;
+  const cowBody =
+    '<path d="M-6.4 -4.2 q-1.4 1 -1 3" fill="none" stroke="#111" stroke-width=".7"/><rect x="-6" y="-8.2" width="11.6" height="5.6" rx="2.6" fill="#fff" stroke="#111" stroke-width=".8"/><path d="M-3.6 -8.1 q1.4 2.2 -.6 3.6 q-1.6 -.4 -1.6 -2.6 Z M1.4 -8 q2 1 1.4 3 q-1.6 .6 -2.6 -.8 Z" fill="#111"/><ellipse cx="2.6" cy="-2.6" rx="1.3" ry=".7" fill="#f4a3b4" stroke="#111" stroke-width=".4"/>';
+  const cowHead = (down: boolean) =>
+    down
+      ? '<g transform="translate(6 -2.6)"><ellipse rx="1.9" ry="1.5" fill="#fff" stroke="#111" stroke-width=".7"/><ellipse cx="1" cy=".6" rx="1" ry=".7" fill="#f4a3b4" stroke="#111" stroke-width=".4"/><path d="M-1.2 -1.2 l-.6 -1 M.6 -1.4 l.6 -1" stroke="#111" stroke-width=".6"/></g>'
+      : '<g transform="translate(6.6 -8.4)"><ellipse rx="1.9" ry="1.6" fill="#fff" stroke="#111" stroke-width=".7"/><ellipse cx="1.1" cy=".7" rx="1" ry=".7" fill="#f4a3b4" stroke="#111" stroke-width=".4"/><path d="M-1 -1.3 l-.6 -1.1 M.6 -1.5 l.7 -1" stroke="#111" stroke-width=".6"/><circle cx=".5" cy="-.3" r=".3" fill="#111"/></g>';
+  const sheepBody =
+    '<path d="M-4.6 -3.2 a2 2 0 0 1 1 -3.4 a2.4 2.4 0 0 1 3.8 -.8 a2.2 2.2 0 0 1 3.6 .6 a2 2 0 0 1 .6 3.6 Z" fill="#fff" stroke="#111" stroke-width=".7"/>';
+  const sheepHead = (down: boolean) => (down ? '<ellipse cx="5" cy="-2.2" rx="1.3" ry="1.5" fill="#111"/>' : '<ellipse cx="5.2" cy="-5.6" rx="1.3" ry="1.6" fill="#111"/>');
+  const sheepLegs = (f: 'a' | 'b' | 's') =>
+    `<path d="${f === 'a' ? 'M-2.6 -3 L-3.2 0 M2 -3 L2.6 0' : f === 'b' ? 'M-2.6 -3 L-2 0 M2 -3 L1.4 0' : 'M-2.6 -3 V0 M2 -3 V0'}" stroke="#111" stroke-width=".9" stroke-linecap="round"/>`;
+  const chicken = (peck: boolean, step: boolean) =>
+    `<path d="M-.6 -1 L${step ? '-1.2' : '-.6'} 0 M.6 -1 L${step ? '1' : '.6'} 0" stroke="#e76f51" stroke-width=".5"/><g transform="${peck ? 'rotate(28 0 -2)' : ''}"><path d="M-2.2 -2.6 q-.4 -1.4 .6 -1.6" fill="#fff" stroke="#111" stroke-width=".5"/><ellipse cx="0" cy="-2.2" rx="2" ry="1.4" fill="#fff" stroke="#111" stroke-width=".55"/><circle cx="1.8" cy="-3.6" r=".95" fill="#fff" stroke="#111" stroke-width=".5"/><path d="M1.6 -4.7 q.4 -.6 .8 0" fill="#e63946" stroke="#e63946" stroke-width=".5"/><path d="M2.7 -3.6 l.8 .3 l-.8 .3 Z" fill="#f2b705"/></g>`;
+  const dog = (f: 'a' | 'b' | 's') =>
+    `<path d="${f === 'a' ? 'M-2.4 -2 L-3.2 0 M2.2 -2 L3 0' : f === 'b' ? 'M-2.4 -2 L-1.6 0 M2.2 -2 L1.4 0' : 'M-2.4 -2 V0 M2.2 -2 V0'}" stroke="#111" stroke-width=".9" stroke-linecap="round"/><path d="M-3.4 -3.4 q-1.4 -1.2 -1 -2.8" fill="none" stroke="#111" stroke-width="1.1" stroke-linecap="round"/><ellipse cx="0" cy="-3" rx="3.4" ry="1.5" fill="#c8924f" stroke="#111" stroke-width=".6"/><circle cx="3.4" cy="-4.4" r="1.3" fill="#c8924f" stroke="#111" stroke-width=".55"/><path d="M2.8 -5.4 l-.4 1.4" stroke="#7a5230" stroke-width=".9"/><circle cx="4.7" cy="-4.2" r=".35" fill="#111"/>`;
+  Object.assign(farmAnimals, {
+    'cow-a': cowLegs('a') + cowBody + cowHead(false),
+    'cow-b': cowLegs('b') + cowBody + cowHead(false),
+    'cow-s': cowLegs('s') + cowBody + cowHead(false),
+    'cow-grazea': cowLegs('s') + cowBody + cowHead(true),
+    'cow-grazeb': cowLegs('s') + cowBody + cowHead(true).replace('translate(6 -2.6)', 'translate(6 -2.2)'),
+    'sheep-a': sheepLegs('a') + sheepBody + sheepHead(false),
+    'sheep-b': sheepLegs('b') + sheepBody + sheepHead(false),
+    'sheep-s': sheepLegs('s') + sheepBody + sheepHead(false),
+    'sheep-grazea': sheepLegs('s') + sheepBody + sheepHead(true),
+    'sheep-grazeb': sheepLegs('s') + sheepBody + sheepHead(true).replace('cy="-2.2"', 'cy="-1.8"'),
+    'chicken-a': chicken(false, true),
+    'chicken-b': chicken(false, false),
+    'chicken-s': chicken(false, false),
+    'chicken-pecka': chicken(true, false),
+    'chicken-peckb': chicken(false, false),
+    'dog-a': dog('a'),
+    'dog-b': dog('b'),
+    'dog-s': dog('s'),
+  });
+
   const shell = '<path d="M-5.2 -0.4 Q-5 -5.4 0 -5.6 Q5 -5.4 5.2 -0.4 Z" fill="#6b8e4e" stroke="#111" stroke-width="1"/><path d="M-2.6 -1 L-1.6 -4.4 L1.6 -4.4 L2.6 -1 M-1.6 -4.4 L0 -5.4 L1.6 -4.4" fill="none" stroke="#111" stroke-width=".6" opacity=".7"/>';
   const head = '<circle cx="6.4" cy="-1.8" r="1.7" fill="#a3c77a" stroke="#111" stroke-width=".8"/><circle cx="7" cy="-2.2" r=".35" fill="#111"/>';
   const flipA = '<path d="M3.6 -0.2 L6 1.2 M-3.6 -0.2 L-6.2 0.8" stroke="#111" stroke-width="1.6" stroke-linecap="round"/><path d="M3.6 -0.2 L6 1.2 M-3.6 -0.2 L-6.2 0.8" stroke="#a3c77a" stroke-width=".8" stroke-linecap="round"/>';
@@ -271,6 +318,7 @@ function animalDefs(): Record<string, string> {
     'squirrel-s': squirrel(false),
     'squirrel-ca': `<g transform="rotate(180)">${squirrel(true)}</g>`,
     'squirrel-cb': `<g transform="rotate(180)">${squirrel(true).replace('cy="-1.4" rx', 'cy="-1.2" rx')}</g>`,
+    ...farmAnimals,
     'gull-a': gullA,
     'gull-b': gullB,
     'gull-s': gullA,
@@ -368,6 +416,8 @@ export function actorBox(sprite: string): [number, number, number, number] {
     case 'ripple':
     case 'shoal':
       return [-12, -5, 24, 10];
+    case 'cow':
+      return [-10, -13, 20, 14];
     case 'deer':
       return [-8, -16, 18, 17];
     case 'turtle':

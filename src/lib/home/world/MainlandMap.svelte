@@ -17,7 +17,7 @@
   import { cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, zoomCamera } from './layout';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, flock, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, type Pose } from './motion';
-  import { frontItems, groundMarkup, itemsMarkup, movingItems, pieces, RIVER_D, SWAYING } from './scene';
+  import { frontItems, groundMarkup, itemsMarkup, movingItems, paddockMarkup, pieces, RIVER_D, SWAYING } from './scene';
 
   let {
     tracks,
@@ -45,7 +45,7 @@
   // ---- still drawing, built once
   const DEFS = defsMarkup();
   const GROUND = groundMarkup(movingItems());
-  const FRONT = itemsMarkup(frontItems(TIMELINES));
+  const FRONT = itemsMarkup(frontItems(TIMELINES)) + paddockMarkup('front');
   const PIECES = pieces();
   const STILL_T = stillTime();
   const W = WORLD;
@@ -171,8 +171,8 @@
   };
 
   /** The way in: an eased zoom onto the landmark (ZOOM_MS), a held beat (HOLD_MS), then hand over. Any click or key skips. */
-  const ZOOM_MS = 850;
-  const HOLD_MS = 230;
+  const ZOOM_MS = 800;
+  const HOLD_MS = 200;
   const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
   async function choose(e: MouseEvent, id: string) {

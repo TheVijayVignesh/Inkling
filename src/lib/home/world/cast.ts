@@ -21,6 +21,11 @@ export type Kind =
   | 'docker'
   | 'woodcutter'
   | 'forager'
+  | 'farmer'
+  | 'cow'
+  | 'sheep'
+  | 'chicken'
+  | 'dog'
   | 'gardener'
   | 'hiker'
   | 'guard'
@@ -81,7 +86,7 @@ const inOut = (x: number): Step[] => [{ wait: 1.2, pose: 's' }, { wait: x, hidde
 // Skin and clothes (kept to the board's palette: boss-art red, purple, info blue, leaf, wood, reward).
 const SKIN = ['#f1c27d', '#c68642', '#8d5524', '#ffdbac', '#e0ac69'];
 
-export const RESIDENTS: Actor[] = [
+const BASE: Actor[] = [
   // ---- The village north-west of the palms: neighbours walking between houses, pausing at a door and going in.
   {
     id: 'villager-1', kind: 'villager', zone: 'land', speed: 6, offset: 3, colors: { c: '#e63946', s: SKIN[0] },
@@ -202,6 +207,67 @@ export const RESIDENTS: Actor[] = [
     ],
   },
 
+  // ---- Farm life round the villages: cows in the paddock by the river woods, a small flock on the pasture by the
+  // React fields, chickens by the cottage at the west end of the village, a farmer hoeing the wheat field, and the
+  // dog that trots after its villager (villager-3; it goes in when they do).
+  {
+    id: 'cow-1', kind: 'cow', zone: 'land', speed: 1.6, offset: 0, stride: 1.6,
+    steps: [{ go: P([492, 371], [503, 375]) }, { wait: 11, pose: 'graze', anim: true }, { go: P([503, 375], [496, 384]) }, { wait: 8, pose: 'graze', anim: true }, { go: P([496, 384], [492, 371]) }, { wait: 6, pose: 's' }],
+  },
+  {
+    id: 'cow-2', kind: 'cow', zone: 'land', speed: 1.4, offset: 9, stride: 1.6,
+    steps: [{ go: P([540, 382], [524, 386]) }, { wait: 9, pose: 'graze', anim: true }, { wait: 4, pose: 's', face: 1 }, { back: true }, { wait: 12, pose: 'graze', anim: true }],
+  },
+  {
+    id: 'cow-3', kind: 'cow', zone: 'land', speed: 1.5, offset: 20, stride: 1.6,
+    steps: [{ wait: 7, pose: 'graze', anim: true }, { go: P([520, 366], [536, 369]) }, { wait: 10, pose: 'graze', anim: true }, { back: true }, { wait: 5, pose: 's' }],
+  },
+  ...[
+    [314, 582, 0],
+    [334, 594, 6],
+    [352, 579, 13],
+    [372, 600, 3],
+    [404, 598, 18],
+  ].map(
+    ([x, y, o], i): Actor => ({
+      id: `sheep-${i + 1}`,
+      kind: 'sheep',
+      zone: 'land',
+      speed: 1.8,
+      offset: o,
+      stride: 1.4,
+      steps: [{ wait: 8 + i * 2, pose: 'graze', anim: true }, { go: P([x, y], [x + (i % 2 ? -9 : 9), y + (i % 3) - 1]) }, { wait: 10, pose: 'graze', anim: true }, { back: true }, { wait: 3, pose: 's' }],
+    }),
+  ),
+  ...[
+    [94, 250, 0],
+    [104, 256, 2.4],
+    [112, 249, 5],
+  ].map(
+    ([x, y, o], i): Actor => ({
+      id: `chicken-${i + 1}`,
+      kind: 'chicken',
+      zone: 'land',
+      speed: 6,
+      offset: o,
+      stride: 0.9,
+      steps: [{ wait: 2.6, pose: 'peck', anim: true }, { go: P([x, y], [x + 5, y + 2]) }, { wait: 1.8, pose: 'peck', anim: true }, { go: P([x + 5, y + 2], [x - 2, y + 4]) }, { wait: 3, pose: 's' }, { go: P([x - 2, y + 4], [x, y]) }],
+    }),
+  ),
+  {
+    id: 'farmer', kind: 'farmer', zone: 'land', speed: 2.6, offset: 0, colors: { c: '#5b8fd6', s: SKIN[1] },
+    steps: [
+      { go: P([222, 566], [242, 566]) },
+      { wait: 6, pose: 'hoe', anim: true, face: 1 },
+      { go: P([242, 566], [262, 566]) },
+      { wait: 6, pose: 'hoe', anim: true, face: 1 },
+      { go: P([262, 566], [284, 566]) },
+      { wait: 4, pose: 's', face: -1 },
+      { go: P([284, 566], [222, 566]) },
+      { wait: 3, pose: 's' },
+    ],
+  },
+
   // ---- Turtles paddling near the beaches (half under water).
   {
     id: 'seaturtle-north', kind: 'seaturtle', zone: 'sea', speed: 3, offset: 0, stride: 3,
@@ -275,6 +341,16 @@ export const RESIDENTS: Actor[] = [
     id: 'farboat-east', kind: 'sailboat', zone: 'sea', speed: 7, offset: 10, scale: 0.6,
     steps: [{ go: P([1380, 760], [1480, 640], [1560, 470], [1584, 330], [1562, 170], [1500, 86]) }, { wait: 6, pose: 's' }, { back: true }, { wait: 6, pose: 's' }],
   },
+];
+
+/** Everyone, plus the dog: villager-3's steps, a second and a bit behind, a little to the side. */
+export const RESIDENTS: Actor[] = [
+  ...BASE,
+  (() => {
+    const v = BASE.find((a) => a.id === 'villager-3')!;
+    const side = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [x - 2, y + 3]);
+    return { ...v, id: 'dog', kind: 'dog', colors: undefined, offset: v.offset - 1.3, stride: 1.3, steps: v.steps.map((s) => ('go' in s && Array.isArray(s.go) ? { ...s, go: side(s.go) } : s)) } as Actor;
+  })(),
 ];
 
 /** Sea spots for a passing school of dolphins: they arc from the first point to the second. */

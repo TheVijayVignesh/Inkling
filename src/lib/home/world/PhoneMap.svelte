@@ -136,7 +136,7 @@
     ride = true;
     await new Promise((r) => requestAnimationFrame(r));
     zoomTo = id;
-    setTimeout(() => finish(false), 850 + 230);
+    setTimeout(() => finish(false), 800 + 200);
     setTimeout(() => {
       addEventListener('pointerdown', skip, true);
       addEventListener('keydown', skip, true);

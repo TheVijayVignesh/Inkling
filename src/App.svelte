@@ -18,6 +18,8 @@
   import StagePage from './routes/StagePage.svelte';
   import WardrobePage from './routes/WardrobePage.svelte';
   import Toasts from './lib/progress/Toasts.svelte';
+  import DoorTransition from './lib/home/world/DoorTransition.svelte';
+  import { doorway } from './lib/home/world/doorway.svelte';
   import { pendingGrades } from './lib/grading/llm/pending.svelte';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
@@ -242,6 +244,10 @@
 
 <SettingsDialog bind:open={settingsDialog.open} />
 <Toasts />
+<!-- The door from the map into a track: above the router, so the page opens and lays out behind it. -->
+{#if doorway.current}
+  {#key doorway.current.n}<DoorTransition visit={doorway.current} />{/key}
+{/if}
 
 <style>
   .route-state {

@@ -181,7 +181,7 @@ describe('mainland map: the cast', () => {
       n += flock(t, view).opacity > 0.5 ? 1 : 0;
       most = Math.max(most, n);
     }
-    expect(most).toBeLessThanOrEqual(38);
+    expect(most).toBeLessThanOrEqual(50);
     expect(most).toBeGreaterThan(15);
   });
 

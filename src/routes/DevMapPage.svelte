@@ -8,6 +8,7 @@
   import PhoneMap from '../lib/home/world/PhoneMap.svelte';
   import TopStrip from '../lib/home/world/TopStrip.svelte';
   import { SAMPLES } from '../lib/home/world/samples';
+  import { doorway } from '../lib/home/world/doorway.svelte';
   import { router } from '../lib/router.svelte';
   import { applyPalette, theme, type Mode } from '../lib/theme/theme.svelte';
   import { paletteById } from '../lib/theme/palettes';
@@ -33,7 +34,8 @@
   // Leave the saved theme as it was.
   onDestroy(() => applyPalette(paletteById(theme.paletteId), theme.mode));
 
-  const select = (id: string) => (location.hash = `#/track?track=${id}`);
+  // The map hands over after its zoom; the door takes it from there (or goes straight in when skipped).
+  const select = (id: string, how: { skipped: boolean }) => doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped });
 </script>
 
 <svelte:window bind:innerWidth={width} />
