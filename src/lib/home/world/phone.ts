@@ -78,8 +78,8 @@ function relocate(a: Actor, track: string): Actor {
   const to = P_SPOTS[track];
   const k = to.sc / from.sc;
   const map = ([x, y]: Pt): Pt => [to.x + (x - from.x) * k, to.y + (y - from.y) * k];
-  const steps = a.steps.map((s): Step => ('go' in s && Array.isArray(s.go) ? { ...s, go: s.go.map(map) } : s));
-  return { ...a, steps, speed: a.speed * k, scale: (a.scale ?? 1) * Math.max(0.8, k) };
+  const move = (steps: Step[]) => steps.map((s): Step => ('go' in s && Array.isArray(s.go) ? { ...s, go: s.go.map(map) } : s));
+  return { ...a, steps: move(a.steps), routines: a.routines?.map(move), speed: a.speed * k, scale: (a.scale ?? 1) * Math.max(0.8, k) };
 }
 
 const AT: Record<string, string> = { keeper: 'svelte', miller: 'react', hiker: 'c', minecart: 'c', guard: 'cpp', 'crab-rust': 'rust', gardener: 'py' };

@@ -3,7 +3,7 @@ import { DOLPHIN_SPOTS, FISH_SPOTS, RESIDENTS, SHOAL_SPOTS } from '../../src/lib
 import { inRect, inside, nearest, pointAt, samples, type Pt, type Rect } from '../../src/lib/home/world/geometry';
 import { badgeRects, CORE, fitCamera, focusRect, keepOut, landmarkRect, plateRect, SAFE, shapeOf, SPOTS, visibleRect, WORLD, zoomCamera } from '../../src/lib/home/world/layout';
 import { flagView, plateView, stripState, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
-import { BIRD_SPOTS, compile, dolphins, eventAt, FLOCK_FLIGHTS, flock, poseAt, shoreBirds, stillTime, TIMELINES } from '../../src/lib/home/world/motion';
+import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, flock, jumpingFish, leaf, poseAt, SCHEDULES, seedLife, shoal, shoreBirds, stillTime, TIMELINES } from '../../src/lib/home/world/motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
 import { frontItems, movingItems, pieces } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
@@ -103,11 +103,21 @@ describe('mainland map: layout and camera', () => {
 });
 
 describe('mainland map: the cast', () => {
-  it('compiles every resident into a loop that takes time', () => {
+  // A fixed seed, so every check below sees the same life.
+  seedLife(7);
+
+  it('compiles every resident into routines that take time', () => {
     for (const tl of TIMELINES) {
       expect(tl.period, tl.actor.id).toBeGreaterThan(4);
       expect(new Set(TIMELINES.map((t) => t.actor.id)).size).toBe(TIMELINES.length);
     }
+  });
+
+  it('rejects a routine that would start or end in view away from home', () => {
+    const P = (...p: [number, number][]) => p;
+    const steps = [{ go: P([0, 0], [10, 0]) }, { back: true as const }];
+    expect(() => compile({ id: 'x', kind: 'villager', zone: 'land', speed: 1, offset: 0, steps, routines: [[{ go: P([5, 5], [10, 0]) }, { back: true }]] })).toThrow();
+    expect(() => compile({ id: 'x', kind: 'villager', zone: 'land', speed: 1, offset: 0, steps, routines: [[{ wait: 1, hidden: true }, { go: P([5, 5], [10, 0]) }, { wait: 1, hidden: true }]] })).not.toThrow();
   });
 
   it('keeps everyone out of the name plates and badges', () => {
@@ -153,17 +163,129 @@ describe('mainland map: the cast', () => {
     }
   });
 
-  it('never pops: visible positions change smoothly, across the loop point too', () => {
-    for (const tl of TIMELINES) {
-      const dt = 0.05;
-      for (let t = 0; t < tl.period + 1; t += dt) {
-        const a = poseAt(tl, t - tl.actor.offset);
-        const b = poseAt(tl, t + dt - tl.actor.offset);
+  describe('half an hour of life (seed 7)', () => {
+    const DT = 0.05;
+    const END = 1800;
+    const keep = keepOut(3);
+    const trees = ITEMS.filter((i) => ['tree', 'tree2', 'pine', 'bush', 'stump'].includes(i[0])).map((i) => [i[1], i[2]] as Pt);
+    const FOREST = ['deer', 'rabbit', 'squirrel', 'woodcutter', 'forager'];
+    /** Every resident's pose every 5 s (x, y, and whether it is in view). */
+    const snaps: { t: number; poses: [number, number, boolean][] }[] = [];
+    const problems: string[] = [];
+    let prev = TIMELINES.map((tl) => poseAt(tl, 0));
+    for (let k = 1; k * DT <= END; k++) {
+      const t = k * DT;
+      const now = TIMELINES.map((tl) => poseAt(tl, t));
+      now.forEach((b, i) => {
+        const a = prev[i];
+        const { actor } = TIMELINES[i];
         if (a.opacity > 0.05 && b.opacity > 0.05) {
           const jump = Math.hypot(b.x - a.x, b.y - a.y);
-          expect(jump, `${tl.actor.id} at t=${t.toFixed(2)}`).toBeLessThan(2);
+          if (jump >= 2 && problems.length < 20) problems.push(`${actor.id} jumps ${jump.toFixed(2)} at t=${t.toFixed(2)}`);
+        }
+        if (b.opacity > 0.05 && k % 10 === 0 && problems.length < 20) {
+          const where = `${actor.id} at ${b.x.toFixed(0)},${b.y.toFixed(0)} t=${t.toFixed(1)}`;
+          if (keep.some((r) => inRect(r, b.x, b.y) || inRect(r, b.x, b.y - 9))) problems.push(`${where} in a plate`);
+          if (actor.zone === 'sea' && onLand(b.x, b.y)) problems.push(`${where} on land`);
+          if (actor.zone === 'land' && actor.kind !== 'docker' && !onLand(b.x, b.y + (actor.kind === 'rabbit' ? 3 : 0))) problems.push(`${where} in the water`);
+          if (FOREST.includes(actor.kind) && nearest(trees, b.x, b.y) >= 45) problems.push(`${where} out of the trees`);
+        }
+      });
+      if (k % 100 === 0) snaps.push({ t, poses: now.map((p) => [p.x, p.y, p.opacity > 0.5]) });
+      prev = now;
+    }
+
+    it('never jumps: nobody moves more than a step between frames while in view', () => {
+      expect(problems.filter((p) => p.includes('jumps'))).toEqual([]);
+    });
+
+    it('keeps everyone on their own ground and out of the plates all the while', () => {
+      expect(problems.filter((p) => !p.includes('jumps'))).toEqual([]);
+    });
+
+    it('never comes back to an earlier scene (no two moments a minute or more apart match)', () => {
+      const same = (a: (typeof snaps)[0], b: (typeof snaps)[0]) => a.poses.every(([x, y, v], i) => v === b.poses[i][2] && Math.abs(x - b.poses[i][0]) < 1 && Math.abs(y - b.poses[i][1]) < 1);
+      const matches: string[] = [];
+      for (let i = 0; i < snaps.length; i++) for (let j = i + 1; j < snaps.length; j++) if (snaps[j].t - snaps[i].t > 60 && same(snaps[i], snaps[j])) matches.push(`${snaps[i].t} ~ ${snaps[j].t}`);
+      expect(snaps.length).toBeGreaterThanOrEqual(350);
+      expect(matches).toEqual([]);
+    });
+
+    it('keeps no clockwork: each resident sets off at irregular intervals, and no two keep the same time', () => {
+      const rhythms = new Map<string, string>();
+      for (const tl of TIMELINES) {
+        const d = departures(tl, 0, END);
+        expect(d.length, tl.actor.id).toBeGreaterThanOrEqual(10);
+        const gaps = d.slice(1).map((x, i) => x - d[i]);
+        const repeats = gaps.slice(1).filter((g, i) => Math.abs(g - gaps[i]) < 0.05).length;
+        expect(repeats / gaps.length, `${tl.actor.id}: the same interval twice running`).toBeLessThan(0.05);
+        const mean = gaps.reduce((a, g) => a + g, 0) / gaps.length;
+        const sd = Math.sqrt(gaps.reduce((a, g) => a + (g - mean) ** 2, 0) / gaps.length);
+        expect(sd / mean, `${tl.actor.id}: spread of its intervals`).toBeGreaterThan(0.05);
+        if (!tl.actor.follow) {
+          const key = gaps.slice(0, 6).map((g) => g.toFixed(1)).join(',');
+          expect(rhythms.get(key), `${tl.actor.id} keeps time with ${rhythms.get(key)}`).toBeUndefined();
+          rhythms.set(key, tl.actor.id);
         }
       }
+    });
+
+    it('chooses among its routines, and sometimes turns back part way', () => {
+      // The chickens' three little rounds and the woodcutter's three ways all turn up.
+      for (const id of ['chicken-1', 'woodcutter', 'villager-1']) {
+        const tl = TIMELINES.find((t) => t.actor.id === id)!;
+        const far = new Set<string>();
+        for (let t = 0; t < END; t += 0.5) {
+          const p = poseAt(tl, t);
+          if (p.opacity > 0.5) far.add(`${Math.round(p.x)},${Math.round(p.y)}`);
+        }
+        const fromRoutines = tl.routines.flatMap((r) => r.legs.filter((l) => l.kind === 'move').map((l) => (l.kind === 'move' ? pointAt(l.tr, l.d1) : null)));
+        const reached = fromRoutines.filter((p) => p && [...far].some((s) => Math.hypot(+s.split(',')[0] - p.x, +s.split(',')[1] - p.y) < 1.5));
+        expect(reached.length, id).toBe(fromRoutines.length);
+      }
+    });
+  });
+
+  it('lives the same life from the same seed, and another life from another seed', () => {
+    const tl = TIMELINES.find((t) => t.actor.id === 'villager-2')!;
+    const trace = () => Array.from({ length: 120 }, (_, k) => poseAt(tl, k * 5)).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)},${p.opacity > 0.5}`).join(' ');
+    seedLife(11);
+    const a = trace();
+    const da = dolphins(200, WORLD);
+    seedLife(12);
+    const b = trace();
+    seedLife(11);
+    expect(trace()).toBe(a);
+    expect(dolphins(200, WORLD)).toEqual(da);
+    expect(b).not.toBe(a);
+    seedLife(7);
+  });
+
+  it('brings visitors at irregular intervals, in places drawn at random', () => {
+    for (const [name, s] of Object.entries(SCHEDULES)) {
+      const starts: number[] = [];
+      for (let t = 0; t < 3600; t += 0.25) {
+        const ev = eventAt(t, s);
+        if (ev && ev.t < 0.25) starts.push(t);
+      }
+      const gaps = starts.slice(1).map((x, i) => x - starts[i]);
+      expect(gaps.length, name).toBeGreaterThan(20);
+      expect(gaps.slice(1).filter((g, i) => Math.abs(g - gaps[i]) < 0.3).length / gaps.length, name).toBeLessThan(0.1);
+    }
+    // The shoal and the fish do not go round their spots in a fixed order.
+    const view = WORLD;
+    const order = (f: (t: number) => { x: number; opacity: number }) => {
+      const xs: number[] = [];
+      for (let t = 0; t < 3600; t += 0.5) {
+        const p = f(t);
+        if (p.opacity > 0.3 && xs[xs.length - 1] !== Math.round(p.x / 40)) xs.push(Math.round(p.x / 40));
+      }
+      return xs;
+    };
+    for (const xs of [order((t) => shoal(t, view)), order((t) => jumpingFish(t, view)[0]), order((t) => leaf(t, [[100, 100], [400, 300], [800, 200]]))]) {
+      expect(xs.length).toBeGreaterThan(20);
+      const pairs = new Set(xs.slice(1).map((x, i) => `${xs[i]}>${x}`));
+      expect(pairs.size).toBeGreaterThan(3);
     }
   });
 
@@ -197,7 +319,7 @@ describe('mainland map: the cast', () => {
       for (let t = 0; t < 600; t += 0.5) {
         const ds = dolphins(t, view).slice(0, 5).filter((p) => p.opacity > 0);
         expect(ds.length).toBeLessThanOrEqual(5);
-        const ev = eventAt(t, 60, 19, 10, 3);
+        const ev = eventAt(t, SCHEDULES.dolphins);
         if (ds.length && ev && !visits.has(ev.n)) visits.set(ev.n, `${Math.round(ds[0].x / 100)},${Math.round(ds[0].y / 100)}`);
       }
       expect(visits.size, `${w}x${h}`).toBeGreaterThanOrEqual(8);
@@ -211,7 +333,7 @@ describe('mainland map: the cast', () => {
   it('lifts the shore birds when the stroller walks past', () => {
     const stroller = TIMELINES.find((t) => t.actor.id === 'stroller')!;
     const sprites = new Set<string>();
-    for (let t = 0; t < stroller.period; t += 0.1) sprites.add(shoreBirds(stroller, t).sprite.replace(/[ab]$/, ''));
+    for (let t = 0; t < 600; t += 0.1) sprites.add(shoreBirds(stroller, t).sprite.replace(/[ab]$/, ''));
     expect(sprites.has('birds-fly')).toBe(true);
     expect(sprites.has('birds-peck')).toBe(true);
   });
@@ -220,7 +342,7 @@ describe('mainland map: the cast', () => {
     const t = stillTime();
     const out = TIMELINES.filter((tl) => poseAt(tl, t).opacity > 0.95).length;
     expect(out).toBeGreaterThan(TIMELINES.length * 0.6);
-    expect(eventAt(130, 60, 15, 10, 3)).toEqual(eventAt(130, 60, 15, 10, 3));
+    expect(eventAt(130, SCHEDULES.flock)).toEqual(eventAt(130, SCHEDULES.flock));
   });
 
   it('draws someone walking behind a tree with the tree in front', () => {
