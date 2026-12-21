@@ -1,0 +1,654 @@
+/* The mainland map (desktop and phone): one stylesheet for both, every rule under .hm. Transforms and opacity only. */
+
+.hm {
+  position: relative;
+  overflow: hidden;
+  background: var(--info);
+  contain: strict;
+  isolation: isolate;
+}
+.hm .defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.hm .world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.hm .world.glide {
+  transition: transform 0.54s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.hm .layer,
+.hm .lm,
+.hm .pc,
+.hm .actor,
+.hm .mascot,
+.hm .isle,
+.hm .part,
+.hm .flag,
+.hm .pieces,
+.hm .cast,
+.hm .islands {
+  position: absolute;
+}
+.hm .layer {
+  pointer-events: none;
+  overflow: visible;
+}
+.hm .pieces,
+.hm .cast {
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.hm .pc svg,
+.hm .actor svg,
+.hm .lm svg,
+.hm .part svg,
+.hm .flag svg {
+  position: absolute;
+  overflow: visible;
+}
+.hm .actor {
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+.hm /* ---- landmarks: hover or focus on the plate lifts the island a little */
+.lm {
+  pointer-events: none;
+}
+.hm .lm-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform 0.18s ease-out;
+}
+.hm .lm-shadow {
+  position: absolute;
+  border-radius: 50%;
+  background: #111;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.hm .lm.lift .lm-body {
+  transform: translateY(-5px);
+}
+.hm .lm.lift .lm-shadow {
+  opacity: 0.18;
+}
+
+.hm /* ---- looping pieces: transforms and opacity only */
+.pc {
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  transform-origin: 0 0;
+}
+.hm .wave {
+  animation-name: hm-bob;
+  animation-direction: alternate;
+}
+.hm .sway {
+  animation-name: hm-sway;
+  animation-direction: alternate;
+}
+.hm .buoy {
+  animation-name: hm-buoy;
+  animation-direction: alternate;
+}
+.hm .squid {
+  animation-name: hm-squid;
+  animation-direction: alternate;
+}
+.hm .foam {
+  animation-name: hm-foam;
+  opacity: 0;
+}
+.hm .chimney {
+  animation-name: hm-chimney;
+  animation-timing-function: linear;
+  opacity: 0;
+}
+.hm .smoke {
+  animation-name: hm-smoke;
+  animation-timing-function: linear;
+  opacity: 0;
+}
+.hm .glow {
+  animation-name: hm-glow;
+  animation-direction: alternate;
+  opacity: 0.2;
+}
+.hm .window {
+  animation-name: hm-window;
+  animation-timing-function: linear;
+  opacity: 0;
+}
+.hm .spout {
+  animation-name: hm-spout;
+  transform-origin: -12px -22px;
+  opacity: 0;
+}
+.hm .steam {
+  animation-name: hm-steam;
+}
+.hm .owl {
+  animation-name: hm-blink;
+  animation-timing-function: linear;
+}
+.hm .drift {
+  animation-name: hm-drift;
+  animation-timing-function: linear;
+}
+.hm .gull-x {
+  animation-name: hm-gx;
+  animation-direction: alternate;
+}
+.hm .gull-y {
+  position: absolute;
+  animation: hm-gy 7s ease-in-out infinite alternate;
+}
+.hm .wing-a {
+  animation: hm-flap 0.5s steps(1) infinite;
+}
+.hm .wing-b {
+  animation: hm-flap 0.5s steps(1) infinite reverse;
+}
+.hm .part {
+  width: 0;
+  height: 0;
+}
+.hm .sails {
+  animation: hm-spin 16s linear infinite;
+}
+.hm .beam {
+  opacity: 0.6;
+  animation: hm-beam 9s linear infinite;
+}
+.hm .glint {
+  opacity: 0;
+  animation: hm-glint 4.5s linear infinite;
+}
+.hm .banner {
+  animation: hm-banner 0.9s ease-in-out infinite alternate;
+}
+.hm .pennant {
+  animation: hm-banner 1.1s ease-in-out infinite alternate;
+}
+.hm .snake {
+  animation: hm-snake 2.8s ease-in-out infinite alternate;
+}
+.hm .flow path {
+  animation: hm-flow 2.6s linear infinite;
+}
+.hm .flow {
+  will-change: transform;
+}
+
+@keyframes hm-bob {
+  from {
+    transform: translateY(0);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateY(-1.8px);
+    opacity: 1;
+  }
+}
+@keyframes hm-sway {
+  from {
+    transform: rotate(-1.3deg);
+  }
+  to {
+    transform: rotate(1.3deg);
+  }
+}
+@keyframes hm-buoy {
+  from {
+    transform: rotate(-5deg) translateY(0);
+  }
+  to {
+    transform: rotate(5deg) translateY(-1.5px);
+  }
+}
+@keyframes hm-squid {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes hm-foam {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(var(--rot));
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+}
+@keyframes hm-chimney {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -16px) scale(1.5);
+  }
+}
+@keyframes hm-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.45);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -40px) scale(1.7);
+  }
+}
+@keyframes hm-glow {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+@keyframes hm-window {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  46%,
+  88% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hm-spout {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes hm-steam {
+  0% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+}
+@keyframes hm-blink {
+  0%,
+  90%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  93.5% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes hm-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--drift));
+  }
+}
+@keyframes hm-gx {
+  from {
+    transform: translateX(calc(var(--rx) * -1));
+  }
+  to {
+    transform: translateX(var(--rx));
+  }
+}
+@keyframes hm-gy {
+  from {
+    transform: translateY(calc(var(--ry, 8px) * -1));
+  }
+  to {
+    transform: translateY(var(--ry, 8px));
+  }
+}
+@keyframes hm-flap {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes hm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hm /* The beam turns round the lantern: full length to one side,
+.hm end-on (a glint),
+.hm full length to the other. */
+@keyframes hm-beam {
+  0% {
+    transform: scaleX(-1);
+    animation-timing-function: ease-in;
+  }
+  25% {
+    transform: scaleX(0.02);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: scaleX(1);
+    animation-timing-function: ease-in;
+  }
+  75% {
+    transform: scaleX(0.02);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes hm-glint {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes hm-banner {
+  from {
+    transform: scaleX(1) skewY(0deg);
+  }
+  to {
+    transform: scaleX(0.82) skewY(5deg);
+  }
+}
+@keyframes hm-snake {
+  from {
+    transform: skewX(-5deg) translateX(-0.8px);
+  }
+  to {
+    transform: skewX(5deg) translateX(0.8px);
+  }
+}
+@keyframes hm-flow {
+  to {
+    stroke-dashoffset: 44;
+  }
+}
+
+.hm /* ---- reduced motion,
+.hm or a hidden tab: everything holds still */
+.calm .pc,
+.hm.calm .part,
+.hm.calm .wing-a,
+.hm.calm .wing-b,
+.hm.calm .gull-y,
+.hm.calm .flow path {
+  animation: none !important;
+}
+.hm.calm .foam,
+.hm.calm .smoke,
+.hm.calm .chimney,
+.hm.calm .spout,
+.hm.calm .wing-b {
+  opacity: 0;
+}
+.hm.calm .glint {
+  opacity: 0;
+}
+.hm.paused .pc,
+.hm.paused .part,
+.hm.paused .gull-y,
+.hm.paused .wing-a,
+.hm.paused .wing-b,
+.hm.paused .flow path {
+  animation-play-state: paused;
+}
+.hm.calm .lm-body,
+.hm.calm .lm-shadow {
+  transition: none;
+}
+
+.hm /* ---- the mascot */
+.mascot {
+  pointer-events: none;
+}
+
+.hm /* ---- plates: real links,
+.hm above everything */
+.islands {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  left: 0;
+  top: 0;
+}
+.hm .isle {
+  width: 0;
+  height: 0;
+}
+.hm .plate-link {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateX(-50%);
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  outline: none;
+}
+.hm .hit {
+  position: absolute;
+}
+.hm .plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 50px;
+  min-width: 168px;
+  max-width: 232px;
+  padding: 0 26px;
+  background: var(--panel);
+  border: 3px solid #111;
+  border-radius: 25px;
+  box-shadow: 4px 4px 0 #111;
+  white-space: nowrap;
+  transition:
+    transform 0.16s ease-out,
+    box-shadow 0.16s ease-out;
+}
+.hm .plate[data-state='done'] {
+  background: var(--reward);
+  color: #111;
+}
+.hm .plate-link:hover .plate,
+.hm .plate-link:focus-visible .plate {
+  transform: translate(-1px, -3px);
+  box-shadow: 6px 7px 0 #111;
+}
+.hm .plate-link:focus-visible .plate {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.hm span.plate-link .plate {
+  background: var(--locked);
+  border-style: dashed;
+}
+.hm .name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.hm .row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1;
+  margin-top: 3px;
+}
+.hm .txt {
+  color: var(--muted);
+}
+.hm .plate[data-state='done'] .txt {
+  color: #111;
+}
+.hm .meter {
+  display: flex;
+  gap: 3px;
+}
+.hm .meter i {
+  display: block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 8px;
+  border: 2px solid #111;
+  border-radius: 2px;
+  background: var(--panel);
+}
+.hm .meter i[data-seg='ink'] {
+  background: var(--ink);
+}
+.hm .plate[data-state='done'] .meter i[data-seg='ink'] {
+  background: #111;
+}
+.hm .meter i[data-seg='part'] {
+  background: repeating-linear-gradient(45deg, var(--reward) 0 2.5px, #fff 2.5px 5px);
+}
+.hm .stamp {
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  margin-top: -15px;
+  transform: rotate(-14deg);
+}
+.hm .badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px 0 6px;
+  box-sizing: border-box;
+  border: 2.5px solid #111;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #111;
+  color: #111;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hm .due {
+  left: calc(100% - 38px);
+  top: -16px;
+  background: var(--info);
+}
+.hm .boss {
+  right: calc(100% - 16px);
+  top: 13px;
+  background: #ffb3b8;
+}
+.hm .start {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  padding: 3px 12px 2px;
+  background: var(--reward);
+  color: #111;
+  border: 3px solid #111;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #111;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hm .start::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-top-color: #111;
+  border-bottom: 0;
+}
+
+.hm /* ---- the zoom: everything but the chosen island fades */
+.veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease-in;
+  background: radial-gradient(ellipse 34% 40% at 50% 50%, transparent 55%, color-mix(in srgb, var(--bg) 92%, transparent) 100%);
+}
+.hm .veil.on {
+  opacity: 1;
+}
+.hm.calm .veil {
+  transition: none;
+}
