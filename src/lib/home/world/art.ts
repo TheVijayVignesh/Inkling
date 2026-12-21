@@ -21,12 +21,13 @@ export const SHALLOW = 'color-mix(in srgb, var(--info) 52%, #ffffff)';
 const G = 'stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 
 /**
- * Landmarks, from the board (ground line at y = 14). Moving parts are drawn separately (MOVING): the windmill's sails,
- * the lighthouse beam, the castle's banners, the volcano's smoke, the snake, the mine cart and the volcano's crab.
+ * Landmarks, from the board (ground line at y = 14), without their doors (SceneDoor.svelte draws those, the same
+ * drawing as the full-screen doors). Moving parts are drawn separately (MOVING): the windmill's sails, the lighthouse
+ * beam, the castle's banners, the volcano's smoke, the snake, the mine cart and the volcano's crab.
  */
 export const LANDMARKS: Record<MapArt, string> = {
   palms: `<g ${G}>
-<path d="M-62 14 V-6 H-40 V14 Z" fill="${PAPER}"/><path d="M-67 -4 L-51 -18 L-35 -4 Z" fill="var(--reward)"/><path d="M-55 14 v-9 h7 v9" fill="${WOOD}"/>
+<path d="M-62 14 V-6 H-40 V14 Z" fill="${PAPER}"/><path d="M-67 -4 L-51 -18 L-35 -4 Z" fill="var(--reward)"/>
 <path d="M-14 12 C-16 -10 -10 -30 -2 -44" fill="none" stroke="${WOOD}" stroke-width="7"/>
 <path d="M-14 12 C-16 -10 -10 -30 -2 -44" fill="none" stroke-width="2" stroke-dasharray="1 6"/>
 <path d="M-2 -44 C-20 -56 -36 -48 -40 -38 C-28 -44 -14 -44 -2 -44 Z M-2 -44 C10 -60 30 -58 36 -46 C22 -50 10 -48 -2 -44 Z M-2 -44 C-10 -30 -6 -20 -2 -16 C2 -26 2 -36 -2 -44 Z M-2 -44 C14 -40 26 -30 28 -20 C16 -30 6 -38 -2 -44 Z" fill="${LEAF}"/>
@@ -39,12 +40,10 @@ export const LANDMARKS: Record<MapArt, string> = {
 <path d="M-12 12 L-8 -36 L8 -36 L12 12 Z" fill="#ffffff"/>
 <path d="M-10.8 -2 L10.8 -2 L10 -12 L-10 -12 Z M-9.2 -22 L9.2 -22 L8.6 -30 L-8.6 -30 Z" fill="${RED}"/>
 <rect x="-10" y="-50" width="20" height="14" fill="var(--reward)"/>
-<path d="M-13 -50 L0 -62 L13 -50 Z" fill="${RED}"/>
-<path d="M-4 12 v-10 h8 v10" fill="${WOOD}"/></g>`,
+<path d="M-13 -50 L0 -62 L13 -50 Z" fill="${RED}"/></g>`,
   windmill: `<g ${G}>
 <path d="M22 14 v-12 a8 8 0 0 1 16 0 v12 Z" fill="#e9c46a"/><path d="M26 6 h8 M25 0 h10" fill="none" stroke-width="1.5"/>
 <path d="M-14 14 L-9 -24 L9 -24 L14 14 Z" fill="${PAPER}"/>
-<path d="M-4 14 v-12 a4 4 0 0 1 8 0 v12" fill="${WOOD}"/>
 <path d="M-12 -24 L0 -34 L12 -24 Z" fill="${RED}"/></g>`,
   library: `<g ${G}>
 <rect x="-26" y="4" width="52" height="10" fill="${PAPER}"/>
@@ -58,12 +57,11 @@ export const LANDMARKS: Record<MapArt, string> = {
 <path d="M-62 14 L-18 -50 L4 -12 L22 -38 L62 14 Z" fill="${ROCK}"/>
 <path d="M-31 -30 L-18 -50 L-5 -30 L-11 -34 L-18 -27 L-25 -34 Z M14 -26 L22 -38 L31 -25 L26 -28 L21 -22 Z" fill="#ffffff"/>
 <path d="M-36 4 l8 -12 M30 4 l6 -9" fill="none" stroke-width="2"/>
-<path d="M-10 14 v-10 a8 8 0 0 1 16 0 v10 Z" fill="#111"/><path d="M-14 14 h24" fill="none"/>
+<path d="M-14 14 h24" fill="none"/>
 <path d="M-4 14 H34" fill="none" stroke-width="1.6" stroke-dasharray="3 2"/></g>`,
   castle: `<g ${G}>
 <path d="M-30 14 V-18 h8 v-6 h6 v6 h8 v-6 h6 v6 h8 v-6 h6 v6 h8 v-6 h6 v6 h4 V14 Z" fill="${PAPER}"/>
 <path d="M-38 14 V-30 h4 v-5 h4 v5 h4 v-5 h4 v5 h4 V14 Z M18 14 V-30 h4 v-5 h4 v5 h4 v-5 h4 v5 h4 V14 Z" fill="${PAPER}"/>
-<path d="M-8 14 v-14 a8 8 0 0 1 16 0 v14 Z" fill="${WOOD}"/>
 <path d="M-28 -35 v-16 M28 -35 v-16" fill="none"/>
 <rect x="-31" y="-20" width="5" height="7" fill="#111" stroke="none"/><rect x="25" y="-20" width="5" height="7" fill="#111" stroke="none"/></g>`,
   volcano: `<g ${G}>

@@ -8,6 +8,8 @@
   let { id, part, h = 800, u = 8 }: { id: string; part: 'pattern' | 'left' | 'right' | 'single'; h?: number; u?: number } = $props();
   const I = '#111';
   const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+  /** Path data written in u (1% of the screen height), scaled to pixels. */
+  const U = (d: string) => d.replace(/-?\d+(\.\d+)?/g, (n) => String(+n * u));
 </script>
 
 {#if part === 'pattern'}
@@ -19,39 +21,44 @@
       <circle cx={u * 6} cy={u * 3.4} r={u * 0.3} fill="#9a6634" /><circle cx={u * 26} cy={u * 3.4} r={u * 0.3} fill="#9a6634" />
     </pattern>
   {:else if id === 'svelte'}
-    <pattern id="dw-{id}" width={u * 12} height={u * 30} patternUnits="userSpaceOnUse">
-      <rect width={u * 12} height={u * 30} fill="#ffffff" />
-      <rect y={u * 20} width={u * 12} height={u * 10} fill="#e63946" />
-      <path d="M0 {u * 5} H{u * 12} M0 {u * 10} H{u * 12} M0 {u * 15} H{u * 12} M{u * 6} 0 V{u * 5} M0 {u * 5} V{u * 10} M{u * 6} {u * 10} V{u * 15} M0 {u * 15} V{u * 20}" stroke="#d9d3c4" stroke-width={u * 0.3} />
-      <path d="M0 {u * 20} H{u * 12} M0 {u * 30} H{u * 12}" stroke={I} stroke-width={u * 0.4} />
+    <!-- The lighthouse's white tower (round the door there is only white; the red bands are higher up). -->
+    <pattern id="dw-{id}" width={u * 12} height={u * 10} patternUnits="userSpaceOnUse">
+      <rect width={u * 12} height={u * 10} fill="#ffffff" />
+      <path d={U('M0 5 H12 M0 10 H12 M6 0 V5 M0 5 V10 M12 5 V10')} stroke="#e4ded0" stroke-width={u * 0.3} />
     </pattern>
   {:else if id === 'react'}
-    <pattern id="dw-{id}" width={u * 28} height={u * 24} patternUnits="userSpaceOnUse">
-      <rect width={u * 28} height={u * 24} fill="#fbf3dc" />
-      <path d="M{u * 1} 0 V{u * 24} M0 {u * 1} H{u * 28} M{u * 1} {u * 1} L{u * 14} {u * 24}" stroke="#9a6634" stroke-width={u * 1.6} />
-      <path d="M{u * 1} 0 V{u * 24} M0 {u * 1} H{u * 28}" stroke={I} stroke-width={u * 0.3} opacity=".6" />
+    <!-- The windmill's paper-white boarding. -->
+    <pattern id="dw-{id}" width={u * 9} height={u * 30} patternUnits="userSpaceOnUse">
+      <rect width={u * 9} height={u * 30} fill="#fbf3dc" />
+      <path d={U('M0.2 0 V30')} stroke="#d8c9a2" stroke-width={u * 0.45} />
+      <circle cx={u * 1.4} cy={u * 6} r={u * 0.25} fill="#b9a67a" /><circle cx={u * 1.4} cy={u * 21} r={u * 0.25} fill="#b9a67a" />
     </pattern>
   {:else if id === 'c'}
-    <pattern id="dw-{id}" width={u * 26} height={u * 20} patternUnits="userSpaceOnUse">
-      <rect width={u * 26} height={u * 20} fill="#a79f90" />
-      <path
-        d="M0 {u * 6} L{u * 7} {u * 4} L{u * 13} {u * 7} L{u * 20} {u * 3} L{u * 26} {u * 6} M{u * 7} {u * 4} L{u * 9} 0 M{u * 13} {u * 7} L{u * 11} {u * 14} L{u * 4} {u * 16} L0 {u * 14} M{u * 11} {u * 14} L{u * 19} {u * 17} L{u * 26} {u * 14} M{u * 19} {u * 17} L{u * 18} {u * 20}"
-        fill="none"
-        stroke={I}
-        stroke-width={u * 0.35}
-        opacity=".55"
-      />
-      <circle cx={u * 21} cy={u * 10} r={u * 1.4} fill="#958d7e" />
+    <!-- The mountain's rock face, as a cutting shows it: bedded layers with a light lip and a shadow under each ledge,
+         broken by a few joints and chips (one wide tile, so the repeat is hard to see). -->
+    <pattern id="dw-{id}" width={u * 120} height={u * 48} patternUnits="userSpaceOnUse">
+      <rect width={u * 120} height={u * 48} fill="#a79f90" />
+      <path d={U('M0 4.0 L6 3.2 L12 2.8 L18 4.1 L24 2.7 L30 3.9 L36 3.5 L42 2.8 L48 3.9 L54 2.8 L60 3.8 L66 3.0 L72 3.1 L78 3.9 L84 4.9 L90 3.3 L96 3.6 L102 4.6 L108 5.4 L114 4.5 L120 4.0 L120 6.2 L114 6.4 L108 7.5 L102 7.3 L96 5.2 L90 4.6 L84 6.3 L78 6.3 L72 5.1 L66 5.6 L60 6.3 L54 4.4 L48 6.9 L42 4.7 L36 5.0 L30 5.4 L24 4.6 L18 7.2 L12 4.1 L6 6.6 L0 6.2 Z M0 17.0 L6 16.5 L12 16.0 L18 17.7 L24 17.4 L30 16.0 L36 17.1 L42 17.0 L48 18.1 L54 17.7 L60 16.3 L66 18.6 L72 15.9 L78 16.9 L84 18.0 L90 16.1 L96 17.2 L102 15.8 L108 17.9 L114 18.2 L120 17.0 L120 19.2 L114 19.5 L108 20.5 L102 17.9 L96 19.0 L90 19.1 L84 21.4 L78 19.5 L72 18.6 L66 19.9 L60 19.0 L54 19.9 L48 21.4 L42 20.0 L36 19.3 L30 18.5 L24 19.9 L18 20.4 L12 17.9 L6 19.6 L0 19.2 Z M0 29.0 L6 28.0 L12 27.9 L18 27.8 L24 29.3 L30 28.1 L36 28.3 L42 28.7 L48 29.7 L54 28.1 L60 28.9 L66 29.1 L72 29.8 L78 29.8 L84 29.9 L90 28.8 L96 29.1 L102 29.0 L108 30.1 L114 30.3 L120 29.0 L120 31.2 L114 33.4 L108 33.0 L102 32.2 L96 30.4 L90 31.4 L84 32.4 L78 32.1 L72 32.6 L66 32.4 L60 31.3 L54 30.1 L48 31.8 L42 29.9 L36 30.1 L30 30.6 L24 31.6 L18 29.6 L12 29.6 L6 29.6 L0 31.2 Z M0 41.0 L6 40.3 L12 40.4 L18 39.6 L24 41.1 L30 39.6 L36 39.6 L42 40.1 L48 40.0 L54 40.5 L60 39.7 L66 39.6 L72 40.1 L78 40.0 L84 40.8 L90 39.9 L96 42.3 L102 41.6 L108 40.3 L114 40.7 L120 41.0 L120 43.2 L114 43.0 L108 41.6 L102 44.0 L96 43.8 L90 42.2 L84 44.1 L78 41.3 L72 41.7 L66 42.7 L60 41.5 L54 42.5 L48 41.4 L42 41.5 L36 41.9 L30 41.8 L24 44.5 L18 42.7 L12 41.9 L6 42.3 L0 43.2 Z')} fill="#958d7e" />
+      <path d={U('M0 6.2 L6 6.6 L12 4.1 L18 7.2 L24 4.6 L30 5.4 L36 5.0 L42 4.7 L48 6.9 L54 4.4 L60 6.3 L66 5.6 L72 5.1 L78 6.3 L84 6.3 L90 4.6 L96 5.2 L102 7.3 L108 7.5 L114 6.4 L120 6.2 M0 19.2 L6 19.6 L12 17.9 L18 20.4 L24 19.9 L30 18.5 L36 19.3 L42 20.0 L48 21.4 L54 19.9 L60 19.0 L66 19.9 L72 18.6 L78 19.5 L84 21.4 L90 19.1 L96 19.0 L102 17.9 L108 20.5 L114 19.5 L120 19.2 M0 31.2 L6 29.6 L12 29.6 L18 29.6 L24 31.6 L30 30.6 L36 30.1 L42 29.9 L48 31.8 L54 30.1 L60 31.3 L66 32.4 L72 32.6 L78 32.1 L84 32.4 L90 31.4 L96 30.4 L102 32.2 L108 33.0 L114 33.4 L120 31.2 M0 43.2 L6 42.3 L12 41.9 L18 42.7 L24 44.5 L30 41.8 L36 41.9 L42 41.5 L48 41.4 L54 42.5 L60 41.5 L66 42.7 L72 41.7 L78 41.3 L84 44.1 L90 42.2 L96 43.8 L102 44.0 L108 41.6 L114 43.0 L120 43.2')} fill="none" stroke={I} stroke-width={u * 0.32} stroke-linejoin="round" opacity=".42" />
+      <path d={U('M0 4.0 L6 3.2 L12 2.8 L18 4.1 L24 2.7 L30 3.9 L36 3.5 L42 2.8 L48 3.9 L54 2.8 L60 3.8 L66 3.0 L72 3.1 L78 3.9 L84 4.9 L90 3.3 L96 3.6 L102 4.6 L108 5.4 L114 4.5 L120 4.0 M0 17.0 L6 16.5 L12 16.0 L18 17.7 L24 17.4 L30 16.0 L36 17.1 L42 17.0 L48 18.1 L54 17.7 L60 16.3 L66 18.6 L72 15.9 L78 16.9 L84 18.0 L90 16.1 L96 17.2 L102 15.8 L108 17.9 L114 18.2 L120 17.0 M0 29.0 L6 28.0 L12 27.9 L18 27.8 L24 29.3 L30 28.1 L36 28.3 L42 28.7 L48 29.7 L54 28.1 L60 28.9 L66 29.1 L72 29.8 L78 29.8 L84 29.9 L90 28.8 L96 29.1 L102 29.0 L108 30.1 L114 30.3 L120 29.0 M0 41.0 L6 40.3 L12 40.4 L18 39.6 L24 41.1 L30 39.6 L36 39.6 L42 40.1 L48 40.0 L54 40.5 L60 39.7 L66 39.6 L72 40.1 L78 40.0 L84 40.8 L90 39.9 L96 42.3 L102 41.6 L108 40.3 L114 40.7 L120 41.0')} fill="none" stroke="#c0b8a9" stroke-width={u * 0.6} stroke-linejoin="round" />
+      <path d={U('M14 6.8 L15.5 11 L14.2 16.2 M52 6 L50.5 11.5 L51.5 17.8 M98 6 L99.5 10 M31 18.9 L33 23 L31.8 28.2 M79 19.8 L77.5 24 L78.6 29.8 M112 19.7 L113 24.5 M8 29.6 L9.5 34 L8.4 40.3 M58 31.6 L56.5 36 M88 31.8 L89.5 36.5 L88.6 39.9 M40 41.7 L41.5 45 L40.6 48 M40.6 0 L41 2.9 M70 42.2 L69 46 M24 10 l3 1.5 M66 24 l-2.5 2 M100 35 l2.5 -1 M20 46 l2 -1')} fill="none" stroke={I} stroke-width={u * 0.32} stroke-linecap="round" stroke-linejoin="round" opacity=".42" />
+      <path d={U('M60 9 L66 8 L67 12 Z M20 23 L25 22.5 L24 26 Z M95 36 L100 35.4 L99 38.6 Z M84 10 L88 9.6 L87.4 12.4 Z')} fill="#b7af9f" />
+      {#each [[30, 12], [86, 13], [5, 25], [57, 24], [37, 36], [92, 46], [110, 26]] as [x, y] (`${x}${y}`)}<circle cx={u * x} cy={u * y} r={u * 0.5} fill="#8a8275" />{/each}
     </pattern>
   {:else if id === 'cpp'}
+    <!-- The castle's pale stone (paper white on the map), in courses. -->
     <pattern id="dw-{id}" width={u * 16} height={u * 12} patternUnits="userSpaceOnUse">
-      <rect width={u * 16} height={u * 12} fill="#ece2c8" />
-      <path d="M0 {u * 6} H{u * 16} M0 {u * 12} H{u * 16} M{u * 8} 0 V{u * 6} M0 {u * 6} V{u * 12} M{u * 16} {u * 6} V{u * 12}" stroke={I} stroke-width={u * 0.4} opacity=".55" />
+      <rect width={u * 16} height={u * 12} fill="#f7eed6" />
+      <path d={U('M0 6 H16 M0 12 H16 M8 0 V6 M0 6 V12 M16 6 V12')} stroke="#cdbf9c" stroke-width={u * 0.4} />
     </pattern>
   {:else if id === 'rust'}
-    <pattern id="dw-{id}" width={u * 12} height={u * 6} patternUnits="userSpaceOnUse">
-      <rect width={u * 12} height={u * 6} fill="#5b4636" />
-      <path d="M0 {u * 3} H{u * 12} M0 {u * 6} H{u * 12} M{u * 6} 0 V{u * 3} M0 {u * 3} V{u * 6} M{u * 12} {u * 3} V{u * 6}" stroke="#2e231b" stroke-width={u * 0.5} />
+    <!-- The volcano's flank: brown rock in rough faces, dark cracks, a few lava veins. -->
+    <pattern id="dw-{id}" width={u * 48} height={u * 36} patternUnits="userSpaceOnUse">
+      <rect width={u * 48} height={u * 36} fill="#9a6634" />
+      <path d={U('M3 4 L15 2 L18 9 L9 13 L2 10 Z M30 18 L42 16 L45 25 L35 29 L28 25 Z M6 24 L15 23 L17 31 L8 34 Z')} fill="#a8733e" />
+      <path d={U('M24 4 L34 3 L37 10 L27 12 Z M40 30 L47 29 L48 35 L41 36 Z M18 16 L25 15 L26 20 L19 21 Z')} fill="#88592c" />
+      <path d={U('M0 15 L7 16 L13 14 L18 16 L22 22 M18 9 L24 12 L33 13 L40 11 L48 13 M33 13 L34 17 M17 31 L25 33 L31 31 L37 36 M45 25 L48 24 M0 24 L4 25')} fill="none" stroke={I} stroke-width={u * 0.4} stroke-linecap="round" stroke-linejoin="round" opacity=".55" />
+      <path d={U('M24 12.4 L29 13.2 M10 15.6 L13 14.4')} stroke="#e63946" stroke-width={u * 0.35} stroke-linecap="round" opacity=".8" />
     </pattern>
   {:else if id === 'py'}
     <pattern id="dw-{id}" width={u * 18} height={u * 16} patternUnits="userSpaceOnUse">
@@ -61,11 +68,12 @@
       {/each}
     </pattern>
   {:else}
-    <pattern id="dw-{id}" width={u * 20} height={u * 20} patternUnits="userSpaceOnUse">
-      <rect width={u * 20} height={u * 20} fill="#7d93ad" />
-      <path d="M0 {u * 0.2} H{u * 20} M{u * 0.2} 0 V{u * 20}" stroke={I} stroke-width={u * 0.4} opacity=".6" />
-      {#each [[2, 2], [18, 2], [2, 18], [18, 18], [10, 2], [2, 10]] as [x, y] (`${x}${y}`)}
-        <circle cx={u * x} cy={u * y} r={u * 0.5} fill="#c9d3dd" stroke={I} stroke-width={u * 0.2} />
+    <!-- The database's blue (the sea colour of the theme), in riveted plates. -->
+    <pattern id="dw-{id}" width={u * 20} height={u * 14} patternUnits="userSpaceOnUse">
+      <rect width={u * 20} height={u * 14} fill="var(--info)" />
+      <path d={U('M0 0.2 H20 M0.2 0 V14')} stroke={I} stroke-width={u * 0.35} opacity=".35" />
+      {#each [[2, 2], [18, 2], [2, 12], [18, 12], [10, 2], [10, 12]] as [x, y] (`${x}${y}`)}
+        <circle cx={u * x} cy={u * y} r={u * 0.45} fill="#e8eef3" stroke={I} stroke-width={u * 0.18} />
       {/each}
     </pattern>
   {/if}

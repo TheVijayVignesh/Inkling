@@ -502,3 +502,116 @@ describe('mainland map: doors', () => {
     }
   });
 });
+
+describe('mainland map: the way in through the door', async () => {
+  const { DOOR_MS, DOOR_PACES, DOORS, HANDOFF, inOpening, openingRect, SCENE_DOORS, throughScale, wayInMs } = await import('../../src/lib/home/world/doors');
+  const { cameraAt, doorWorldRect, makeTravel, overlayAt, travelAt, travelEase } = await import('../../src/lib/home/world/travel');
+  const SCREENS: [number, number][] = [...SIZES, [1512, 982], [390, 844]];
+
+  it('keeps the timings in the agreed ranges, in one place, and scales them with the pace', () => {
+    expect(DOOR_MS.travel).toBeGreaterThanOrEqual(1500);
+    expect(DOOR_MS.travel).toBeLessThanOrEqual(1800);
+    expect(DOOR_MS.beat).toBeGreaterThanOrEqual(200);
+    expect(DOOR_MS.beat).toBeLessThanOrEqual(300);
+    expect(DOOR_MS.latch).toBeLessThan(DOOR_MS.beat);
+    expect(DOOR_MS.open).toBeGreaterThanOrEqual(1100);
+    expect(DOOR_MS.open).toBeLessThanOrEqual(1400);
+    expect(DOOR_MS.throughAt).toBeLessThan(DOOR_MS.open);
+    expect(DOOR_MS.throughAt + DOOR_MS.through).toBeGreaterThan(DOOR_MS.open);
+    expect([...DOOR_PACES]).toEqual([0.75, 1, 1.25]);
+    expect(wayInMs(1)).toBe(DOOR_MS.travel + DOOR_MS.beat + DOOR_MS.throughAt + DOOR_MS.through);
+    expect(wayInMs(0.75)).toBeCloseTo(wayInMs(1) / 0.75, 6);
+    expect(wayInMs(1.25)).toBeLessThan(wayInMs(1));
+    // The large door takes over before the wall does, and the plates are gone well before either.
+    expect(HANDOFF.door[1]).toBeLessThan(HANDOFF.wall[0]);
+    expect(HANDOFF.wall[1]).toBeLessThan(1);
+  });
+
+  it('eases the travel on one curve: a gentle start, a steady middle, a soft arrival', () => {
+    expect(travelEase(0)).toBe(0);
+    expect(travelEase(1)).toBe(1);
+    let last = 0;
+    for (let t = 0.01; t <= 1; t += 0.01) {
+      const e = travelEase(t);
+      expect(e).toBeGreaterThanOrEqual(last - 1e-9);
+      last = e;
+    }
+    const slope = (t: number) => (travelEase(t + 0.01) - travelEase(t)) / 0.01;
+    expect(slope(0)).toBeLessThan(0.3);
+    expect(slope(0.98)).toBeLessThan(0.3);
+    expect(slope(0.5)).toBeGreaterThan(1);
+  });
+
+  it('draws every door on its landmark with the full-screen doorway\'s exact proportions, standing on the ground', () => {
+    for (const id of Object.keys(SPOTS)) {
+      const d = SCENE_DOORS[id];
+      expect(d, id).toBeDefined();
+      expect(d.w / d.h, id).toBeCloseTo(DOORS[id].aspect, 9);
+      // Inside the landmark drawing (viewBox -80 -90 160 122), at or above the ground line (y = 14).
+      expect(d.x).toBeGreaterThan(-80);
+      expect(d.x + d.w).toBeLessThan(80);
+      expect(d.y).toBeGreaterThan(-90);
+      expect(d.y + d.h).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it('flies the camera so the landmark\'s door lands exactly on the doorway, at every screen shape', () => {
+    for (const id of Object.keys(SPOTS)) {
+      for (const [w, h] of SCREENS) {
+        const box = { x: 16, y: 148 };
+        const tr = makeTravel(id, SPOTS[id], fitCamera(w - 38, h - 174), box, w, h, { lifted: true, t0: 0, ms: DOOR_MS.travel, pace: 1 });
+        const door = doorWorldRect(id, SPOTS[id], true);
+        const o = openingRect(DOORS[id], w, h);
+        const c = cameraAt(tr, 1);
+        const sx = box.x + (door.x - c.x) * c.s;
+        const sy = box.y + (door.y - c.y) * c.s;
+        expect(sx, `${id} ${w}x${h}`).toBeCloseTo(o.x, 6);
+        expect(sy).toBeCloseTo(o.y, 6);
+        expect(door.w * c.s).toBeCloseTo(o.w, 6);
+        expect(door.h * c.s).toBeCloseTo(o.h, 6);
+        // Part way, the door layer (laid out for the end) sits on the scene's door: no visible switch at the hand-off.
+        let lastS = 0;
+        for (const e of [0, 0.2, 0.5, 0.8, 0.95, 1]) {
+          const cam = cameraAt(tr, e);
+          const ov = overlayAt(tr, cam);
+          expect(ov.k * o.x + ov.x).toBeCloseTo(box.x + (door.x - cam.x) * cam.s, 6);
+          expect(ov.k * (o.y + o.h) + ov.y).toBeCloseTo(box.y + (door.y + door.h - cam.y) * cam.s, 6);
+          expect(ov.k * o.w).toBeCloseTo(door.w * cam.s, 6);
+          expect(cam.s).toBeGreaterThan(lastS);
+          lastS = cam.s;
+        }
+        expect(overlayAt(tr, cameraAt(tr, 1))).toEqual({ k: 1, x: 0, y: 0 });
+      }
+    }
+  });
+
+  it('fades the door in while it is small, then the wall, and has both fully in by the arrival', () => {
+    const [w, h] = [1512, 982];
+    for (const id of Object.keys(SPOTS)) {
+      const tr = makeTravel(id, SPOTS[id], fitCamera(w - 38, h - 174), { x: 16, y: 148 }, w, h, { lifted: true, t0: 0, ms: 1000, pace: 1 });
+      const start = travelAt(tr, 0);
+      expect(start.door + start.wall).toBe(0);
+      expect(start.labels).toBe(1);
+      const end = travelAt(tr, 1000);
+      expect([end.door, end.wall, end.labels, end.o.k]).toEqual([1, 1, 0, 1]);
+      // When the door is fully in, it is still well under a fifth of its final size (the scene's door is still crisp).
+      let t = 0;
+      while (travelAt(tr, t).door < 1) t += 5;
+      expect(travelAt(tr, t).o.k, id).toBeLessThan(0.2);
+    }
+  });
+
+  it('walks far enough through every doorway to leave no wall on screen, at every shape', () => {
+    for (const id of Object.keys(SPOTS)) {
+      const spec = DOORS[id];
+      for (const [w, h] of SCREENS) {
+        const o = openingRect(spec, w, h);
+        const f = throughScale(spec, o, w, h);
+        const cx = o.x + o.w / 2;
+        const cy = o.y + o.h / 2;
+        const g = { x: cx - (o.w * f) / 2, y: cy - (o.h * f) / 2, w: o.w * f, h: o.h * f };
+        for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h], [w / 2, 0], [w / 2, h]]) expect(inOpening(spec, g, x, y), `${id} ${w}x${h} ${x},${y}`).toBe(true);
+      }
+    }
+  });
+});

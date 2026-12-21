@@ -1,7 +1,8 @@
 <script lang="ts">
   // Dev-only preview of the new home map (#/dev/map), loaded only in dev builds (App.svelte). A small control bar
-  // switches the sample learner, light and dark, motion (on, reduced, fast) without touching saved settings; the
-  // same choices can be given in the hash (#/dev/map?learner=mixed&mode=dark&motion=still) for screenshots.
+  // switches the sample learner, light and dark, motion (on, reduced, fast) and the pace of the way into a track
+  // (0.75x, 1x, 1.25x) without touching saved settings; the same choices can be given in the hash
+  // (#/dev/map?learner=mixed&mode=dark&motion=still&pace=0.75) for screenshots.
   import { onDestroy } from 'svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
   import MainlandMap from '../lib/home/world/MainlandMap.svelte';
@@ -9,16 +10,19 @@
   import TopStrip from '../lib/home/world/TopStrip.svelte';
   import { SAMPLES } from '../lib/home/world/samples';
   import { doorway } from '../lib/home/world/doorway.svelte';
+  import { DOOR_PACES } from '../lib/home/world/doors';
   import { router } from '../lib/router.svelte';
   import { applyPalette, theme, type Mode } from '../lib/theme/theme.svelte';
   import { paletteById } from '../lib/theme/palettes';
   import type { MascotPose } from '../lib/home/model';
+  import type { Travel } from '../lib/home/world/travel';
 
   type Motion = 'on' | 'still' | 'fast';
   let learner = $state(SAMPLES[router.query.learner] ? router.query.learner : 'mixed');
   let mode = $state<Mode>(router.query.mode === 'dark' ? 'dark' : router.query.mode === 'light' ? 'light' : theme.mode);
   let motion = $state<Motion>((['on', 'still', 'fast'] as const).find((m) => m === router.query.motion) ?? 'on');
   let open = $state(router.query.bar !== 'hide');
+  let pace = $state<number>(DOOR_PACES.find((p) => String(p) === router.query.pace) ?? 1);
 
   let width = $state(typeof innerWidth === 'number' ? innerWidth : 1280);
   /** Phones get the board's scrolling portrait map. */
@@ -28,14 +32,14 @@
 
   $effect(() => {
     applyPalette(paletteById(theme.paletteId), mode);
-    const q = new URLSearchParams({ learner, mode, motion, ...(open ? {} : { bar: 'hide' }) });
+    const q = new URLSearchParams({ learner, mode, motion, ...(pace !== 1 ? { pace: String(pace) } : {}), ...(open ? {} : { bar: 'hide' }) });
     history.replaceState(null, '', `#/dev/map?${q}`);
   });
   // Leave the saved theme as it was.
   onDestroy(() => applyPalette(paletteById(theme.paletteId), theme.mode));
 
-  // The map hands over after its zoom; the door takes it from there (or goes straight in when skipped).
-  const select = (id: string, how: { skipped: boolean }) => doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped });
+  // The map starts its travel into the island's door and the door layer follows it (or goes straight in when skipped).
+  const select = (id: string, how: { skipped: boolean; travel?: Travel }) => doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped, travel: how.travel });
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -55,9 +59,9 @@
   <TopStrip tracks={sample.tracks} currentId={sample.currentId} summary={sample.summary} />
   <div class="frame">
     {#if phone}
-      <PhoneMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+      <PhoneMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} {pace} onselect={select} />
     {:else}
-      <MainlandMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+      <MainlandMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} {pace} onselect={select} />
     {/if}
   </div>
 </main>
@@ -76,6 +80,10 @@
     </div>
     <div class="seg" role="group" aria-label="Motion">
       {#each [['on', 'Motion'], ['still', 'Reduced'], ['fast', 'Fast ×4']] as const as [m, label] (m)}<button type="button" aria-pressed={motion === m} onclick={() => (motion = m)}>{label}</button>{/each}
+    </div>
+    <div class="seg" role="group" aria-label="Pace of the way into a track" title="Plays the way into a track (zoom, door) at this rate">
+      <span class="seg-label">Door</span>
+      {#each DOOR_PACES as p (p)}<button type="button" aria-pressed={pace === p} data-testid="dev-pace-{p}" onclick={() => (pace = p)}>{p}×</button>{/each}
     </div>
   {/if}
 </aside>
@@ -154,6 +162,10 @@
   }
   .seg button + button {
     border-left: 0;
+  }
+  .seg-label {
+    align-self: center;
+    margin-right: 6px;
   }
   .seg button[aria-pressed='true'] {
     background: var(--reward);

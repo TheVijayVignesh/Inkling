@@ -1,27 +1,45 @@
 <script lang="ts">
   // The door between the map and a track page. Lives above the router (App.svelte), so the page can open and lay out
-  // behind it: the door fades in over the zoomed map, the route changes while it is shut, and only once the track
-  // page is laid out does it unlatch, open with weight and let the view pass through. A click or any key skips to
-  // the page. Decorative (aria-hidden); the page's own heading takes focus as on any route change.
-  import { onMount } from 'svelte';
+  // behind it. It mounts the moment an island is chosen and follows the map's camera (travel.ts, same start time,
+  // same frame clock): laid exactly over the door drawn on the landmark, it fades in while that door is still small
+  // and crisp, the wall round it takes over from the landmark as the camera nears, and at the end of the travel it
+  // fills the screen. Then the route changes behind the closed door, a beat, the latch lets go, the door opens slowly
+  // and with weight, and the view walks through the doorway onto the page. A click or any key skips to the page.
+  // Decorative (aria-hidden); the page's own heading takes focus as on any route change.
+  import { onMount, untrack } from 'svelte';
   import DoorArt from './DoorArt.svelte';
   import { doorway, type DoorVisit } from './doorway.svelte';
-  import { DESIGN_W, DOOR_MS, DOORS, openingPath, openingRect } from './doors';
+  import { DESIGN_W, DOOR_MS, DOORS, openingPath, openingRect, surround, throughScale } from './doors';
+  import { travelAt } from './travel';
 
   let { visit }: { visit: DoorVisit } = $props();
   const spec = $derived(DOORS[visit.id]);
+  const tr = $derived(visit.travel);
+  const pace = $derived(tr?.pace ?? 1);
 
-  let W = $state(typeof innerWidth === 'number' ? innerWidth : 1280);
-  let H = $state(typeof innerHeight === 'number' ? innerHeight : 800);
-  let phase = $state<'in' | 'shut' | 'latch' | 'open'>('in');
+  // The window size the travel was worked out for (the layer is keyed per visit), then the window's own on resize.
+  let W = $state(untrack(() => visit.travel?.W) ?? (typeof innerWidth === 'number' ? innerWidth : 1280));
+  let H = $state(untrack(() => visit.travel?.H) ?? (typeof innerHeight === 'number' ? innerHeight : 800));
+  let phase = $state<'travel' | 'shut' | 'latch' | 'open'>('travel');
   let through = $state(false);
   const o = $derived(openingRect(spec, W, H));
   const u = $derived(H / 100);
   const dh = $derived(DESIGN_W / spec.aspect);
   const two = $derived(spec.motion === 'swing' || spec.motion === 'slide');
+  const front = $derived(visit.id === 'react');
+  const ring = $derived(surround(visit.id, o));
+  const hole = $derived(openingPath(spec, o));
+  // Far enough that the doorway holds the screen well before the end of the walk (swung leaves stand along the jambs,
+  // so a little further for them): nothing of the wall is left to fade.
+  const push = $derived(throughScale(spec, o, W, H) * (spec.motion === 'slide' || spec.motion === 'rise' ? 1.35 : 1.6));
+  const ms = (n: number) => `${Math.round(n / pace)}ms`;
 
-  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  let sceneEl: HTMLDivElement;
+  let doorEls: Element[] = $state([]);
+  let wallEl: SVGSVGElement;
+
+  const wait = (n: number) => new Promise<void>((r) => setTimeout(r, n / pace));
+  const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
   let gone = false;
   let opened = false;
@@ -50,6 +68,37 @@
     await frame();
   }
 
+  const fade = (els: Element[], a: number) => {
+    for (const el of els) {
+      const st = (el as HTMLElement).style;
+      st.opacity = a >= 1 ? '1' : a.toFixed(3);
+      st.visibility = a <= 0 ? 'hidden' : 'visible';
+    }
+  };
+
+  /** Follow the map's camera until it arrives (resolves at the end of the travel, or at once without one). */
+  function follow(): Promise<void> {
+    const t = tr;
+    if (!t) return wait(200);
+    return new Promise((done) => {
+      const step = (now: number) => {
+        if (gone) return done();
+        const at = travelAt(t, now);
+        if (at.t >= 1) {
+          sceneEl.style.transform = '';
+          fade(doorEls.filter(Boolean), 1);
+          fade([wallEl], 1);
+          return done();
+        }
+        sceneEl.style.transform = `translate(${at.o.x}px, ${at.o.y}px) scale(${at.o.k})`;
+        fade(doorEls.filter(Boolean), at.door);
+        fade([wallEl], at.wall);
+        requestAnimationFrame(step);
+      };
+      step(performance.now());
+    });
+  }
+
   onMount(() => {
     const skip = (e: Event) => {
       e.preventDefault();
@@ -67,18 +116,22 @@
       addEventListener('keydown', skip, true);
     });
     (async () => {
-      await frame();
+      await follow();
+      if (gone) return;
+      // Arrived: the door fills the screen. Open the page behind it, hold the beat, let the latch go, open.
       phase = 'shut';
-      await wait(DOOR_MS.in);
+      const t = performance.now();
       go();
       await pageReady();
       if (gone) return;
+      const hold = (DOOR_MS.beat - DOOR_MS.latch) / pace - (performance.now() - t);
+      if (hold > 0) await new Promise((r) => setTimeout(r, hold));
       phase = 'latch';
       await wait(DOOR_MS.latch);
       phase = 'open';
       await wait(DOOR_MS.throughAt);
       through = true;
-      await wait(Math.max(DOOR_MS.open - DOOR_MS.throughAt, DOOR_MS.through) + 20);
+      await wait(DOOR_MS.through + 30);
       end();
     })();
     return () => {
@@ -91,43 +144,67 @@
   });
 </script>
 
-<div class="door-layer {spec.motion}" data-door={visit.id} data-phase={phase} class:through aria-hidden="true" data-testid="door-layer">
-  <div class="scene" style="transform-origin:{o.x + o.w / 2}px {o.y + o.h / 2}px">
-    <div class="opening" style="left:{o.x}px;top:{o.y}px;width:{o.w}px;height:{o.h}px;perspective:{o.w * 2.2}px">
-      {#if visit.id === 'svelte'}<div class="spill light"></div>{/if}
-      {#if visit.id === 'rust'}<div class="spill fire"></div>{/if}
-      {#if two}
-        {#each ['left', 'right'] as const as side (side)}
-          <div class="leaf {side}">
-            <svg viewBox="0 0 300 {dh}" preserveAspectRatio="none" width="100%" height="100%" overflow={visit.id === 'js' ? 'visible' : 'hidden'}><DoorArt id={visit.id} part={side} h={dh} /></svg>
-          </div>
-        {/each}
-      {:else}
-        <div class="leaf single">
-          <svg viewBox="0 0 600 {dh}" preserveAspectRatio="none" width="100%" height="100%" overflow="hidden"><DoorArt id={visit.id} part="single" h={dh} /></svg>
+{#snippet leaves()}
+  {#if two}
+    {#each ['left', 'right'] as const as side (side)}
+      <div class="leaf {side}">
+        <svg viewBox="0 0 300 {dh}" preserveAspectRatio="none" width="100%" height="100%" overflow={visit.id === 'js' ? 'visible' : 'hidden'}><DoorArt id={visit.id} part={side} h={dh} /></svg>
+        <i class="shade"></i>
+      </div>
+    {/each}
+  {:else}
+    <div class="leaf single">
+      <svg viewBox="0 0 600 {dh}" preserveAspectRatio="none" width="100%" height="100%" overflow="hidden"><DoorArt id={visit.id} part="single" h={dh} /></svg>
+      <i class="shade"></i>
+    </div>
+  {/if}
+{/snippet}
+
+<div
+  class="door-layer {spec.motion}"
+  class:follow={!!tr}
+  data-door={visit.id}
+  data-phase={phase}
+  class:through
+  aria-hidden="true"
+  data-testid="door-layer"
+  style="--open:{ms(DOOR_MS.open)};--latch:{ms(DOOR_MS.latch)};--through:{ms(DOOR_MS.through)};--push:{push.toFixed(3)}"
+>
+  <div class="scene" bind:this={sceneEl}>
+    <div class="push" style="transform-origin:{o.x + o.w / 2}px {o.y + o.h / 2}px">
+      <div class="opening" bind:this={doorEls[0]} style="left:{o.x}px;top:{o.y}px;width:{o.w}px;height:{o.h}px;perspective:{o.w * 2.2}px">
+        {#if visit.id === 'svelte'}<div class="spill light"></div>{/if}
+        {#if visit.id === 'rust'}<div class="spill fire"></div>{/if}
+        {#if !front}{@render leaves()}{/if}
+      </div>
+      <svg class="wall" bind:this={wallEl} width={W} height={H} viewBox="0 0 {W} {H}">
+        <defs>
+          <DoorArt id={visit.id} part="pattern" {u} />
+        </defs>
+        <!-- The wall reaches far past the screen: while the layer is still shrunk (following the camera in), it must
+             cover the whole view, not a screen-sized patch of it. -->
+        <path d="M{-4 * W} {-4 * H} H{5 * W} V{5 * H} H{-4 * W} Z {hole}" fill-rule="evenodd" fill="url(#dw-{visit.id})" />
+      </svg>
+      <svg class="frame" bind:this={doorEls[1]} width={W} height={H} viewBox="0 0 {W} {H}">
+        {#if ring}
+          <path d={ring.ring} fill={ring.fill} fill-rule="evenodd" stroke="#111" stroke-width={o.h * 0.02} stroke-linejoin="round" />
+          <path d={ring.joints} fill="none" stroke="#111" stroke-width={ring.jointW} opacity=".55" />
+        {/if}
+        <path d={hole} fill="none" stroke="#111" stroke-width={u * 3.2} stroke-linejoin="round" />
+        <path d={hole} fill="none" stroke={spec.trim} stroke-width={u * 1.6} stroke-linejoin="round" />
+      </svg>
+      {#if front}
+        <div class="opening front" bind:this={doorEls[2]} style="left:{o.x}px;top:{o.y}px;width:{o.w}px;height:{o.h}px">
+          {@render leaves()}
+          <div class="rail"></div>
         </div>
       {/if}
-      {#if visit.id === 'react'}<div class="rail"></div>{/if}
-      <div class="bits">
+      <div class="bits" bind:this={doorEls[3]} style="left:{o.x}px;top:{o.y}px;width:{o.w}px;height:{o.h}px">
         {#each Array.from({ length: 14 }, (_, i) => i) as i (i)}
           <i style="--i:{i};--x:{(i * 37) % 100}%;--d:{(i * 53) % 400}ms"></i>
         {/each}
       </div>
     </div>
-    <svg class="wall" width={W} height={H} viewBox="0 0 {W} {H}">
-      <defs>
-        <DoorArt id={visit.id} part="pattern" {u} />
-        <radialGradient id="dw-vignette" cx="50%" cy="55%" r="75%">
-          <stop offset="0.45" stop-color="#000" stop-opacity="0" />
-          <stop offset="1" stop-color="#000" stop-opacity=".35" />
-        </radialGradient>
-      </defs>
-      <path d="M0 0 H{W} V{H} H0 Z {openingPath(spec, o)}" fill-rule="evenodd" fill="url(#dw-{visit.id})" />
-      <path d="M0 0 H{W} V{H} H0 Z {openingPath(spec, o)}" fill-rule="evenodd" fill="url(#dw-vignette)" />
-      <path d={openingPath(spec, o)} fill="none" stroke="#111" stroke-width={u * 3.2} stroke-linejoin="round" />
-      <path d={openingPath(spec, o)} fill="none" stroke={visit.id === 'sql' ? '#5d6f86' : visit.id === 'rust' ? '#3d2f25' : visit.id === 'cpp' || visit.id === 'py' ? '#a79f90' : visit.id === 'svelte' ? '#d9d3c4' : '#9a6634'} stroke-width={u * 2} stroke-linejoin="round" />
-      <path d="M{o.x - u * 2} {o.y + o.h + u * 0.9} H{o.x + o.w + u * 2}" stroke="#111" stroke-width={u * 1.6} stroke-linecap="round" />
-    </svg>
   </div>
 </div>
 
@@ -143,38 +220,53 @@
   .scene {
     position: absolute;
     inset: 0;
+    transform-origin: 0 0;
+  }
+  /* Without a travel to follow (another caller), the door simply settles in over the page. */
+  .door-layer:not(.follow) .scene {
+    animation: appear 0.2s ease-out both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+  }
+  /* Following the travel: hidden until the door is big enough to take over (travelAt sets the fades). */
+  .follow[data-phase='travel'] .opening,
+  .follow[data-phase='travel'] .frame,
+  .follow[data-phase='travel'] .bits,
+  .follow[data-phase='travel'] .wall {
     opacity: 0;
-    transform: scale(1.06);
-    transition:
-      opacity 0.22s ease-out,
-      transform 0.22s ease-out;
+    visibility: hidden;
   }
-  .door-layer:not([data-phase='in']) .scene {
-    opacity: 1;
-    transform: none;
-  }
-  .door-layer.through .scene {
-    animation: through 0.4s ease-in forwards;
-  }
-  @keyframes through {
-    0% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    65% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 0;
-      transform: scale(1.35);
-    }
-  }
-  .wall {
+  .push {
     position: absolute;
     inset: 0;
   }
-  .opening {
+  .through .push {
+    animation: walk var(--through) cubic-bezier(0.45, 0, 0.7, 0.85) forwards;
+  }
+  @keyframes walk {
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(var(--push));
+    }
+  }
+  .wall,
+  .frame {
     position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+  .opening,
+  .bits {
+    position: absolute;
+  }
+  .opening {
     transform-style: preserve-3d;
   }
   .leaf {
@@ -204,36 +296,56 @@
   .vault .leaf.single {
     transform-origin: 0 50%;
   }
+  /* Shade on a leaf as it turns away from the light (the inside of a doorway is darker). */
+  .shade {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rise .shade,
+  .slide .shade {
+    display: none;
+  }
+  .vault .shade {
+    border-radius: 50%;
+  }
 
-  /* ---- the latch beat: a nudge, and each door's own catch letting go */
+  /* ---- the beat at the closed door: a nudge, and each door's own catch letting go */
   [data-phase='latch'] .leaf {
-    animation: nudge 0.18s ease-in-out;
+    animation: nudge var(--latch) ease-in-out;
   }
   @keyframes nudge {
     40% {
-      translate: 0 -0.4%;
+      translate: 0 -0.35%;
     }
     100% {
       translate: 0 0;
     }
   }
   :global(.door-layer .latch) {
-    transition: transform 0.18s ease-in;
+    transition: transform var(--latch) ease-in;
   }
-  :global(.door-layer:not([data-phase='in']):not([data-phase='shut']) .latch) {
+  :global(.door-layer:is([data-phase='latch'], [data-phase='open']) .latch) {
     transform: rotate(-80deg);
   }
-  :global(.door-layer .wheel) {
-    transition: transform 0.55s cubic-bezier(0.5, 0, 0.3, 1);
-  }
-  :global(.door-layer:not([data-phase='in']):not([data-phase='shut']) .wheel) {
-    transform: rotate(200deg);
-  }
 
-  /* ---- opening, with weight: slow to start, a small settle at the end */
-  [data-phase='open'] .leaf {
-    animation-duration: 0.65s;
+  /* ---- opening, with weight: a slow start, momentum, and a soft stop fully open */
+  [data-phase='open'] .leaf,
+  [data-phase='open'] .shade,
+  [data-phase='open'] :global(.wheel) {
+    animation-duration: var(--open);
     animation-fill-mode: forwards;
+  }
+  :is(.swing, .swing1, .vault)[data-phase='open'] .shade {
+    animation-name: shade;
+    animation-timing-function: ease-in;
+  }
+  @keyframes shade {
+    to {
+      opacity: 0.45;
+    }
   }
   .swing[data-phase='open'] .leaf.left {
     animation-name: swing-l;
@@ -245,8 +357,10 @@
     animation-name: swing-r;
   }
   .vault[data-phase='open'] .leaf.single {
-    animation-name: swing-l;
-    animation-delay: 0.12s;
+    animation-name: vault-swing;
+  }
+  .vault[data-phase='open'] :global(.wheel) {
+    animation-name: wheel;
   }
   .slide[data-phase='open'] .leaf.left {
     animation-name: slide-l;
@@ -260,37 +374,63 @@
   @keyframes swing-l {
     0% {
       transform: rotateY(0deg);
-      animation-timing-function: cubic-bezier(0.55, 0, 0.6, 1);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
     }
-    82% {
-      transform: rotateY(84deg);
-      animation-timing-function: ease-out;
+    88% {
+      transform: rotateY(104deg);
+      animation-timing-function: ease-in-out;
     }
     100% {
-      transform: rotateY(78deg);
+      transform: rotateY(100deg);
     }
   }
   @keyframes swing-r {
     0% {
       transform: rotateY(0deg);
-      animation-timing-function: cubic-bezier(0.55, 0, 0.6, 1);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
     }
-    82% {
-      transform: rotateY(-84deg);
-      animation-timing-function: ease-out;
+    88% {
+      transform: rotateY(-104deg);
+      animation-timing-function: ease-in-out;
     }
     100% {
-      transform: rotateY(-78deg);
+      transform: rotateY(-100deg);
     }
   }
+  /* The vault: the wheel spins the bolts back first, then the round door swings on its hinges. */
+  @keyframes wheel {
+    0% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    34%,
+    100% {
+      transform: rotate(220deg);
+    }
+  }
+  @keyframes vault-swing {
+    0%,
+    30% {
+      transform: rotateY(0deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+    }
+    90% {
+      transform: rotateY(103deg);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: rotateY(100deg);
+    }
+  }
+  /* Barn doors roll on the rail and bump to a stop; stone slabs grind (a slow, uneven start). */
   @keyframes slide-l {
     0% {
       transform: translateX(0);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.5, 1);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.35, 1);
     }
-    85% {
-      transform: translateX(-104%);
-      animation-timing-function: ease-out;
+    90% {
+      transform: translateX(-102%);
+      animation-timing-function: ease-in-out;
     }
     100% {
       transform: translateX(-100%);
@@ -299,63 +439,122 @@
   @keyframes slide-r {
     0% {
       transform: translateX(0);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.5, 1);
+      animation-timing-function: cubic-bezier(0.55, 0, 0.35, 1);
     }
-    85% {
-      transform: translateX(104%);
-      animation-timing-function: ease-out;
+    90% {
+      transform: translateX(102%);
+      animation-timing-function: ease-in-out;
     }
     100% {
       transform: translateX(100%);
     }
   }
+  [data-door='py'][data-phase='open'] .leaf.left {
+    animation-name: grind-l;
+  }
+  [data-door='py'][data-phase='open'] .leaf.right {
+    animation-name: grind-r;
+  }
+  @keyframes grind-l {
+    0% {
+      transform: translate(0, 0);
+      animation-timing-function: ease-in;
+    }
+    10% {
+      transform: translate(-3%, 0.3%);
+      animation-timing-function: ease-out;
+    }
+    16% {
+      transform: translate(-4%, 0);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    100% {
+      transform: translate(-101%, 0);
+    }
+  }
+  @keyframes grind-r {
+    0% {
+      transform: translate(0, 0);
+      animation-timing-function: ease-in;
+    }
+    10% {
+      transform: translate(3%, 0.3%);
+      animation-timing-function: ease-out;
+    }
+    16% {
+      transform: translate(4%, 0);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+    }
+    100% {
+      transform: translate(101%, 0);
+    }
+  }
+  /* The portcullis: the chains take the weight (a small catch), then it winches up out of sight. */
   @keyframes rise {
     0% {
       transform: translateY(0);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.45, 1);
+      animation-timing-function: ease-in;
     }
-    84% {
-      transform: translateY(-96%);
+    8% {
+      transform: translateY(-2.5%);
       animation-timing-function: ease-out;
     }
+    13% {
+      transform: translateY(-2%);
+      animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+    }
     100% {
-      transform: translateY(-92%);
+      transform: translateY(-104%);
     }
   }
 
   /* ---- secondary details */
-  .rail {
+  .front .rail {
     position: absolute;
-    left: -6%;
-    right: -6%;
-    top: -1.5%;
-    height: 3.4%;
+    left: -70%;
+    width: 240%;
+    top: -7.5%;
+    height: 7%;
+    box-sizing: border-box;
     background: #3a3a40;
-    border: 3px solid #111;
-    border-radius: 4px;
+    border: max(2px, 0.6vh) solid #111;
+    border-radius: 6px;
   }
+  /* Light or fire showing at the seam as the latch lets go; it is gone before the gap is wide (it must not tint the page). */
   .spill {
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 0.5s ease-out;
+    pointer-events: none;
+    /* Behind the leaves in the doorway's 3D space (same plane would let it sort in front). */
+    transform: translateZ(-2px);
   }
   .light {
-    background: radial-gradient(ellipse 60% 70% at 50% 55%, rgb(255 246 176 / 0.95), rgb(255 246 176 / 0.4) 60%, transparent 100%);
+    background: radial-gradient(ellipse 22% 60% at 8% 55%, rgb(255 246 176 / 0.85), rgb(255 246 176 / 0) 100%);
   }
   .fire {
-    background: radial-gradient(ellipse 60% 70% at 50% 60%, rgb(255 159 67 / 0.8), rgb(230 57 70 / 0.3) 60%, transparent 100%);
+    background: radial-gradient(ellipse 14% 55% at 50% 58%, rgb(255 170 80 / 0.75), rgb(255 120 60 / 0) 100%);
   }
-  [data-phase='latch'] .spill,
-  [data-phase='open'] .spill {
+  [data-phase='latch'] .spill {
     opacity: 1;
+    transition: opacity var(--latch) ease-out;
   }
-  .through .spill {
-    opacity: 0;
+  [data-phase='open'] .spill {
+    animation: spill var(--open) linear forwards;
+  }
+  @keyframes spill {
+    0% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 0.8;
+    }
+    30%,
+    100% {
+      opacity: 0;
+    }
   }
   .bits {
-    position: absolute;
-    inset: 0;
     pointer-events: none;
   }
   .bits i {
@@ -370,7 +569,7 @@
     opacity: 0;
   }
   [data-phase='open'] .bits i {
-    animation: dust 0.9s ease-out var(--d) forwards;
+    animation: dust 1s ease-out var(--d) forwards;
   }
   @keyframes dust {
     0% {
@@ -386,12 +585,16 @@
     }
   }
   /* The mine drops grit from the lintel; the forge throws sparks up; the barn sheds hay. */
-  [data-door='c'] .bits i {
+  [data-door='c'] .bits i,
+  [data-door='react'] .bits i {
     top: 0;
     bottom: auto;
+  }
+  [data-door='c'] .bits i {
     background: #7a7468;
   }
-  [data-door='c'][data-phase='open'] .bits i {
+  [data-door='c'][data-phase='open'] .bits i,
+  [data-door='react'][data-phase='open'] .bits i {
     animation-name: grit;
   }
   @keyframes grit {
@@ -435,10 +638,6 @@
     aspect-ratio: 5;
     background: #e9c46a;
     top: 2%;
-    bottom: auto;
-  }
-  [data-door='react'][data-phase='open'] .bits i {
-    animation-name: grit;
   }
   [data-door='svelte'] .bits i,
   [data-door='sql'] .bits i {

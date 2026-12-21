@@ -1,7 +1,7 @@
 <script lang="ts">
   // The phone map: the board's scrolling portrait map of direction A, full width, as tall as it needs. Same props,
   // drawings, plates and motion code as the laptop map (MainlandMap.svelte), with a smaller cast; choosing an island
-  // zooms into it in place (about half a second) and hands over.
+  // flies the camera into its door (travel.ts) as on the laptop, and the door layer takes over.
   import { onMount } from 'svelte';
   import './map.css';
   import Mascot from '../../ui/Mascot.svelte';
@@ -10,7 +10,9 @@
   import Flag from './Flag.svelte';
   import type { MascotPose } from '../model';
   import { actorBox, defsMarkup } from './art';
-  import { landmarkRect } from './layout';
+  import { landmarkRect, type Camera } from './layout';
+  import { DOOR_MS } from './doors';
+  import { makeTravel, travelAt, type Travel } from './travel';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, poseAt, stillTime, type Pose } from './motion';
   import { P_PLATE_SCALE, P_RIVER_D, P_SPOTS, P_WORLD, PHONE_DOLPHINS, PHONE_TIMELINES, phoneGround, phonePieces } from './phone';
@@ -22,6 +24,7 @@
     suggest,
     still = false,
     speed = 1,
+    pace = 1,
     onselect,
   }: {
     tracks: MapTrack[];
@@ -30,7 +33,8 @@
     suggest?: string[];
     still?: boolean;
     speed?: number;
-    onselect?: (id: string, how: { skipped: boolean }) => void;
+    pace?: number;
+    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => void;
   } = $props();
 
   const DEFS = defsMarkup();
@@ -47,7 +51,11 @@
   let vw = $state(390);
   let reduced = $state(false);
   let hidden = $state(false);
-  let zoomTo = $state<string | null>(null);
+  let going = $state<string | null>(null);
+  let arriveMs = $state(0);
+  let live = $state<Camera | null>(null);
+  let labelsAlpha = $state(1);
+  let castAlpha = $state(1);
   let hot = $state<string | null>(null);
   let els: HTMLElement[] = [];
   let uses: SVGUseElement[] = [];
@@ -58,8 +66,7 @@
   const ordered = $derived(trailOrder(tracks.filter((t) => P_SPOTS[t.id])));
   const starts = $derived(suggest ?? (tracks.some((t) => t.started) ? [] : ['py', 'js']));
   const here = $derived(currentId && P_SPOTS[currentId] ? currentId : null);
-  const focus = $derived(zoomTo ? P_SPOTS[zoomTo] : null);
-  const transform = $derived(focus ? `translate(${focus.x * s}px, ${(focus.y - 20) * s}px) scale(${s * 1.9}) translate(${-focus.x}px, ${-(focus.y - 20)}px)` : `scale(${s})`);
+  const transform = $derived(live ? `translate(${-live.x * live.s}px, ${-live.y * live.s}px) scale(${live.s})` : `scale(${s})`);
 
   function place(i: number, p: Pose) {
     const el = els[i];
@@ -118,35 +125,37 @@
   async function choose(e: MouseEvent, id: string) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (zoomTo) return;
+    if (going) return;
     if (calm) return onselect?.(id, { skipped: true });
-    let done = false;
-    const finish = (skipped: boolean) => {
-      if (done) return;
-      done = true;
-      removeEventListener('pointerdown', skip, true);
-      removeEventListener('keydown', skip, true);
-      onselect?.(id, { skipped });
-    };
-    const skip = (ev: Event) => {
-      ev.preventDefault();
-      finish(true);
-    };
-    // Labels ride the zoom transform (same place, same frame) before the glide starts.
+    going = id;
+    hot = id;
+    // Labels ride the camera's transform (same place, same frame) before the travel starts.
     ride = true;
-    await new Promise((r) => requestAnimationFrame(r));
-    zoomTo = id;
-    setTimeout(() => finish(false), 800 + 200);
-    setTimeout(() => {
-      addEventListener('pointerdown', skip, true);
-      addEventListener('keydown', skip, true);
-    });
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    await frame();
+    const r = box.getBoundingClientRect();
+    const ms = DOOR_MS.travel / pace;
+    const tr = makeTravel(id, P_SPOTS[id], { s, x: 0, y: 0 }, { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
+    arriveMs = ms;
+    // The door layer mounts now (hidden); the move starts on the frame after.
+    onselect?.(id, { skipped: false, travel: tr });
+    const t0 = await frame();
+    tr.t0 = t0;
+    const step = (now: number) => {
+      if (!going) return;
+      const at = travelAt(tr, now);
+      live = at.cam;
+      labelsAlpha = at.labels;
+      castAlpha = at.cast;
+      if (at.t < 1) requestAnimationFrame(step);
+    };
+    step(t0);
   }
 </script>
 
 <div class="hm phone" class:calm class:paused={hidden} bind:this={box} bind:clientWidth={vw} style="height:{W.h * s}px;--pz:{P_PLATE_SCALE}" data-testid="mainland-map">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>{@html DEFS}</defs></svg>
-  <div class="world glide" style:transform>
+  <div class="world" style:transform>
     <svg class="layer" viewBox="-40 -40 {W.w + 80} {W.h + 80}" style="left:-40px;top:-40px;width:{W.w + 80}px;height:{W.h + 80}px" aria-hidden="true">{@html GROUND}</svg>
     <svg class="layer flow" viewBox="0 0 {W.w} {W.h}" style="left:0;top:0;width:{W.w}px;height:{W.h}px" aria-hidden="true">
       <g clip-path="url(#hmp-main)"><path d={P_RIVER_D} fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 16" stroke-linecap="round" opacity=".85" /></g>
@@ -159,9 +168,9 @@
       {/each}
     </div>
     {#each Object.entries(P_SPOTS) as [id, sp] (id)}
-      <Landmark spot={sp} lift={hot === id} {id} />
+      <Landmark spot={sp} lift={hot === id} {id} arrive={going === id ? arriveMs : 0} />
     {/each}
-    <div class="cast" aria-hidden="true">
+    <div class="cast" aria-hidden="true" style:opacity={castAlpha < 1 ? castAlpha : null} style:visibility={castAlpha <= 0 ? 'hidden' : null}>
       {#each slots as sl (sl.key)}
         {@const b = actorBox(sl.first)}
         <div class="actor" style="{sl.vars};visibility:hidden">
@@ -171,12 +180,12 @@
     </div>
     {#if here}
       {@const [mx, my] = P_SPOTS[here].mascot}
-      <div class="mascot" style="left:{mx - 31}px;top:{my - 66}px" data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={62} /></div>
+      <div class="mascot" style="left:{mx - 31}px;top:{my - 66}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={62} /></div>
     {/if}
   </div>
   <!-- Plates and flags, laid out at the real size (CSS zoom) so their text stays sharp; they ride the zoom transform
        only while it plays. -->
-  <div class="labels glide" style:transform={ride ? transform : 'none'}>
+  <div class="labels" style:transform={ride ? transform : 'none'} style:opacity={labelsAlpha < 1 ? labelsAlpha : null} style:visibility={labelsAlpha <= 0 ? 'hidden' : null}>
     <div class="labels-in" style:zoom={ride ? 1 : s}>
     {#each ordered as t (t.id)}
       <Flag spot={P_SPOTS[t.id]} track={t} lift={hot === t.id} />
@@ -190,13 +199,10 @@
           here={here === t.id}
           start={starts.includes(t.id)}
           onchoose={(e) => choose(e, t.id)}
-          onhot={(on) => (on ? (hot = t.id) : hot === t.id && (hot = null))}
+          onhot={(on) => going || (on ? (hot = t.id) : hot === t.id && (hot = null))}
         />
       {/each}
     </ol>
   </div>
   </div>
-  {#if focus}
-    <div class="veil on" style="background:radial-gradient(circle at {focus.x * s}px {(focus.y - 20) * s}px, transparent 0 {90 * s}px, color-mix(in srgb, var(--bg) 92%, transparent) {200 * s}px)"></div>
-  {/if}
 </div>

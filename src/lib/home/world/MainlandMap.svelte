@@ -14,7 +14,9 @@
   import Flag from './Flag.svelte';
   import type { MascotPose } from '../model';
   import { actorBox, defsMarkup } from './art';
-  import { cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, zoomCamera } from './layout';
+  import { cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, type Camera } from './layout';
+  import { DOOR_MS, HANDOFF } from './doors';
+  import { cameraAt, makeTravel, ramp, travelAt, travelEase, type Travel } from './travel';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, flock, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, type Pose } from './motion';
   import { frontItems, groundMarkup, itemsMarkup, movingItems, paddockMarkup, pieces, RIVER_D, SWAYING } from './scene';
@@ -26,6 +28,7 @@
     suggest,
     still = false,
     speed = 1,
+    pace = 1,
     onselect,
   }: {
     tracks: MapTrack[];
@@ -38,8 +41,11 @@
     still?: boolean;
     /** Speed of the cast's clock (the preview's fast-forward). */
     speed?: number;
-    /** Called once the zoom has landed and held (or at once when skipped or under reduced motion). */
-    onselect?: (id: string, how: { skipped: boolean }) => void;
+    /** Playback rate of the way in and back (the preview's pace control: 0.75 is slower). */
+    pace?: number;
+    /** Called as soon as an island is chosen: with the travel the camera is starting on (the door layer follows the
+     *  same move and takes over from it), or `skipped` under reduced motion (go straight to the page). */
+    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => void;
   } = $props();
 
   // ---- still drawing, built once
@@ -73,17 +79,25 @@
   let box: HTMLDivElement;
   let vw = $state(0);
   let vh = $state(0);
-  let zoomTo = $state<string | null>(null);
-  let gliding = $state(false);
+  /** The camera while it moves (the way in or back), set every frame; null at rest (fitted to the area). */
+  let live = $state<Camera | null>(null);
+  /** The island the camera is travelling to (its plate stays hot, its landmark lifted, until the page changes). */
+  let going = $state<string | null>(null);
+  let arriveMs = $state(0);
   /** Labels (plates, badges, flags) normally sit in an unscaled layer sized with CSS zoom, so their text is laid out
-   *  and rasterised at the real size. While the camera moves they ride the same transform as the world instead. */
+   *  and rasterised at the real size. While the camera moves they ride the same transform as the world instead, and
+   *  lift away (fade) early on the way in, coming back late on the way back. */
   let labelsRide = $state(false);
+  let labelsAlpha = $state(1);
+  let castAlpha = $state(1);
   let dpr = $state(1);
   let hot = $state<string | null>(null);
   let reduced = $state(false);
   let hidden = $state(false);
   const calm = $derived(still || reduced);
-  const cam = $derived(zoomTo ? zoomCamera(vw, vh, zoomTo) : fitCamera(vw, vh));
+  const cam = $derived(live ?? fitCamera(vw, vh));
+  /** The camera's transform while it moves: not snapped to the pixel grid (snapping would make it shimmer). */
+  const moving = (c: Camera) => `translate(${-c.x * c.s}px, ${-c.y * c.s}px) scale(${c.s})`;
   const view = $derived(visibleRect(fitCamera(vw, vh), vw, vh));
 
   const byId = $derived(new Map(tracks.map((t) => [t.id, t])));
@@ -170,47 +184,47 @@
     }
   };
 
-  /** The way in: an eased zoom onto the landmark (ZOOM_MS), a held beat (HOLD_MS), then hand over. Any click or key skips. */
-  const ZOOM_MS = 800;
-  const HOLD_MS = 200;
-  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
+  /**
+   * The way in: one eased move from the whole map into the island's door (travel.ts), which the door layer follows
+   * and takes over from. The page decides what happens with the travel (onselect); a click or key there skips it.
+   */
   async function choose(e: MouseEvent, id: string) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (zoomTo) return;
+    if (going) return;
     remember(id);
     if (calm) {
       onselect?.(id, { skipped: true });
       return;
     }
-    let done = false;
-    const finish = (skipped: boolean) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      removeEventListener('pointerdown', skip, true);
-      removeEventListener('keydown', skip, true);
-      onselect?.(id, { skipped });
-    };
-    const skip = (ev: Event) => {
-      ev.preventDefault();
-      finish(true);
-    };
-    // Hand the labels to the moving layer first (same place, same frame), then start the glide.
+    // Hold the island lifted (as its plate is hot now) for the whole way, and hand the labels to the moving layer
+    // first (same place, same frame).
+    going = id;
+    hot = id;
     labelsRide = true;
     await frame();
-    gliding = true;
-    zoomTo = id;
-    const timer = setTimeout(() => finish(false), ZOOM_MS + HOLD_MS);
-    setTimeout(() => {
-      addEventListener('pointerdown', skip, true);
-      addEventListener('keydown', skip, true);
-    });
+    const r = box.getBoundingClientRect();
+    const ms = DOOR_MS.travel / pace;
+    const tr = makeTravel(id, SPOTS[id], fitCamera(vw, vh), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
+    arriveMs = ms;
+    // The door layer mounts now (hidden); the move starts on the frame after, so mounting it costs no moving frame.
+    onselect?.(id, { skipped: false, travel: tr });
+    const t0 = await frame();
+    tr.t0 = t0;
+    const step = (now: number) => {
+      if (!going) return;
+      const at = travelAt(tr, now);
+      live = at.cam;
+      labelsAlpha = at.labels;
+      castAlpha = at.cast;
+      if (at.t < 1) requestAnimationFrame(step);
+    };
+    step(t0);
   }
 
-  const ZOOM_OUT_MS = 700;
-  /** Back from an island: start zoomed into it and pull out. */
+  /** Back from an island: start close on its landmark, part way along the way in, and pull back along the same path. */
   function comeBack() {
     let id: string | null = null;
     try {
@@ -220,27 +234,41 @@
       return;
     }
     if (!id || !SPOTS[id] || calm) return;
-    gliding = false;
+    const r = box.getBoundingClientRect();
+    if (!r.width) return;
+    const tr = makeTravel(id, SPOTS[id], fitCamera(r.width, r.height), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: false, t0: 0, ms: 1, pace });
+    const e0 = HANDOFF.back;
+    const ms = DOOR_MS.back / pace;
     labelsRide = true;
-    zoomTo = id;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        gliding = true;
-        zoomTo = null;
-        setTimeout(() => {
-          gliding = false;
-          labelsRide = false;
-        }, ZOOM_OUT_MS + 40);
-      }),
-    );
+    labelsAlpha = 0;
+    castAlpha = 1 - ramp(e0, HANDOFF.cast);
+    live = cameraAt(tr, e0);
+    let t0 = 0;
+    const step = (now: number) => {
+      if (!live) return;
+      if (!t0) t0 = now;
+      const t = Math.min(1, (now - t0) / ms);
+      const e = e0 * (1 - travelEase(t));
+      live = cameraAt(tr, e);
+      labelsAlpha = 1 - ramp(e, HANDOFF.labels);
+      castAlpha = 1 - ramp(e, HANDOFF.cast);
+      if (t < 1) requestAnimationFrame(step);
+      else {
+        live = null;
+        labelsRide = false;
+        labelsAlpha = 1;
+        castAlpha = 1;
+      }
+    };
+    requestAnimationFrame(step);
   }
 
 </script>
 
-<div class="hm" class:calm class:paused={hidden} class:zoomed={!!zoomTo} bind:this={box} bind:clientWidth={vw} bind:clientHeight={vh} data-testid="mainland-map">
+<div class="hm" class:calm class:paused={hidden} class:zoomed={!!live} bind:this={box} bind:clientWidth={vw} bind:clientHeight={vh} data-testid="mainland-map">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>{@html DEFS}</defs></svg>
 
-  <div class="world" class:glide={gliding} class:out={gliding && !zoomTo} style:transform={cameraTransform(cam, dpr)}>
+  <div class="world" style:transform={live ? moving(live) : cameraTransform(cam, dpr)}>
     <svg class="layer" viewBox="{W.x} {W.y} {W.w} {W.h}" style="left:{W.x}px;top:{W.y}px;width:{W.w}px;height:{W.h}px" aria-hidden="true">{@html GROUND}</svg>
     <svg class="layer flow" viewBox="{W.x} {W.y} {W.w} {W.h}" style="left:{W.x}px;top:{W.y}px;width:{W.w}px;height:{W.h}px" aria-hidden="true">
       <g clip-path="url(#hm-main)"><path d={RIVER_D} fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 16" stroke-linecap="round" opacity=".85" /></g>
@@ -257,10 +285,10 @@
     </div>
 
     {#each Object.entries(SPOTS) as [id, s] (id)}
-      <Landmark spot={s} lift={hot === id} {id} />
+      <Landmark spot={s} lift={hot === id} {id} arrive={going === id ? arriveMs : 0} />
     {/each}
 
-    <div class="cast" aria-hidden="true">
+    <div class="cast" aria-hidden="true" style:opacity={castAlpha < 1 ? castAlpha : null} style:visibility={castAlpha <= 0 ? 'hidden' : null}>
       {#each slots as s, i (s.key)}
         {@const b = actorBox(s.first)}
         <div class="actor" style="{s.vars};visibility:hidden">
@@ -291,7 +319,7 @@
 
     {#if here}
       {@const [mx, my] = SPOTS[here].mascot}
-      <div class="mascot" style="left:{mx - 44}px;top:{my - 93.5}px" data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={88} /></div>
+      <div class="mascot" style="left:{mx - 44}px;top:{my - 93.5}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={88} /></div>
     {/if}
 
   </div>
@@ -299,9 +327,9 @@
        so every glyph is rasterised sharp; it rides the camera's transform only while the camera moves. -->
   <div
     class="labels"
-    class:glide={gliding}
-    class:out={gliding && !zoomTo}
-    style:transform={labelsRide ? cameraTransform(cam, dpr) : `translate(${cameraOffset(cam, dpr).join('px, ')}px)`}
+    style:transform={labelsRide ? (live ? moving(live) : cameraTransform(cam, dpr)) : `translate(${cameraOffset(cam, dpr).join('px, ')}px)`}
+    style:opacity={labelsAlpha < 1 ? labelsAlpha : null}
+    style:visibility={labelsAlpha <= 0 ? 'hidden' : null}
   >
     <!-- The zoom sits on an inner box: CSS zoom also scales the element's own transform, so the offset stays outside it. -->
     <div class="labels-in" style:zoom={labelsRide ? 1 : cam.s}>
@@ -318,13 +346,12 @@
             start={starts.includes(t.id)}
             dueShift={DUE_SHIFT[t.id] ?? 0}
             onchoose={(e) => choose(e, t.id)}
-            onhot={(on) => (on ? (hot = t.id) : hot === t.id && (hot = null))}
+            onhot={(on) => going || (on ? (hot = t.id) : hot === t.id && (hot = null))}
           />
         {/each}
       </ol>
     </div>
   </div>
-  <div class="veil" class:on={!!zoomTo}></div>
 </div>
 
 
