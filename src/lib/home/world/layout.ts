@@ -30,7 +30,7 @@ export const SPOTS: Readonly<Record<string, Spot>> = {
   js: { x: 186, y: 330, sc: 1.45, art: 'palms', mound: '#58b57e', mascot: [314, 400] },
   svelte: { x: 442, y: 182, sc: 1.3, art: 'lighthouse', mound: '#58b57e', mascot: [530, 186] },
   react: { x: 396, y: 492, sc: 1.35, art: 'windmill', mound: '#58b57e', mascot: [488, 500] },
-  c: { x: 728, y: 236, sc: 1.5, art: 'mountain', mound: '#9db760', mascot: [850, 242] },
+  c: { x: 728, y: 236, sc: 1.5, art: 'mountain', mound: '#9db760', mascot: [862, 214] },
   cpp: { x: 716, y: 490, sc: 1.4, art: 'castle', mound: '#9db760', mascot: [800, 500] },
   rust: { x: 888, y: 360, sc: 1.4, art: 'volcano', mound: '#9db760', mascot: [972, 368] },
   py: { x: 1140, y: 214, sc: 1.3, art: 'jungle', mound: null, mascot: [1210, 222] },
