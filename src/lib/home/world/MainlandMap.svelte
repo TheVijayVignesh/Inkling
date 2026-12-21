@@ -257,7 +257,7 @@
     </div>
 
     {#each Object.entries(SPOTS) as [id, s] (id)}
-      <Landmark spot={s} lift={hot === id} />
+      <Landmark spot={s} lift={hot === id} {id} />
     {/each}
 
     <div class="cast" aria-hidden="true">
@@ -302,25 +302,27 @@
     class:glide={gliding}
     class:out={gliding && !zoomTo}
     style:transform={labelsRide ? cameraTransform(cam, dpr) : `translate(${cameraOffset(cam, dpr).join('px, ')}px)`}
-    style:zoom={labelsRide ? 1 : cam.s}
   >
-    {#each ordered as t (t.id)}
-      <Flag spot={SPOTS[t.id]} track={t} lift={hot === t.id} />
-    {/each}
-    <ol class="islands" aria-label="Languages">
+    <!-- The zoom sits on an inner box: CSS zoom also scales the element's own transform, so the offset stays outside it. -->
+    <div class="labels-in" style:zoom={labelsRide ? 1 : cam.s}>
       {#each ordered as t (t.id)}
-        <Plate
-          track={t}
-          spot={SPOTS[t.id]}
-          lm={landmarkRect(t.id)}
-          here={here === t.id}
-          start={starts.includes(t.id)}
-          dueShift={DUE_SHIFT[t.id] ?? 0}
-          onchoose={(e) => choose(e, t.id)}
-          onhot={(on) => (on ? (hot = t.id) : hot === t.id && (hot = null))}
-        />
+        <Flag spot={SPOTS[t.id]} track={t} lift={hot === t.id} />
       {/each}
-    </ol>
+      <ol class="islands" aria-label="Languages">
+        {#each ordered as t (t.id)}
+          <Plate
+            track={t}
+            spot={SPOTS[t.id]}
+            lm={landmarkRect(t.id)}
+            here={here === t.id}
+            start={starts.includes(t.id)}
+            dueShift={DUE_SHIFT[t.id] ?? 0}
+            onchoose={(e) => choose(e, t.id)}
+            onhot={(on) => (on ? (hot = t.id) : hot === t.id && (hot = null))}
+          />
+        {/each}
+      </ol>
+    </div>
   </div>
   <div class="veil" class:on={!!zoomTo}></div>
 </div>

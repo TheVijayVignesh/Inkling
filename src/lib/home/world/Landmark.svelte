@@ -4,12 +4,12 @@
   // The progress flag beside it is Flag.svelte, drawn with the plates (unscaled, so its sign stays sharp).
   import type { Spot } from './layout';
 
-  let { spot: s, lift = false }: { spot: Spot; lift?: boolean } = $props();
+  let { spot: s, lift = false, id }: { spot: Spot; lift?: boolean; id?: string } = $props();
   /** A point of the landmark's own drawing (ground line at y = 14), as CSS position. */
   const px = (lx: number, ly: number) => `left:${(lx * s.sc).toFixed(1)}px;top:${(ly * s.sc).toFixed(1)}px`;
 </script>
 
-<div class="lm" class:lift style="left:{s.x}px;top:{s.y - 14 * s.sc}px" aria-hidden="true">
+<div class="lm" class:lift style="left:{s.x}px;top:{s.y - 14 * s.sc}px" aria-hidden="true" data-landmark={id}>
   <div class="lm-shadow" style="width:{132 * s.sc}px;height:{24 * s.sc}px;left:{-66 * s.sc}px;top:{2 * s.sc}px"></div>
   <div class="lm-body">
     <svg viewBox="-80 -90 160 122" width={160 * s.sc} height={122 * s.sc} style="left:{-80 * s.sc}px;top:{-90 * s.sc}px">

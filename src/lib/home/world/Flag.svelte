@@ -9,7 +9,7 @@
   const flag = $derived(flagView(track));
 </script>
 
-<div class="flag" class:lift style="left:{s.x - (LM_W[s.art] + 6) * s.sc}px;top:{s.y + s.sc}px" aria-hidden="true">
+<div class="flag" class:lift style="left:{s.x - (LM_W[s.art] + 6) * s.sc}px;top:{s.y + s.sc}px" aria-hidden="true" data-flag={track.id}>
     <svg viewBox="-4 -34 34 36" width="34" height="36" style="left:-4px;top:-34px">
       <ellipse cx="0" cy="0" rx="4.5" ry="1.6" fill="#111" opacity=".3" />
       {#if flag.kind === 'pole'}

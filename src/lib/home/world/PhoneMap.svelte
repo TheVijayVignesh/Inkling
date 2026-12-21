@@ -159,7 +159,7 @@
       {/each}
     </div>
     {#each Object.entries(P_SPOTS) as [id, sp] (id)}
-      <Landmark spot={sp} lift={hot === id} />
+      <Landmark spot={sp} lift={hot === id} {id} />
     {/each}
     <div class="cast" aria-hidden="true">
       {#each slots as sl (sl.key)}
@@ -176,7 +176,8 @@
   </div>
   <!-- Plates and flags, laid out at the real size (CSS zoom) so their text stays sharp; they ride the zoom transform
        only while it plays. -->
-  <div class="labels glide" style:transform={ride ? transform : 'none'} style:zoom={ride ? 1 : s}>
+  <div class="labels glide" style:transform={ride ? transform : 'none'}>
+    <div class="labels-in" style:zoom={ride ? 1 : s}>
     {#each ordered as t (t.id)}
       <Flag spot={P_SPOTS[t.id]} track={t} lift={hot === t.id} />
     {/each}
@@ -193,6 +194,7 @@
         />
       {/each}
     </ol>
+  </div>
   </div>
   {#if focus}
     <div class="veil on" style="background:radial-gradient(circle at {focus.x * s}px {(focus.y - 20) * s}px, transparent 0 {90 * s}px, color-mix(in srgb, var(--bg) 92%, transparent) {200 * s}px)"></div>

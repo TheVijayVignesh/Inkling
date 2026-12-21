@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:map": "playwright test -c playwright.map.config.ts",
     "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small",
     "dev:web": "vite",
     "proxy": "node proxy/server.ts",

@@ -28,6 +28,13 @@
 .hm .labels.glide.out {
   transition-duration: 0.7s;
 }
+.hm .labels-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
 .hm .labels {
   position: absolute;
   left: 0;
