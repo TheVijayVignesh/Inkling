@@ -11,9 +11,10 @@
   import Mascot from '../../ui/Mascot.svelte';
   import Landmark from './Landmark.svelte';
   import Plate from './Plate.svelte';
+  import Flag from './Flag.svelte';
   import type { MascotPose } from '../model';
   import { actorBox, defsMarkup } from './art';
-  import { cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, zoomCamera } from './layout';
+  import { cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, zoomCamera } from './layout';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, flock, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, type Pose } from './motion';
   import { frontItems, groundMarkup, itemsMarkup, movingItems, pieces, RIVER_D, SWAYING } from './scene';
@@ -37,7 +38,8 @@
     still?: boolean;
     /** Speed of the cast's clock (the preview's fast-forward). */
     speed?: number;
-    onselect?: (id: string) => void;
+    /** Called once the zoom has landed and held (or at once when skipped or under reduced motion). */
+    onselect?: (id: string, how: { skipped: boolean }) => void;
   } = $props();
 
   // ---- still drawing, built once
@@ -73,6 +75,10 @@
   let vh = $state(0);
   let zoomTo = $state<string | null>(null);
   let gliding = $state(false);
+  /** Labels (plates, badges, flags) normally sit in an unscaled layer sized with CSS zoom, so their text is laid out
+   *  and rasterised at the real size. While the camera moves they ride the same transform as the world instead. */
+  let labelsRide = $state(false);
+  let dpr = $state(1);
   let hot = $state<string | null>(null);
   let reduced = $state(false);
   let hidden = $state(false);
@@ -119,6 +125,7 @@
   // ---- the clock: runs while the tab is visible and motion is allowed
   let clock = 0;
   onMount(() => {
+    dpr = devicePixelRatio || 1;
     els = [...box.querySelectorAll<HTMLElement>('.cast > .actor')];
     uses = els.map((el) => el.querySelector('use')!);
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -163,20 +170,46 @@
     }
   };
 
-  function choose(e: MouseEvent, id: string) {
+  /** The way in: an eased zoom onto the landmark (ZOOM_MS), a held beat (HOLD_MS), then hand over. Any click or key skips. */
+  const ZOOM_MS = 850;
+  const HOLD_MS = 230;
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  async function choose(e: MouseEvent, id: string) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (zoomTo) return;
     remember(id);
     if (calm) {
-      onselect?.(id);
+      onselect?.(id, { skipped: true });
       return;
     }
+    let done = false;
+    const finish = (skipped: boolean) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      removeEventListener('pointerdown', skip, true);
+      removeEventListener('keydown', skip, true);
+      onselect?.(id, { skipped });
+    };
+    const skip = (ev: Event) => {
+      ev.preventDefault();
+      finish(true);
+    };
+    // Hand the labels to the moving layer first (same place, same frame), then start the glide.
+    labelsRide = true;
+    await frame();
     gliding = true;
     zoomTo = id;
-    setTimeout(() => onselect?.(id), 560);
+    const timer = setTimeout(() => finish(false), ZOOM_MS + HOLD_MS);
+    setTimeout(() => {
+      addEventListener('pointerdown', skip, true);
+      addEventListener('keydown', skip, true);
+    });
   }
 
+  const ZOOM_OUT_MS = 700;
   /** Back from an island: start zoomed into it and pull out. */
   function comeBack() {
     let id: string | null = null;
@@ -188,12 +221,16 @@
     }
     if (!id || !SPOTS[id] || calm) return;
     gliding = false;
+    labelsRide = true;
     zoomTo = id;
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         gliding = true;
         zoomTo = null;
-        setTimeout(() => (gliding = false), 600);
+        setTimeout(() => {
+          gliding = false;
+          labelsRide = false;
+        }, ZOOM_OUT_MS + 40);
       }),
     );
   }
@@ -203,7 +240,7 @@
 <div class="hm" class:calm class:paused={hidden} class:zoomed={!!zoomTo} bind:this={box} bind:clientWidth={vw} bind:clientHeight={vh} data-testid="mainland-map">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>{@html DEFS}</defs></svg>
 
-  <div class="world" class:glide={gliding} style:transform={cameraTransform(cam)}>
+  <div class="world" class:glide={gliding} class:out={gliding && !zoomTo} style:transform={cameraTransform(cam, dpr)}>
     <svg class="layer" viewBox="{W.x} {W.y} {W.w} {W.h}" style="left:{W.x}px;top:{W.y}px;width:{W.w}px;height:{W.h}px" aria-hidden="true">{@html GROUND}</svg>
     <svg class="layer flow" viewBox="{W.x} {W.y} {W.w} {W.h}" style="left:{W.x}px;top:{W.y}px;width:{W.w}px;height:{W.h}px" aria-hidden="true">
       <g clip-path="url(#hm-main)"><path d={RIVER_D} fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 16" stroke-linecap="round" opacity=".85" /></g>
@@ -220,7 +257,7 @@
     </div>
 
     {#each Object.entries(SPOTS) as [id, s] (id)}
-      <Landmark spot={s} track={byId.get(id)} lift={hot === id} />
+      <Landmark spot={s} lift={hot === id} />
     {/each}
 
     <div class="cast" aria-hidden="true">
@@ -257,6 +294,19 @@
       <div class="mascot" style="left:{mx - 44}px;top:{my - 93.5}px" data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={88} /></div>
     {/if}
 
+  </div>
+  <!-- Plates, badges and flags: one layer over the scene, laid out at the real size (CSS zoom, not a scale transform)
+       so every glyph is rasterised sharp; it rides the camera's transform only while the camera moves. -->
+  <div
+    class="labels"
+    class:glide={gliding}
+    class:out={gliding && !zoomTo}
+    style:transform={labelsRide ? cameraTransform(cam, dpr) : `translate(${cameraOffset(cam, dpr).join('px, ')}px)`}
+    style:zoom={labelsRide ? 1 : cam.s}
+  >
+    {#each ordered as t (t.id)}
+      <Flag spot={SPOTS[t.id]} track={t} lift={hot === t.id} />
+    {/each}
     <ol class="islands" aria-label="Languages">
       {#each ordered as t (t.id)}
         <Plate

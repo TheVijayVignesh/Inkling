@@ -7,6 +7,7 @@
   import Mascot from '../../ui/Mascot.svelte';
   import Landmark from './Landmark.svelte';
   import Plate from './Plate.svelte';
+  import Flag from './Flag.svelte';
   import type { MascotPose } from '../model';
   import { actorBox, defsMarkup } from './art';
   import { landmarkRect } from './layout';
@@ -29,7 +30,7 @@
     suggest?: string[];
     still?: boolean;
     speed?: number;
-    onselect?: (id: string) => void;
+    onselect?: (id: string, how: { skipped: boolean }) => void;
   } = $props();
 
   const DEFS = defsMarkup();
@@ -113,13 +114,33 @@
     return () => cancelAnimationFrame(raf);
   });
 
-  function choose(e: MouseEvent, id: string) {
+  let ride = $state(false);
+  async function choose(e: MouseEvent, id: string) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (zoomTo) return;
-    if (calm) return onselect?.(id);
+    if (calm) return onselect?.(id, { skipped: true });
+    let done = false;
+    const finish = (skipped: boolean) => {
+      if (done) return;
+      done = true;
+      removeEventListener('pointerdown', skip, true);
+      removeEventListener('keydown', skip, true);
+      onselect?.(id, { skipped });
+    };
+    const skip = (ev: Event) => {
+      ev.preventDefault();
+      finish(true);
+    };
+    // Labels ride the zoom transform (same place, same frame) before the glide starts.
+    ride = true;
+    await new Promise((r) => requestAnimationFrame(r));
     zoomTo = id;
-    setTimeout(() => onselect?.(id), 520);
+    setTimeout(() => finish(false), 850 + 230);
+    setTimeout(() => {
+      addEventListener('pointerdown', skip, true);
+      addEventListener('keydown', skip, true);
+    });
   }
 </script>
 
@@ -138,7 +159,7 @@
       {/each}
     </div>
     {#each Object.entries(P_SPOTS) as [id, sp] (id)}
-      <Landmark spot={sp} track={byId.get(id)} lift={hot === id} />
+      <Landmark spot={sp} lift={hot === id} />
     {/each}
     <div class="cast" aria-hidden="true">
       {#each slots as sl (sl.key)}
@@ -152,6 +173,13 @@
       {@const [mx, my] = P_SPOTS[here].mascot}
       <div class="mascot" style="left:{mx - 31}px;top:{my - 66}px" data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={62} /></div>
     {/if}
+  </div>
+  <!-- Plates and flags, laid out at the real size (CSS zoom) so their text stays sharp; they ride the zoom transform
+       only while it plays. -->
+  <div class="labels glide" style:transform={ride ? transform : 'none'} style:zoom={ride ? 1 : s}>
+    {#each ordered as t (t.id)}
+      <Flag spot={P_SPOTS[t.id]} track={t} lift={hot === t.id} />
+    {/each}
     <ol class="islands" aria-label="Languages">
       {#each ordered as t (t.id)}
         <Plate

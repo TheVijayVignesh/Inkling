@@ -20,8 +20,27 @@
   height: 0;
   transform-origin: 0 0;
 }
-.hm .world.glide {
-  transition: transform 0.54s cubic-bezier(0.45, 0, 0.2, 1);
+.hm .world.glide,
+.hm .labels.glide {
+  transition: transform 0.85s cubic-bezier(0.55, 0, 0.15, 1);
+}
+.hm .world.glide.out,
+.hm .labels.glide.out {
+  transition-duration: 0.7s;
+}
+.hm .labels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.hm .flag {
+  transition: transform 0.18s ease-out;
+}
+.hm .flag.lift {
+  transform: translateY(-5px);
 }
 .hm .layer,
 .hm .lm,
@@ -60,8 +79,8 @@
   will-change: transform, opacity;
 }
 
-.hm /* ---- landmarks: hover or focus on the plate lifts the island a little */
-.lm {
+/* ---- landmarks: hover or focus on the plate lifts the island a little */
+.hm .lm {
   pointer-events: none;
 }
 .hm .lm-body {
@@ -84,8 +103,8 @@
   opacity: 0.18;
 }
 
-.hm /* ---- looping pieces: transforms and opacity only */
-.pc {
+/* ---- looping pieces: transforms and opacity only */
+.hm .pc {
   animation-iteration-count: infinite;
   animation-timing-function: ease-in-out;
   transform-origin: 0 0;
@@ -367,9 +386,7 @@
     transform: rotate(360deg);
   }
 }
-.hm /* The beam turns round the lantern: full length to one side,
-.hm end-on (a glint),
-.hm full length to the other. */
+/* The beam turns round the lantern: full length to one side, end-on (a glint), full length to the other. */
 @keyframes hm-beam {
   0% {
     transform: scaleX(-1);
@@ -429,9 +446,8 @@
   }
 }
 
-.hm /* ---- reduced motion,
-.hm or a hidden tab: everything holds still */
-.calm .pc,
+/* ---- reduced motion, or a hidden tab: everything holds still */
+.hm.calm .pc,
 .hm.calm .part,
 .hm.calm .wing-a,
 .hm.calm .wing-b,
@@ -462,14 +478,13 @@
   transition: none;
 }
 
-.hm /* ---- the mascot */
-.mascot {
+/* ---- the mascot */
+.hm .mascot {
   pointer-events: none;
 }
 
-.hm /* ---- plates: real links,
-.hm above everything */
-.islands {
+/* ---- plates: real links, above everything */
+.hm .islands {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -637,13 +652,13 @@
   border-bottom: 0;
 }
 
-.hm /* ---- the zoom: everything but the chosen island fades */
-.veil {
+/* ---- the zoom: everything but the chosen island fades */
+.hm .veil {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.5s ease-in;
+  transition: opacity 0.8s ease-in;
   background: radial-gradient(ellipse 34% 40% at 50% 50%, transparent 55%, color-mix(in srgb, var(--bg) 92%, transparent) 100%);
 }
 .hm .veil.on {

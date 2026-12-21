@@ -137,8 +137,14 @@ export function zoomCamera(vw: number, vh: number, id: string): Camera {
   return { s, x: f.x + f.w / 2 - vw / s / 2, y: f.y + f.h / 2 - vh / s / 2 };
 }
 
+/** The camera's offset in screen pixels, snapped to whole device pixels (so text laid over it sits on the pixel grid). */
+export const cameraOffset = (c: Camera, dpr = 1): [number, number] => [Math.round(-c.x * c.s * dpr) / dpr, Math.round(-c.y * c.s * dpr) / dpr];
+
 /** CSS transform that puts the world under the camera (transform-origin 0 0). */
-export const cameraTransform = (c: Camera) => `translate(${round(-c.x * c.s)}px, ${round(-c.y * c.s)}px) scale(${round(c.s, 4)})`;
+export function cameraTransform(c: Camera, dpr = 1): string {
+  const [x, y] = cameraOffset(c, dpr);
+  return `translate(${x}px, ${y}px) scale(${round(c.s, 4)})`;
+}
 
 const clamp = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
