@@ -554,11 +554,20 @@
 }
 .hm .name {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1;
-  letter-spacing: 0.5px;
+  letter-spacing: 1.3px;
   text-transform: uppercase;
   margin-top: 2px;
+  /* Bangers is already heavy and tight; a hairline in the plate colour shaves the strokes so the counters (A, R, P)
+     stay open, and the extra tracking keeps neighbours apart. Same in light and dark. */
+  -webkit-text-stroke: 0.3px var(--panel);
+}
+.hm .plate[data-state='done'] .name {
+  -webkit-text-stroke-color: var(--reward);
+}
+.hm span.plate-link .name {
+  -webkit-text-stroke-color: var(--locked);
 }
 .hm .row {
   display: flex;
