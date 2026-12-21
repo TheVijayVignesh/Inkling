@@ -45,8 +45,8 @@ export const LM_W: Record<MapArt, number> = { palms: 66, lighthouse: 64, windmil
 export const PLATE_H = 50;
 export const PLATE_MAX_W = 232;
 
-export function landmarkRect(id: string): Rect {
-  const s = SPOTS[id];
+export function landmarkRect(id: string, spots: Readonly<Record<string, Spot>> = SPOTS): Rect {
+  const s = spots[id];
   const hw = (LM_W[s.art] + 10) * s.sc;
   const top = s.y - LM_H[s.art] * s.sc - 6;
   return { x: s.x - hw, y: top, w: hw * 2, h: s.y + 12 * s.sc - top };

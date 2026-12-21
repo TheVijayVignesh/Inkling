@@ -227,12 +227,12 @@ export const DOLPHINS_MAX = 5;
 const DOLPHIN = { every: 60, dur: 15, jitter: 10, jumps: 4, air: 0.5, height: 16 };
 
 /** The school of dolphins: one pose per dolphin and one per ripple (2 x DOLPHINS_MAX poses). */
-export function dolphins(time: number, view: Rect): Pose[] {
+export function dolphins(time: number, view: Rect, spots: readonly (readonly [Pt, Pt])[] = DOLPHIN_SPOTS): Pose[] {
   const out: Pose[] = Array.from({ length: DOLPHINS_MAX * 2 }, () => HIDDEN);
   const ev = eventAt(time, DOLPHIN.every, DOLPHIN.dur + 4, DOLPHIN.jitter, 3);
   if (!ev) return out;
   const spot = pick(
-    DOLPHIN_SPOTS.filter((s) => onScreen(s, view, 12)),
+    spots.filter((s) => onScreen(s, view, 12)),
     ev.n,
     5,
   );

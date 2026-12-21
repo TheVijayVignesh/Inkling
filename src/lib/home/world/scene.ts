@@ -108,7 +108,7 @@ export function frontItems(timelines: readonly Timeline[], items: readonly Item[
   return out;
 }
 
-function land(id: string, pts: readonly Pt[], fill: string, rim = 9): { clip: string; halo: string; body: string } {
+export function land(id: string, pts: readonly Pt[], fill: string, rim = 9): { clip: string; halo: string; body: string } {
   const d = pathD(pts);
   return {
     clip: `<clipPath id="${id}"><path d="${d}"/></clipPath>`,
@@ -120,7 +120,7 @@ function land(id: string, pts: readonly Pt[], fill: string, rim = 9): { clip: st
   };
 }
 
-function road(pts: readonly Pt[], w = 19): string {
+export function road(pts: readonly Pt[], w = 19): string {
   const d = pathD(pts, false);
   return (
     `<path d="${d}" fill="none" stroke="#111" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round"/>` +

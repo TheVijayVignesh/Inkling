@@ -7,6 +7,7 @@ import { BIRD_SPOTS, compile, dolphins, eventAt, FLOCK_FLIGHTS, flock, poseAt, s
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
 import { frontItems, movingItems, pieces } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
+import { P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES } from '../../src/lib/home/world/phone';
 import { mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
 import type { ProgressSnapshot, StageProgress } from '../../src/lib/progress/engine';
 import type { Stage } from '../../src/lib/types';
@@ -333,5 +334,30 @@ describe('mainland map: adapter from progress snapshots', () => {
       bossRanks: ['S', 'A', 'B'],
     });
     expect(s).toMatchObject({ level: 7, streak: 4, bossesBeaten: 3, rankS: 1, rematchable: 2 });
+  });
+});
+
+describe('mainland map: the phone layout', () => {
+  const plate = (id: string): Rect => {
+    const s = P_SPOTS[id];
+    const w = 232 * P_PLATE_SCALE;
+    return { x: s.x - w / 2, y: s.y + 8 * s.sc, w, h: 50 * P_PLATE_SCALE };
+  };
+  it('keeps every plate on the 390-wide map and apart from the others', () => {
+    const ids = Object.keys(P_SPOTS);
+    for (const id of ids) expect(contains(P_WORLD, plate(id), 2), id).toBe(true);
+    for (const a of ids) for (const b of ids) if (a < b) expect(overlap(plate(a), plate(b)), `${a} ${b}`).toBe(false);
+  });
+  it('keeps the phone cast out of the plates', () => {
+    const rects = Object.keys(P_SPOTS).map(plate);
+    for (const tl of PHONE_TIMELINES) {
+      for (const l of tl.legs) {
+        if (l.kind !== 'move' || l.hidden) continue;
+        for (let d = Math.min(l.d0, l.d1); d <= Math.max(l.d0, l.d1); d += 2) {
+          const p = pointAt(l.tr, d);
+          expect(rects.some((r) => inRect(r, p.x, p.y) || inRect(r, p.x, p.y - 8)), `${tl.actor.id} at ${p.x.toFixed(0)},${p.y.toFixed(0)}`).toBe(false);
+        }
+      }
+    }
   });
 });

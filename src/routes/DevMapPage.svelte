@@ -5,6 +5,7 @@
   import { onDestroy } from 'svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
   import MainlandMap from '../lib/home/world/MainlandMap.svelte';
+  import PhoneMap from '../lib/home/world/PhoneMap.svelte';
   import TopStrip from '../lib/home/world/TopStrip.svelte';
   import { SAMPLES } from '../lib/home/world/samples';
   import { router } from '../lib/router.svelte';
@@ -18,6 +19,9 @@
   let motion = $state<Motion>((['on', 'still', 'fast'] as const).find((m) => m === router.query.motion) ?? 'on');
   let open = $state(router.query.bar !== 'hide');
 
+  let width = $state(typeof innerWidth === 'number' ? innerWidth : 1280);
+  /** Phones get the board's scrolling portrait map. */
+  const phone = $derived(width < 700);
   const sample = $derived(SAMPLES[learner]);
   const pose = $derived<MascotPose>(learner === 'all' ? 'cheering' : 'idle');
 
@@ -32,6 +36,8 @@
   const select = (id: string) => (location.hash = `#/track?track=${id}`);
 </script>
 
+<svelte:window bind:innerWidth={width} />
+
 <TopBar>
   {#if sample.summary.streak > 0}
     <span class="streak" data-testid="streak"
@@ -42,11 +48,15 @@
   {/if}
 </TopBar>
 
-<main class="home">
+<main class="home" class:phone>
   <h1 class="visually-hidden">Your map</h1>
   <TopStrip tracks={sample.tracks} currentId={sample.currentId} summary={sample.summary} />
   <div class="frame">
-    <MainlandMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+    {#if phone}
+      <PhoneMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+    {:else}
+      <MainlandMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} onselect={select} />
+    {/if}
   </div>
 </main>
 
@@ -76,6 +86,14 @@
     min-height: 480px;
     box-sizing: border-box;
     padding: 0 18px 18px 12px;
+  }
+  .home.phone {
+    height: auto;
+    padding: 0;
+  }
+  .home.phone .frame {
+    border-width: 4px 0 0;
+    box-shadow: none;
   }
   .frame {
     flex: 1;
