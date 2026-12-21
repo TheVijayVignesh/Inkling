@@ -361,3 +361,22 @@ describe('mainland map: the phone layout', () => {
     }
   });
 });
+
+describe('mainland map: doors', () => {
+  it('has a door for every track, its doorway inside the screen at every shape', async () => {
+    const { DOORS, openingRect, openingPath } = await import('../../src/lib/home/world/doors');
+    for (const id of Object.keys(SPOTS)) {
+      const spec = DOORS[id];
+      expect(spec, id).toBeDefined();
+      for (const [w, h] of [...SIZES, [390, 844]]) {
+        const o = openingRect(spec, w, h);
+        expect(o.x, `${id} ${w}x${h}`).toBeGreaterThan(0);
+        expect(o.y).toBeGreaterThan(0);
+        expect(o.x + o.w).toBeLessThan(w);
+        expect(o.y + o.h).toBeLessThan(h);
+        expect(o.w / o.h).toBeCloseTo(spec.aspect, 6);
+        expect(openingPath(spec, o)).toMatch(/Z$/);
+      }
+    }
+  });
+});

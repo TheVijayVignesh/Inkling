@@ -344,7 +344,7 @@
     background: radial-gradient(ellipse 60% 70% at 50% 55%, rgb(255 246 176 / 0.95), rgb(255 246 176 / 0.4) 60%, transparent 100%);
   }
   .fire {
-    background: radial-gradient(ellipse 60% 70% at 50% 60%, rgb(255 159 67 / 0.95), rgb(230 57 70 / 0.45) 60%, transparent 100%);
+    background: radial-gradient(ellipse 60% 70% at 50% 60%, rgb(255 159 67 / 0.8), rgb(230 57 70 / 0.3) 60%, transparent 100%);
   }
   [data-phase='latch'] .spill,
   [data-phase='open'] .spill {

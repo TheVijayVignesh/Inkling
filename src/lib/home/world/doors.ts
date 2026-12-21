@@ -36,11 +36,11 @@ export interface Opening {
   h: number;
 }
 
-/** Where the doorway sits on a W x H screen: as tall as it can be (82% of the height, less on narrow screens), centred, a little low. */
+/** Where the doorway sits on a W x H screen: as tall as it can be (82% of the height, less on narrow screens), centred, a little low (centred on a phone). */
 export function openingRect(spec: DoorSpec, W: number, H: number): Opening {
   const h = Math.min(H * 0.82, (W * 0.86) / spec.aspect);
   const w = h * spec.aspect;
-  return { x: (W - w) / 2, y: (H - h) * 0.62, w, h };
+  return { x: (W - w) / 2, y: (H - h) * (H > W * 1.3 ? 0.5 : 0.62), w, h };
 }
 
 /** The doorway's outline in screen pixels (for the wall's hole and its trim). */
