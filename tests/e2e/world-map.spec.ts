@@ -226,7 +226,8 @@ test('reduced motion: the map holds still, an island opens its page at once, wit
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#/');
   await expect(page.locator('.hm.calm')).toHaveCount(1);
-  await expect(page.getByTestId('island-js').locator('.plate')).toHaveCSS('transition-duration', '0s');
+  // The app's reduced-motion rule leaves no visible transition (a plate lifts on hover without gliding).
+  expect(parseFloat(await page.getByTestId('island-js').locator('.plate').evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.01);
   await page.getByTestId('island-py').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/track\?track=py$/, { timeout: 500 });

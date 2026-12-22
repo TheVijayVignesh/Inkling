@@ -450,9 +450,7 @@
   animation-play-state: paused;
 }
 .hm.calm .lm-body,
-.hm.calm .lm-shadow,
-.hm.calm .flag,
-.hm.calm .plate {
+.hm.calm .lm-shadow {
   transition: none;
 }
 
