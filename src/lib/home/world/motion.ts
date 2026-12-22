@@ -12,6 +12,7 @@
 // actor's life is written ahead lazily and looked up, so the scene can hold any instant still (reduced motion).
 import { DOLPHIN_SPOTS, FADE, FISH_SPOTS, IDLES, LINGER, RESIDENTS, SHOAL_SPOTS, type Actor, type Idle, type Step } from './cast';
 import { hash01, inRect, pointAt, track, type Pt, type Rect, type Track } from './geometry';
+import { WORLD } from './layout';
 import { ROADS } from './scenery';
 
 export interface Pose {
@@ -46,7 +47,12 @@ export function seedLife(seed: number): void {
   SEED = seed >>> 0;
   EPOCH++;
   for (const s of Object.values(SCHEDULES)) s.starts.length = 0;
+  TOGGLES.clear();
+  GULL_TRIPS.clear();
 }
+
+/** A value in [0, 1) for these numbers under the current seed (for the scenery's own timings: sway, smoke...). */
+export const lifeRandom = (...ns: number[]) => rnd(...ns);
 export const lifeSeed = () => SEED;
 
 /** An integer hash of a few numbers (mixed with the seed). */
@@ -680,6 +686,80 @@ export function leaf(time: number, trees: readonly Pt[]): Pose {
     rot: Math.sin(ev.t * 2.4) * 50,
     scale: 1,
   };
+}
+
+// ---------------------------------------------------------------- window lights
+// Each window lights up and goes dark at its own irregular times: dark for 12 to 75 s, lit for 6 to 45 s, fading
+// over a second either way.
+
+const TOGGLES = new Map<number, number[]>();
+const LIGHT_FADE = 1.2;
+
+/** How lit window i is at `time` (0 dark, 1 lit). */
+export function windowLight(i: number, time: number): number {
+  let b = TOGGLES.get(i);
+  if (!b) {
+    // Boundaries: b[0] it lights, b[1] it goes dark, b[2] lights again...; starting a random way into the first gap.
+    b = [-rnd(81, i, -1) * 75 - 10];
+    TOGGLES.set(i, b);
+  }
+  while (b[b.length - 1] <= time + LIGHT_FADE) {
+    const k = b.length;
+    const lit = k % 2 === 1;
+    b.push(b[k - 1] + (lit ? between(() => rnd(83, i, k), 6, 45) : between(() => rnd(85, i, k), 12, 75)));
+  }
+  if (time < b[0]) return 0;
+  let lo = 0;
+  let hi = b.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (b[mid] <= time) lo = mid;
+    else hi = mid - 1;
+  }
+  const on = lo % 2 === 0;
+  const since = time - b[lo];
+  const ramp = clamp01(since / LIGHT_FADE);
+  return on ? ramp : 1 - ramp;
+}
+
+// ---------------------------------------------------------------- gulls
+// A gull circles where it likes: the centre of its circle wanders, the circle grows and shrinks, its pace changes, and
+// now and then it drifts off out of the top of the map and comes back. Smooth noise, never periodic.
+
+const GULL_TRIPS = new Map<number, Schedule>();
+
+/** Smooth noise in [-1, 1]: random values every `span` seconds, eased between. */
+function noise(salt: number, i: number, time: number, span: number): number {
+  const k = Math.floor(time / span);
+  const f = time / span - k;
+  const e = f * f * (3 - 2 * f);
+  const a = rnd(salt, i, k) * 2 - 1;
+  const b = rnd(salt, i, k + 1) * 2 - 1;
+  return a + (b - a) * e;
+}
+
+/** Where gull i is at `time`, circling about `home` (radius about r). */
+export function gullAt(i: number, home: Pt, r: number, time: number): { x: number; y: number } {
+  const cx = home[0] + noise(91, i, time, 17) * r * 0.8;
+  const cy = home[1] + noise(92, i, time, 23) * r * 0.25;
+  const rx = r * (0.75 + 0.3 * noise(93, i, time, 19));
+  const ry = rx * (0.22 + 0.08 * noise(94, i, time, 29));
+  // About one turn every 8 to 12 s, its pace easing up and down.
+  const theta = (2 * Math.PI * time) / (8 + 4 * rnd(96, i)) + 2.6 * noise(95, i, time, 11) + 1.3 * noise(98, i, time, 37);
+  let x = cx + rx * Math.cos(theta);
+  let y = cy + ry * Math.sin(theta);
+  // Off and back: up out of the top of the map, a little to one side.
+  let trip = GULL_TRIPS.get(i);
+  if (!trip) GULL_TRIPS.set(i, (trip = sched(36, [50, 160], 100 + i)));
+  const ev = eventAt(time, trip);
+  if (ev) {
+    const u = ev.t / trip.dur;
+    const e = Math.sin(Math.PI * u) ** 2;
+    const side = rnd(97, i, ev.n) < 0.5 ? -1 : 1;
+    x += side * 90 * e;
+    y -= (home[1] - WORLD.y + 70) * e;
+  }
+  return { x, y };
 }
 
 /** Every resident's timeline, compiled once. */

@@ -152,8 +152,8 @@
   opacity: 0.2;
 }
 .hm .window {
-  animation-name: hm-window;
-  animation-timing-function: linear;
+  /* Lit and dimmed by the map (motion.ts windowLight), at irregular times. */
+  animation: none;
   opacity: 0;
 }
 .hm .spout {
@@ -173,18 +173,17 @@
   animation-timing-function: linear;
 }
 .hm .gull-x {
-  animation-name: hm-gx;
-  animation-direction: alternate;
+  /* Moved by the map (motion.ts gullAt): wandering circles, off and back. */
+  animation: none;
 }
 .hm .gull-y {
   position: absolute;
-  animation: hm-gy 7s ease-in-out infinite alternate;
 }
 .hm .wing-a {
-  animation: hm-flap 0.5s steps(1) infinite;
+  animation: hm-flap var(--flap, 0.5s) steps(1) var(--flap-at, 0s) infinite;
 }
 .hm .wing-b {
-  animation: hm-flap 0.5s steps(1) infinite reverse;
+  animation: hm-flap var(--flap, 0.5s) steps(1) var(--flap-at, 0s) infinite reverse;
 }
 .hm .part {
   width: 0;
@@ -298,20 +297,6 @@
     opacity: 0.6;
   }
 }
-@keyframes hm-window {
-  0%,
-  40% {
-    opacity: 0;
-  }
-  46%,
-  88% {
-    opacity: 1;
-  }
-  94%,
-  100% {
-    opacity: 0;
-  }
-}
 @keyframes hm-spout {
   0%,
   55% {
@@ -362,22 +347,6 @@
   }
   to {
     transform: translateX(var(--drift));
-  }
-}
-@keyframes hm-gx {
-  from {
-    transform: translateX(calc(var(--rx) * -1));
-  }
-  to {
-    transform: translateX(var(--rx));
-  }
-}
-@keyframes hm-gy {
-  from {
-    transform: translateY(calc(var(--ry, 8px) * -1));
-  }
-  to {
-    transform: translateY(var(--ry, 8px));
   }
 }
 @keyframes hm-flap {

@@ -18,8 +18,8 @@
   import { DOOR_MS, HANDOFF } from './doors';
   import { cameraAt, makeTravel, ramp, travelAt, travelEase, type Travel } from './travel';
   import { trailOrder, type MapTrack } from './model';
-  import { dolphins, DOLPHINS_MAX, flock, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, type Pose } from './motion';
-  import { frontItems, groundMarkup, itemsMarkup, movingItems, paddockMarkup, pieces, RIVER_D, SWAYING } from './scene';
+  import { dolphins, DOLPHINS_MAX, flock, gullAt, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, windowLight, type Pose } from './motion';
+  import { frontItems, groundMarkup, gullHomes, itemsMarkup, movingItems, paddockMarkup, pieces, RIVER_D, SWAYING } from './scene';
 
   let {
     tracks,
@@ -72,6 +72,9 @@
     { key: 'leaf', first: 'leaf', vars: '', sc: 1 },
   ];
   let els: HTMLElement[] = [];
+  let wins: HTMLElement[] = [];
+  let gulls: HTMLElement[] = [];
+  const GULLS = gullHomes();
   let uses: SVGUseElement[] = [];
   const shown: string[] = slots.map((s) => s.first);
 
@@ -134,6 +137,16 @@
     place(i++, shoal(t, v));
     place(i++, flock(t, v));
     place(i++, leaf(t, SWAYING));
+    // Window lights and gulls: on their own irregular times (opacity and transform only).
+    wins.forEach((el, k) => {
+      const o = windowLight(k, t);
+      el.style.opacity = o < 0.01 ? '0' : o.toFixed(2);
+    });
+    gulls.forEach((el, k) => {
+      const { home, r } = GULLS[k];
+      const p = gullAt(k, home, r, t);
+      el.style.transform = `translate(${(p.x - home[0]).toFixed(2)}px,${(p.y - home[1]).toFixed(2)}px)`;
+    });
   }
 
   // ---- the clock: runs while the tab is visible and motion is allowed
@@ -141,6 +154,8 @@
   onMount(() => {
     dpr = devicePixelRatio || 1;
     els = [...box.querySelectorAll<HTMLElement>('.cast > .actor')];
+    wins = [...box.querySelectorAll<HTMLElement>('.pieces .window')];
+    gulls = [...box.querySelectorAll<HTMLElement>('.pieces .gull-x')];
     uses = els.map((el) => el.querySelector('use')!);
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
     reduced = mq.matches;
@@ -302,10 +317,10 @@
     <div class="pieces sky" aria-hidden="true">
       {#each PIECES as p, i (i)}
         {#if p.kind === 'gull'}
-          <div class="pc gull-x" style="left:{p.x}px;top:{p.y}px;animation-delay:{p.delay}s;animation-duration:{p.dur}s;{Object.entries(p.vars ?? {}).map(([k, v]) => `${k}:${v}`).join(';')}">
-            <div class="gull-y" style="animation-delay:{p.delay - p.dur / 4}s;animation-duration:{p.dur}s">
+          <div class="pc gull-x" style="left:{p.x}px;top:{p.y}px">
+            <div class="gull-y">
               <svg viewBox="-6 -4 12 6" width={12 * p.s} height={6 * p.s} style="left:{-6 * p.s}px;top:{-4 * p.s}px" overflow="visible">
-                <g transform="scale({p.s * 1.6})"><use class="wing-a" href="#hm-a-gull-a" /><use class="wing-b" href="#hm-a-gull-b" /></g>
+                <g transform="scale({p.s * 1.6})" style="--flap:{p.dur.toFixed(2)}s;--flap-at:{p.delay.toFixed(2)}s"><use class="wing-a" href="#hm-a-gull-a" /><use class="wing-b" href="#hm-a-gull-b" /></g>
               </svg>
             </div>
           </div>

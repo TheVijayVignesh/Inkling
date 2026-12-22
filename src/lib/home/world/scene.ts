@@ -4,7 +4,7 @@
 import { GRASS, SAND, SEA, SHALLOW, ROADC } from './art';
 import { pathD, samples, type Pt } from './geometry';
 import { CORE, SPOTS, WORLD } from './layout';
-import type { Timeline } from './motion';
+import { lifeRandom, type Timeline } from './motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, ROADS, SIGNPOST, SQL_ISLAND, type Item } from './scenery';
 
 const f = (n: number) => String(Math.round(n * 10) / 10);
@@ -217,18 +217,37 @@ export interface Piece {
   vars?: Record<string, string>;
 }
 
-const golden = (i: number) => (i * 0.618034) % 1;
+/** The gulls: where each circles (it wanders round there, motion.ts gullAt) and how wide. Round the lighthouse, and
+ *  the board's three over the sea. */
+export function gullHomes(): { home: Pt; r: number }[] {
+  const sv = SPOTS.svelte;
+  return [
+    { home: [sv.x - 4, sv.y - 112], r: 40 },
+    { home: [sv.x + 10, sv.y - 100], r: 30 },
+    { home: [980, 40], r: 30 },
+    { home: [1000, 28], r: 26 },
+    { home: [300, 36], r: 34 },
+  ];
+}
+
+/**
+ * A loop's length and where in it a piece starts, drawn from the map's seed: each piece's own `dur` give or take 15%,
+ * and any phase, so no two neighbours (trees, chimneys, waves) ever sway or puff in step.
+ */
+function timing(salt: number, i: number, dur: number): { delay: number; dur: number } {
+  const d = dur * (0.85 + 0.3 * lifeRandom(salt, i));
+  return { dur: d, delay: -lifeRandom(salt + 1, i) * d };
+}
 
 export function pieces(): Piece[] {
   const out: Piece[] = [];
   const moving = movingItems();
   ITEMS.forEach(([k, x, y, s, flip], i) => {
     if (!moving.has(i)) return;
-    const g = golden(i);
-    if (k === 'wave') out.push({ kind: 'wave', sprite: 'wave', x, y, s, delay: -g * 5, dur: 3.6 + g * 2, box: [-13, -6, 26, 8] });
-    else if (k === 'buoy') out.push({ kind: 'buoy', sprite: 'buoy', x, y, s, delay: -g * 3, dur: 3.2, box: [-16, -28, 32, 32] });
-    else if (k === 'squid') out.push({ kind: 'squid', sprite: 'squid', x, y, s, delay: -g * 3, dur: 3.4, box: [-28, -26, 56, 44] });
-    else if (k !== 'fish' && k !== 'sheep') out.push({ kind: 'sway', sprite: k, x, y, s, flip: !!flip, delay: -g * 6, dur: 4.5 + g * 3, box: [-18, -44, 36, 46] });
+    if (k === 'wave') out.push({ kind: 'wave', sprite: 'wave', x, y, s, ...timing(201, i, 4.6), box: [-13, -6, 26, 8] });
+    else if (k === 'buoy') out.push({ kind: 'buoy', sprite: 'buoy', x, y, s, ...timing(203, i, 3.2), box: [-16, -28, 32, 32] });
+    else if (k === 'squid') out.push({ kind: 'squid', sprite: 'squid', x, y, s, ...timing(205, i, 3.4), box: [-28, -26, 56, 44] });
+    else if (k !== 'fish' && k !== 'sheep') out.push({ kind: 'sway', sprite: k, x, y, s, flip: !!flip, ...timing(207, i, 6), box: [-18, -44, 36, 46] });
   });
   // Foam lapping the coasts: short white arcs just off the shore, sliding in and fading.
   const coasts: [readonly Pt[], number][] = [
@@ -251,37 +270,35 @@ export function pieces(): Piece[] {
       const ox = (nx / l) * 13;
       const oy = (ny / l) * 13;
       const ang = (Math.atan2(ny, nx) * 180) / Math.PI + 90;
-      out.push({ kind: 'foam', sprite: 'foam', x: px + ox, y: py + oy, s: 1, delay: -golden(n++) * 6, dur: 5 + golden(n) * 2, box: [-10, -4, 20, 8], vars: { '--rot': `${ang.toFixed(0)}deg`, '--dx': `${(-ox / 4).toFixed(1)}px`, '--dy': `${(-oy / 4).toFixed(1)}px` } });
+      out.push({ kind: 'foam', sprite: 'foam', x: px + ox, y: py + oy, s: 1, ...timing(209, n++, 6), box: [-10, -4, 20, 8], vars: { '--rot': `${ang.toFixed(0)}deg`, '--dx': `${(-ox / 4).toFixed(1)}px`, '--dy': `${(-oy / 4).toFixed(1)}px` } });
     }
   }
+  // Two puffs per chimney, half a loop apart; each chimney at its own pace and phase.
   CHIMNEYS.forEach((p, i) => {
     const s = scaleAt(p);
-    for (let k = 0; k < 2; k++)
-      out.push({ kind: 'chimney', sprite: 'm-chimney', x: p[0] + 7.5 * s, y: p[1] - 26 * s, s: 1, delay: -(i * 1.3 + k * 2.2), dur: 4.4, box: [-4, -4, 8, 8] });
+    const { dur, delay } = timing(211, i, 4.4);
+    for (let k = 0; k < 2; k++) out.push({ kind: 'chimney', sprite: 'm-chimney', x: p[0] + 7.5 * s, y: p[1] - 26 * s, s: 1, delay: delay - (k * dur) / 2, dur, box: [-4, -4, 8, 8] });
   });
+  // Window lights: the map moves them (motion.ts windowLight), on and off at irregular times; no CSS loop.
   WINDOWS.forEach((p, i) => {
     const s = scaleAt(p);
-    out.push({ kind: 'window', sprite: 'window', x: p[0] + 7 * s, y: p[1] - 8 * s, s, delay: -golden(i + 3) * 40, dur: 34 + i * 7, box: [-5, -5, 10, 10] });
+    out.push({ kind: 'window', sprite: 'window', x: p[0] + 7 * s, y: p[1] - 8 * s, s, delay: 0, dur: 0, box: [-5, -5, 10, 10] });
   });
   const [ox, oy] = OWL_TREE;
-  out.push({ kind: 'owl', sprite: 'owl', x: ox + 1, y: oy - 19 * scaleAt(OWL_TREE), s: 1, delay: -1.3, dur: 5.5, box: [-5, -3, 10, 6] });
+  out.push({ kind: 'owl', sprite: 'owl', x: ox + 1, y: oy - 19 * scaleAt(OWL_TREE), s: 1, ...timing(213, 0, 5.5), box: [-5, -3, 10, 6] });
   // Whale spout, the steam vent, the Rust volcano's smoke and glow.
-  out.push({ kind: 'spout', sprite: 'spout', x: 1180, y: 630, s: 1, delay: -2, dur: 9, box: [-30, -40, 36, 22] });
-  out.push({ kind: 'steam', sprite: 'steam', x: 900, y: 214, s: 1, delay: 0, dur: 5, box: [-6, -34, 12, 36] });
+  out.push({ kind: 'spout', sprite: 'spout', x: 1180, y: 630, s: 1, ...timing(215, 0, 9), box: [-30, -40, 36, 22] });
+  out.push({ kind: 'steam', sprite: 'steam', x: 900, y: 214, s: 1, ...timing(217, 0, 5), box: [-6, -34, 12, 36] });
   const rust = SPOTS.rust;
   const crater = { x: rust.x - 1 * rust.sc, y: rust.y + (-38 - 14) * rust.sc };
-  for (let k = 0; k < 3; k++) out.push({ kind: 'smoke', sprite: 'm-puff', x: crater.x, y: crater.y, s: 1.2, delay: -k * 2.2, dur: 6.6, box: [-7, -7, 14, 14] });
-  out.push({ kind: 'glow', sprite: 'm-glow', x: rust.x - 1 * rust.sc, y: rust.y + (-34 - 14) * rust.sc, s: rust.sc, delay: 0, dur: 3.2, box: [-18, -8, 36, 16] });
-  // Gulls: round the lighthouse, and the board's three over the sea.
-  const sv = SPOTS.svelte;
-  const gulls: [number, number, number, number][] = [
-    [sv.x - 4, sv.y - 112, 40, 0],
-    [sv.x + 10, sv.y - 100, 30, 3.1],
-    [980, 40, 30, 1],
-    [1000, 28, 26, 4],
-    [300, 36, 34, 2],
-  ];
-  gulls.forEach(([x, y, r, d], i) => out.push({ kind: 'gull', sprite: 'gull', x, y, s: 0.55, delay: -d, dur: 7 + i, box: [-6, -4, 12, 6], vars: { '--rx': `${r}px`, '--ry': `${(r / 4).toFixed(0)}px` } }));
+  const puff = timing(219, 0, 6.6);
+  for (let k = 0; k < 3; k++) out.push({ kind: 'smoke', sprite: 'm-puff', x: crater.x, y: crater.y, s: 1.2, delay: puff.delay - (k * puff.dur) / 3, dur: puff.dur, box: [-7, -7, 14, 14] });
+  out.push({ kind: 'glow', sprite: 'm-glow', x: rust.x - 1 * rust.sc, y: rust.y + (-34 - 14) * rust.sc, s: rust.sc, ...timing(221, 0, 3.2), box: [-18, -8, 36, 16] });
+  // Gulls: placed at home; the map moves them (motion.ts gullAt). Only their wingbeat is a CSS loop, each its own.
+  gullHomes().forEach(({ home: [x, y] }, i) => {
+    const flap = timing(223, i, 0.5);
+    out.push({ kind: 'gull', sprite: 'gull', x, y, s: 0.55, delay: flap.delay, dur: flap.dur, box: [-6, -4, 12, 6] });
+  });
   // Clouds drifting across the top and bottom bands (and the wide edges), each with a shadow on the land below.
   const clouds: [number, number, number][] = [
     [30, 12, 1.5],

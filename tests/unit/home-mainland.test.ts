@@ -3,9 +3,9 @@ import { DOLPHIN_SPOTS, FISH_SPOTS, RESIDENTS, SHOAL_SPOTS } from '../../src/lib
 import { inRect, inside, nearest, pointAt, samples, type Pt, type Rect } from '../../src/lib/home/world/geometry';
 import { badgeRects, CORE, fitCamera, focusRect, keepOut, landmarkRect, plateRect, SAFE, shapeOf, SPOTS, visibleRect, WORLD, zoomCamera } from '../../src/lib/home/world/layout';
 import { flagView, plateView, stripState, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
-import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, flock, jumpingFish, leaf, poseAt, SCHEDULES, seedLife, shoal, shoreBirds, stillTime, TIMELINES } from '../../src/lib/home/world/motion';
+import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, flock, gullAt, jumpingFish, leaf, poseAt, SCHEDULES, seedLife, shoal, shoreBirds, stillTime, TIMELINES, windowLight } from '../../src/lib/home/world/motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
-import { frontItems, movingItems, pieces } from '../../src/lib/home/world/scene';
+import { frontItems, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
 import { P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES } from '../../src/lib/home/world/phone';
 import { mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
@@ -230,6 +230,57 @@ describe('mainland map: the cast', () => {
       }
     });
 
+    it('lights each window at its own irregular times, never in step with another', () => {
+      const seqs = new Set<string>();
+      WINDOWS.forEach((_, i) => {
+        const on: number[] = [];
+        let was = windowLight(i, 0) > 0.5;
+        for (let t = 0; t <= END; t += 0.25) {
+          const now = windowLight(i, t) > 0.5;
+          if (now && !was) on.push(t);
+          was = now;
+        }
+        expect(on.length, `window ${i}`).toBeGreaterThanOrEqual(15);
+        const gaps = on.slice(1).map((x, k) => x - on[k]);
+        expect(gaps.slice(1).filter((g, k) => Math.abs(g - gaps[k]) < 0.5).length / gaps.length, `window ${i}`).toBeLessThan(0.1);
+        const key = gaps.slice(0, 5).map((g) => g.toFixed(0)).join(',');
+        expect(seqs.has(key), `window ${i} keeps time with another`).toBe(false);
+        seqs.add(key);
+      });
+    });
+
+    it('flies the gulls smoothly round wandering circles, clear of the plates, never retracing the same loop', () => {
+      const homes = gullHomes();
+      homes.forEach(({ home, r }, i) => {
+        let prev = gullAt(i, home, r, 0);
+        const marks: { t: number; x: number; y: number }[] = [];
+        let worst = 0;
+        let away = 0;
+        for (let k = 1; k * DT <= END; k++) {
+          const t = k * DT;
+          const p = gullAt(i, home, r, t);
+          worst = Math.max(worst, Math.hypot(p.x - prev.x, p.y - prev.y));
+          if (k % 10 === 0) {
+            expect(keep.some((rc) => inRect(rc, p.x, p.y)), `gull ${i} at ${p.x.toFixed(0)},${p.y.toFixed(0)} t=${t.toFixed(1)}`).toBe(false);
+            if (p.y < WORLD.y) away++;
+          }
+          if (k % 100 === 0) marks.push({ t, ...p });
+          prev = p;
+        }
+        expect(worst, `gull ${i}`).toBeLessThan(4);
+        // It drifts off out of the map now and then (but mostly circles at home).
+        expect(away, `gull ${i}`).toBeGreaterThan(0);
+        expect(away / (END / (DT * 10)), `gull ${i}`).toBeLessThan(0.25);
+        // Its circle moves and changes: the 5-second marks never repeat a minute or more apart, and the circle's spread
+        // over each minute varies.
+        for (let a = 0; a < marks.length; a++)
+          for (let b = a + 12; b < marks.length; b++) {
+            const near = [0, 1, 2].every((d) => b + d < marks.length && Math.hypot(marks[a + d].x - marks[b + d].x, marks[a + d].y - marks[b + d].y) < 1);
+            expect(near, `gull ${i} repeats ${marks[a].t} ~ ${marks[b].t}`).toBe(false);
+          }
+      });
+    });
+
     it('chooses among its routines, and sometimes turns back part way', () => {
       // The chickens' three little rounds and the woodcutter's three ways all turn up.
       for (const id of ['chicken-1', 'woodcutter', 'villager-1']) {
@@ -355,7 +406,12 @@ describe('mainland map: the cast', () => {
     const ps = pieces();
     const waves = ps.filter((p) => p.kind === 'wave');
     expect(waves.length).toBeGreaterThan(10);
-    expect(new Set(waves.map((p) => p.delay.toFixed(2))).size).toBe(waves.length);
+    expect(new Set(waves.map((p) => `${p.dur.toFixed(2)} ${p.delay.toFixed(2)}`)).size).toBe(waves.length);
+    // No two chimneys (or trees) puff (or sway) in step: each has its own length of loop.
+    for (const kind of ['chimney', 'sway', 'foam']) {
+      const durs = ps.filter((p) => p.kind === kind).map((p) => p.dur.toFixed(4));
+      expect(new Set(durs).size, kind).toBe(kind === 'chimney' ? durs.length / 2 : durs.length);
+    }
     expect(ps.filter((p) => p.kind === 'cloud').length).toBe(ps.filter((p) => p.kind === 'shadow').length);
   });
 
