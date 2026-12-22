@@ -5,6 +5,7 @@
 // driver and shows the bug.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Question, Repo } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -15,9 +16,10 @@ const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
 test('React is on the world map with its counts and opens its page: its three bosses in the gallery and on Stage 4', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('island-react')).toContainText(`${pack.concepts.length} concepts`);
-  await expect(page.getByTestId('island-react')).toContainText('after JavaScript');
-  await page.getByTestId('island-react').click();
+  await expect(page.getByTestId('island-react')).toHaveAccessibleName(new RegExp(`, ${pack.concepts.length} concepts\\b`));
+  // After JavaScript: the road from JavaScript leads to it.
+  await expect(page.getByTestId('world-map').locator('[data-route="js-react"]')).toHaveCount(1);
+  await openIsland(page, 'react');
   await expect(page.getByTestId('track-title')).toHaveText('React');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here/);
   expect(pack.issues).toHaveLength(3);

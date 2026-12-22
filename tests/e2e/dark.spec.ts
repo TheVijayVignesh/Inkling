@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { shot } from './shot';
 import { lowContrast } from './contrast';
-import { unlockThroughStage3 } from './seed';
+import { fixturePackOf, seedAttempts, unlockThroughStage3 } from './seed';
 
 test.use({ viewport: { width: 1280, height: 860 } });
 
@@ -46,6 +46,8 @@ test('dark mode: every visible text passes contrast on every screen, in every co
   test.setTimeout(120_000);
   await page.emulateMedia({ colorScheme: 'dark' });
   await unlockThroughStage3(page); // so stage pages, Study and the skill map show real progress
+  // C cleared too, so the home map shows every kind of plate: in progress, cleared (gold), not started, not in this build.
+  await seedAttempts(page, fixturePackOf('c').questions.map((q) => q.id));
   const screens: [string, string, (p: Page) => Promise<void>][] = [
     ['world-map', '/#/', async (p) => void (await p.getByTestId('continue-link').waitFor())],
     ['home', '/#/track', async (p) => void (await p.getByTestId('continue-title').waitFor())],
@@ -82,6 +84,14 @@ test('dark mode: every visible text passes contrast on every screen, in every co
         await page.screenshot({ path: shot(`dark-${name}.png`), fullPage: name !== 'study' });
       }
     }
+    // The home map's plates and strip in this theme's light variant too.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/#/');
+    await page.getByTestId('continue-link').waitFor();
+    await page.waitForTimeout(200);
+    await expect(page.getByTestId('island-c').locator('.plate')).toHaveAttribute('data-state', 'done');
+    expect(await lowContrast(page), `${t} · light · world-map`).toEqual([]);
+    await page.emulateMedia({ colorScheme: 'dark' });
   }
   // Interactive states in dark mode: answered checks (picked choice, verdicts, XP badges), toasts, quick-open, console.
   await page.goto('/#/track');

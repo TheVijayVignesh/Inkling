@@ -6,6 +6,7 @@
 // from the Cache API.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Lesson, LessonStep, Question, Repo } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -41,17 +42,18 @@ test('the world map has eight islands in order, Python with its counts, and open
   const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
   await expect(islands).toHaveCount(8);
   expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py']);
-  await expect(page.getByTestId('island-py')).toContainText(`${pack.concepts.length} concepts`);
-  await page.getByTestId('island-py').click();
+  await expect(page.getByTestId('island-py')).toHaveAccessibleName(new RegExp(`, ${pack.concepts.length} concepts\\b`));
+  await openIsland(page, 'py');
   await expect(page.getByTestId('track-title')).toHaveText('Python');
   await expect(page.getByTestId('header-track')).toHaveText('Python');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here/);
   const gallery = page.getByTestId('boss-gallery');
   for (const i of pack.issues) await expect(gallery).toContainText(i.title);
-  // Remembered across a reload: the mascot stands on Python.
+  // Opening a track's page is not working in it: with no answers yet, no island is "You are here".
   await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('island-py')).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('island-py')).toBeVisible();
+  await expect(page.getByTestId('world-map').locator('[aria-current]')).toHaveCount(0);
 });
 
 test('a Python Stage 2 repo opens in The Study with its briefing, lists every file, opens main.py first and runs it in the console', async ({ page }) => {

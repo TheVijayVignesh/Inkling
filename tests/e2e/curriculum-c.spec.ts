@@ -3,6 +3,7 @@
 // repo opens with its briefing, and a boss arena loads with its own art. Runs in the curriculum-* projects (chromium and webkit).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Language, Question } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -39,21 +40,23 @@ test('the world map has eight islands in order, C and C++ with their counts, and
   const islands = page.getByTestId('world-map').locator('[data-testid^="island-"]');
   await expect(islands).toHaveCount(8);
   expect(await islands.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py']);
-  for (const t of ['c', 'cpp'] as const) await expect(page.getByTestId(`island-${t}`)).toContainText(`${packs[t].concepts.length} concepts`);
-  await page.getByTestId('island-c').click();
+  // The count is in the link's accessible name (the plate itself says "Not started").
+  for (const t of ['c', 'cpp'] as const) await expect(page.getByTestId(`island-${t}`)).toHaveAccessibleName(new RegExp(`, ${packs[t].concepts.length} concepts\\b`));
+  await openIsland(page, 'c');
   await expect(page.getByTestId('track-title')).toHaveText('C');
   await expect(page.getByTestId('header-track')).toHaveText('C');
   await expect(page.getByTestId('continue-title')).toContainText(/Start here|Compiling and running C/);
   const gallery = page.getByTestId('boss-gallery');
   for (const i of packs.c.issues) await expect(gallery).toContainText(i.title);
   await page.goto('/#/');
-  await page.getByTestId('island-cpp').click();
+  await openIsland(page, 'cpp');
   await expect(page.getByTestId('header-track')).toHaveText('C++');
   for (const i of packs.cpp.issues) await expect(gallery).toContainText(i.title);
-  // Remembered across a reload: the mascot stands on C++.
+  // Opening a track's page is not working in it: with no answers yet, no island is "You are here".
   await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('island-cpp')).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('island-cpp')).toBeVisible();
+  await expect(page.getByTestId('world-map').locator('[aria-current]')).toHaveCount(0);
 });
 
 /**

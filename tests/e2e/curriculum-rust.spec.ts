@@ -4,6 +4,7 @@
 // compile, a predict check graded against the recorded output, and a Stage 2 repo that opens in The Study with its recorded cargo runs.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Question, Repo } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -14,9 +15,10 @@ const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
 test('Rust is on the world map after C++ and opens its page: its three bosses are in the gallery and on Stage 4', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('island-rust')).toContainText(`${pack.concepts.length} concepts`);
-  await expect(page.getByTestId('island-rust')).toContainText('after C++');
-  await page.getByTestId('island-rust').click();
+  await expect(page.getByTestId('island-rust')).toHaveAccessibleName(new RegExp(`, ${pack.concepts.length} concepts\\b`));
+  // After C++: the road from C++ leads to it.
+  await expect(page.getByTestId('world-map').locator('[data-route="cpp-rust"]')).toHaveCount(1);
+  await openIsland(page, 'rust');
   await expect(page.getByTestId('track-title')).toHaveText('Rust');
   expect(pack.issues).toHaveLength(3);
   for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);

@@ -31,13 +31,18 @@
   const PHONE_BELOW = 700;
   const RANKS = ['S', 'A', 'B', 'C'];
 
-  // The island the learner came back from (MainlandMap reads and clears the same key when it pulls back from it).
+  // The island the learner came back from (MainlandMap reads and clears the same key when it pulls back from it), and
+  // whether they had chosen it from the keyboard (then focus goes back to it; see below).
+  const KEYS = 'inkling.map.keys';
   let backFrom: string | null = null;
   try {
     backFrom = sessionStorage.getItem('inkling.map.back');
+    if (sessionStorage.getItem(KEYS) !== '1') backFrom = null;
+    sessionStorage.removeItem(KEYS);
   } catch {
     /* private mode */
   }
+  let viaKeys = false;
 
   progress.ensure();
 
@@ -137,10 +142,18 @@
   const phone = $derived(width < PHONE_BELOW);
 
   // The map starts its travel into the island's door and the door layer follows it (or goes straight in when skipped).
-  const select = (id: string, how: { skipped: boolean; travel?: Travel }) => doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped, travel: how.travel });
+  const select = (id: string, how: { skipped: boolean; travel?: Travel }) => {
+    try {
+      sessionStorage.setItem(KEYS, viaKeys ? '1' : '0');
+    } catch {
+      /* private mode: focus goes to the page heading on the way back */
+    }
+    doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped, travel: how.travel });
+  };
 
-  // Back from a track: once the map has pulled back, focus returns to the island the learner left from (unless they
-  // have already moved it), so a keyboard user carries on where they were.
+  // Back from a track the learner entered from the keyboard: once the map has pulled back, focus returns to the island
+  // they left from (unless they have already moved it), so they carry on where they were. After a click it stays on
+  // the page heading, as on any route change (a focused plate would stay lifted under a mouse user).
   let refocused = false;
   $effect(() => {
     if (!ready || refocused || !backFrom) return;
@@ -156,7 +169,7 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={width} />
+<svelte:window bind:innerWidth={width} onkeydown={() => (viaKeys = true)} onpointerdown={() => (viaKeys = false)} />
 
 <TopBar>
   {#if progress.error}

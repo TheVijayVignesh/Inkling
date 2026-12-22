@@ -105,3 +105,32 @@ export async function seedLegacyWardrobe(page: Page, purchases: { itemId: string
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
+
+/** The fixture pack of any track in the engine build (tests/fixtures/content/<track>/pack.json). */
+export const fixturePackOf = (track: string) => JSON.parse(readFileSync(`tests/fixtures/content/${track}/pack.json`, 'utf8')) as ContentPack;
+
+/**
+ * Stores attempts straight into IndexedDB, oldest first (each a millisecond after the one before, ending a minute
+ * ago), then reloads: fully correct by default. The last one listed is the learner's most recent attempt.
+ */
+export async function seedAttempts(page: Page, questionIds: string[], score = 1) {
+  await page.goto('/#/track');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(
+    async ([ids, score]) => {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const r = indexedDB.open('learning');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction('attempts', 'readwrite');
+      let ts = Date.now() - 60_000 - (ids as string[]).length;
+      for (const questionId of ids as string[]) tx.objectStore('attempts').add({ questionId, answer: null, score, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    },
+    [questionIds, score] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}

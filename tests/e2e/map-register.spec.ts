@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { LM_W, SPOTS } from '../../src/lib/home/world/layout';
 
 // Every plate, badge and flag is drawn in a separate (unscaled) text layer over the scaled map. These checks hold
-// that layer in register with the map: each plate's anchor lands on its landmark's anchor, and each flag beside its
-// landmark, at any window size, while and after the window resizes, and through a zoom in and back out.
+// that layer in register with the map on the home page: each plate's anchor lands on its landmark's anchor, and each
+// flag beside its landmark, at any window size, while and after the window resizes, and through a zoom in and back out.
 
 const SIZES: [number, number][] = [
   [1208, 554],
@@ -20,6 +20,7 @@ const SIZES: [number, number][] = [
   [3440, 1440],
 ];
 const TOL = 2;
+test.describe.configure({ timeout: 90_000 });
 
 /** For each track: how far (px) its plate and flag sit from where its landmark says they should. */
 async function offsets(page: Page) {
@@ -55,7 +56,7 @@ async function expectInRegister(page: Page, label: string) {
   }
 }
 
-const open = (page: Page) => page.goto('/#/dev/map?learner=all&mode=light&bar=hide');
+const open = (page: Page) => page.goto('/#/');
 
 test('plates and flags register with their landmarks at every window size', async ({ page }) => {
   for (const [w, h] of SIZES) {

@@ -4,6 +4,7 @@
 // (app on 4174, proxy on 8789).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Language, Question } from '../../src/lib/types';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -44,13 +45,13 @@ async function seed(page: Page, ids: string[], events: object[] = []) {
 }
 const solvedUpTo = (t: Language, stage: number) => packs[t].questions.filter((q) => q.stage <= stage && deterministic(q)).map((q) => q.id);
 
-test('islands open each track page, and the track used last is remembered on the map', async ({ page }) => {
+test('islands open each track page; opening a page does not make it the current track', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('island-js')).toHaveAttribute('aria-current', 'location');
-  await expect(page.getByTestId('island-svelte')).toContainText('34 concepts');
-  await expect(page.getByTestId('island-sql')).toContainText('32 concepts');
+  await expect(page.getByTestId('island-svelte')).toHaveAccessibleName(/, 34 concepts\b/);
+  await expect(page.getByTestId('island-sql')).toHaveAccessibleName(/, 32 concepts\b/);
+  await expect(page.getByTestId('world-map').locator('[aria-current]')).toHaveCount(0);
 
-  await page.getByTestId('island-svelte').click();
+  await openIsland(page, 'svelte');
   await expect(page.getByTestId('track-title')).toHaveText('Svelte');
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: How web pages work');
   await expect(page.getByTestId('home-needs')).toContainText('Svelte builds on JavaScript');
@@ -60,12 +61,14 @@ test('islands open each track page, and the track used last is remembered on the
   await page.screenshot({ path: shot('m9-home-svelte.png'), fullPage: true });
 
   await page.getByTestId('back-to-map').click();
-  await expect(page.getByTestId('island-svelte')).toHaveAttribute('aria-current', 'location');
-  await page.getByTestId('island-sql').click();
+  await expect(page.getByTestId('island-svelte')).not.toHaveAttribute('aria-current');
+  await openIsland(page, 'sql');
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What databases do');
   await page.goto('/#/');
   await page.reload();
-  await expect(page.getByTestId('island-sql')).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByTestId('island-sql')).toBeVisible();
+  await expect(page.getByTestId('world-map').locator('[aria-current]')).toHaveCount(0);
+  // Track pages without ?track= still open the track opened last.
   await page.goto('/#/track');
   await expect(page.getByTestId('header-track')).toHaveText('SQL');
   await page.screenshot({ path: shot('m9-home-sql.png'), fullPage: true });

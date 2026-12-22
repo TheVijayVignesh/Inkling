@@ -3,6 +3,7 @@
 // reset of fixture-era progress. Runs in the curriculum-* projects (app on 4174, its own proxy on 8789).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openIsland } from './map';
 import type { ContentPack, Question } from '../../src/lib/types';
 import { lowContrast } from './contrast';
 
@@ -40,11 +41,12 @@ const deterministic = (q: Question) => q.type !== 'free_text';
 
 test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stage 1 is a chapter list', async ({ page }) => {
   await page.goto('/#/');
-  await expect(page.getByTestId('island-js')).toContainText('40 concepts');
-  await expect(page.getByTestId('island-js')).toHaveAttribute('aria-current', 'location');
-  await expect(page.getByTestId('island-svelte')).toContainText('34 concepts');
-  await expect(page.getByTestId('island-sql')).toContainText('32 concepts');
-  await page.getByTestId('island-js').click();
+  await expect(page.getByTestId('island-js')).toHaveAccessibleName(/, 40 concepts\b/);
+  await expect(page.getByTestId('island-svelte')).toHaveAccessibleName(/, 34 concepts\b/);
+  await expect(page.getByTestId('island-sql')).toHaveAccessibleName(/, 32 concepts\b/);
+  // A new learner has no current track: the strip invites a first island instead.
+  await expect(page.getByTestId('continue-strip')).toHaveAttribute('data-state', 'fresh');
+  await openIsland(page, 'js');
   await expect(page.getByTestId('track-title')).toHaveText('JavaScript');
   // New learners start at Chapter 0, with the primer first.
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What programming is');
