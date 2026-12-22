@@ -143,14 +143,16 @@ export function rememberRestore(snap: Snapshot) {
   }
 }
 
-/** The toast text for a restore that just happened (once), or null. */
+/** The toast text for a restore that just happened (once), or null (also when the backup held no answers). */
 export function takeRestoreMessage(now = Date.now()): string | null {
   try {
     const raw = sessionStorage.getItem(RESTORED_FLAG);
     if (!raw) return null;
     sessionStorage.removeItem(RESTORED_FLAG);
     const { at, answers } = JSON.parse(raw) as { at: number; answers: number };
-    return `Restored your progress from the backup of ${ago(at, now)} (${answers} answer${answers === 1 ? '' : 's'}).`;
+    // A backup with no answers restored nothing worth telling (the design record, section 4).
+    if (!(answers > 0)) return null;
+    return `Restored ${answers} answer${answers === 1 ? '' : 's'} from your backup of ${ago(at, now)}.`;
   } catch {
     return null;
   }

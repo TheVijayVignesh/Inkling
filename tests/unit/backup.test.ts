@@ -177,8 +177,14 @@ describe('restore on an empty start', () => {
   it('gives the toast text once, with how old the backup is and how many answers', async () => {
     const snap = await exportSnapshot((await populated()).db, 1_000_000);
     rememberRestore(snap);
-    expect(takeRestoreMessage(1_000_000 + 3 * 60_000)).toBe('Restored your progress from the backup of 3 minutes ago (2 answers).');
+    expect(takeRestoreMessage(1_000_000 + 3 * 60_000)).toBe('Restored 2 answers from your backup of 3 minutes ago.');
     expect(takeRestoreMessage()).toBeNull();
+  });
+
+  it('gives no toast when the restored backup held no answers', async () => {
+    const snap = await exportSnapshot(freshDb(), 1_000_000);
+    rememberRestore(snap);
+    expect(takeRestoreMessage(1_000_000 + 3 * 60_000)).toBeNull();
   });
 });
 

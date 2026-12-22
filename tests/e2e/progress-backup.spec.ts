@@ -65,7 +65,7 @@ test('an answer is backed up, and a new browser restores it by itself with a toa
   const { context, page: other } = await freshBrowser(browser);
   await other.goto('/#/track');
   await expect(stats(other)).toContainText('XP 15');
-  await expect(other.getByTestId('toasts')).toContainText(/Restored your progress from the backup of .+ \(1 answer\)\./);
+  await expect(other.getByTestId('toasts')).toContainText(/Restored 1 answer from your backup of .+\./);
   await context.close();
 });
 
@@ -108,5 +108,5 @@ test('restoring an older point replaces the progress (the current one is backed 
   await expect(confirm).toContainText('backed up first');
   await confirm.getByRole('button', { name: 'Yes, restore' }).click();
   await expect(stats(page)).toContainText('XP 15'); // the page reloaded with the older progress
-  await expect(page.getByTestId('toasts')).toContainText('Restored your progress');
+  await expect(page.getByTestId('toasts')).toContainText('Restored 1 answer from your backup of');
 });
