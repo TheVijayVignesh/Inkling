@@ -164,9 +164,6 @@ test('a track with a boss: Stage 4 stays open (Boss open) until a boss run ranks
   await expect(js).toContainText(/Stage 4 · /);
   await expect(js.locator('[data-seg="ink"]')).toHaveCount(3);
   await expect(strip(page)).toHaveAttribute('data-state', 'mid');
-  // Every concept mastered: Continue leads to the boss stage.
-  await expect(page.getByTestId('continue-link')).toContainText('Stage 4 · Boss fight');
-  await expect(page.getByTestId('continue-link')).toHaveAttribute('href', '#/stage?n=4&track=js');
   await seedBossRun(page, fixturePack.issues[0].id);
   await page.goto('/#/');
   await expect(js).toContainText('Cleared · rank C');

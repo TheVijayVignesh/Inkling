@@ -88,3 +88,16 @@ export function currentTrackId(recent: readonly { questionId: string }[], trackO
   }
   return null;
 }
+
+/**
+ * Where Continue goes in the current track: the next lesson (`lesson`, from home/model continueTarget), or, once every
+ * concept is mastered and the boss is open, the boss stage (going back to the last lesson would teach nothing new).
+ */
+export function continueToFrom(
+  t: Pick<MapTrack, 'id' | 'bossOpen' | 'mastered' | 'concepts'>,
+  lesson: { kind: 'start' | 'resume' | 'next'; lessonId: string; title: string; stage: number } | null,
+): ContinueTo | null {
+  if (t.bossOpen && t.concepts > 0 && t.mastered >= t.concepts) return { trackId: t.id, title: 'Boss fight', stage: 4, href: `#/stage?n=4&track=${t.id}` };
+  if (!lesson) return null;
+  return { trackId: t.id, title: lesson.title, stage: lesson.stage, href: lesson.kind === 'start' ? `#/track?track=${t.id}` : `#/lesson?id=${lesson.lessonId}` };
+}

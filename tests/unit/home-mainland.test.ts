@@ -10,7 +10,7 @@ import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../.
 import { frontItems, groundMarkup, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
 import { P_BADGE_FLIP, P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES, phoneGround } from '../../src/lib/home/world/phone';
-import { currentTrackId, mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
+import { continueToFrom, currentTrackId, mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
 import type { ProgressSnapshot, StageProgress } from '../../src/lib/progress/engine';
 import type { Stage } from '../../src/lib/types';
 
@@ -553,6 +553,16 @@ describe('mainland map: adapter from progress snapshots', () => {
     // A track that does not count (missing from the build, or not started) is passed over.
     expect(currentTrackId([{ questionId: 'sql-q1' }, { questionId: 'py-q2' }], trackOf, counts)).toBe('py');
     expect(currentTrackId([{ questionId: 'sql-q1' }], trackOf, counts)).toBeNull();
+  });
+
+  it('continues to the next lesson, or to the boss stage once every concept is mastered', () => {
+    const lesson = { kind: 'resume' as const, lessonId: 'lesson-js-x', title: 'Closures', stage: 1 };
+    const t = { id: 'js', bossOpen: false, mastered: 3, concepts: 40 };
+    expect(continueToFrom(t, lesson)).toEqual({ trackId: 'js', title: 'Closures', stage: 1, href: '#/lesson?id=lesson-js-x' });
+    expect(continueToFrom(t, { ...lesson, kind: 'start' })?.href).toBe('#/track?track=js');
+    expect(continueToFrom({ ...t, bossOpen: true }, lesson)?.href).toBe('#/lesson?id=lesson-js-x');
+    expect(continueToFrom({ ...t, bossOpen: true, mastered: 40 }, lesson)).toEqual({ trackId: 'js', title: 'Boss fight', stage: 4, href: '#/stage?n=4&track=js' });
+    expect(continueToFrom(t, null)).toBeNull();
   });
 
   it('summarises the learner for the strip', () => {
