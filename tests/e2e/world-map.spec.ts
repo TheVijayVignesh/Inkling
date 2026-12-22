@@ -238,13 +238,15 @@ test('reduced motion: the map holds still, an island opens its page at once, wit
   await expect(page.getByTestId('island-py')).toBeFocused();
 });
 
-test('keyboard: the strip first, then the islands in trail order', async ({ page }) => {
+test('keyboard: the strip first, then the islands in trail order', async ({ page, browserName }) => {
+  // Safari moves focus to links with Option+Tab (plain Tab skips them unless the user turns that on).
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
   await seedAttempts(page, [ids('js')[0]]);
   await page.goto('/#/');
   await page.getByTestId('continue-link').focus();
   const order: string[] = [];
   for (let k = 0; k < 12 && order.length < LINKS.length; k++) {
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     const id = await page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? '');
     if (id.startsWith('island-')) order.push(id);
   }
