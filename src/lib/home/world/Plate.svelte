@@ -13,6 +13,9 @@
     here = false,
     start = false,
     dueShift = 0,
+    flipDue = false,
+    flipBoss = false,
+    bossTop = false,
     onchoose,
     onhot,
   }: {
@@ -24,6 +27,11 @@
     /** Show a "Start here" tag over the landmark. */
     start?: boolean;
     dueShift?: number;
+    /** Reviews due at the plate's top left, an open boss at its right end (at the edge of the map). */
+    flipDue?: boolean;
+    flipBoss?: boolean;
+    /** An open boss over the plate's top-left corner instead (where the right end is a road). */
+    bossTop?: boolean;
     onchoose?: (e: MouseEvent) => void;
     onhot?: (on: boolean) => void;
   } = $props();
@@ -55,10 +63,10 @@
       </span>
       <span class="visually-hidden">{v.detail ? `, ${v.detail}` : ''}{here ? ', you are here' : ''}</span>
       {#if v.due}
-        <span class="badge due" style:margin-left="{dueShift}px"><svg viewBox="-9 -10 18 18" width="15" height="15" aria-hidden="true"><use href="#hm-card" /></svg>{v.due} due</span>
+        <span class="badge due" class:flip={flipDue} style:margin-left={flipDue ? null : `${dueShift}px`}><svg viewBox="-9 -10 18 18" width="15" height="15" aria-hidden="true"><use href="#hm-card" /></svg>{v.due} due</span>
       {/if}
       {#if v.boss}
-        <span class="badge boss"><svg viewBox="-16 -25 32 32" width="17" height="17" aria-hidden="true"><use href="#hm-bosshead" /></svg>Boss open</span>
+        <span class="badge boss" class:flip={flipBoss} class:top={bossTop}><svg viewBox="-16 -25 32 32" width="17" height="17" aria-hidden="true"><use href="#hm-bosshead" /></svg>Boss open</span>
       {/if}
       {#if start && t.available}
         <span class="start" style="top:{lr.y - top - 4}px">Start here</span>

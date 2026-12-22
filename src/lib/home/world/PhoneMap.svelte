@@ -15,7 +15,7 @@
   import { makeTravel, travelAt, type Travel } from './travel';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, poseAt, stillTime, type Pose } from './motion';
-  import { P_PLATE_SCALE, P_RIVER_D, P_SPOTS, P_WORLD, PHONE_DOLPHINS, PHONE_TIMELINES, phoneGround, phonePieces } from './phone';
+  import { P_BADGE_FLIP, P_PLATE_SCALE, P_RIVER_D, P_SPOTS, P_WORLD, PHONE_DOLPHINS, PHONE_TIMELINES, phoneGround, phonePieces } from './phone';
 
   let {
     tracks,
@@ -198,6 +198,8 @@
           lm={landmarkRect(t.id, P_SPOTS)}
           here={here === t.id}
           start={starts.includes(t.id)}
+          flipDue={P_BADGE_FLIP.due.includes(t.id)}
+          flipBoss={P_BADGE_FLIP.boss.includes(t.id)}
           onchoose={(e) => choose(e, t.id)}
           onhot={(on) => going || (on ? (hot = t.id) : hot === t.id && (hot = null))}
         />

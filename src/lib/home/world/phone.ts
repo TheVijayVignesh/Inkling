@@ -26,6 +26,13 @@ export const P_SPOTS: Readonly<Record<string, Spot>> = {
   sql: spot('sql', 282, 1012, 0.95, [190, 1018]),
 };
 
+/** Badges go on the plate's inner end on the phone: reviews due on the left in the right-hand column, an open boss on
+ *  the right in the left-hand column, so neither leaves the 390-wide map. */
+export const P_BADGE_FLIP: Readonly<{ due: readonly string[]; boss: readonly string[] }> = {
+  due: Object.keys(P_SPOTS).filter((id) => P_SPOTS[id].x > 195),
+  boss: Object.keys(P_SPOTS).filter((id) => P_SPOTS[id].x <= 195),
+};
+
 const f = (n: number) => String(Math.round(n * 10) / 10);
 export const P_RIVER_D = pathD(P_RIVER, false);
 

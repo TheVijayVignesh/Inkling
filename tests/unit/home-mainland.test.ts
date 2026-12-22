@@ -9,7 +9,7 @@ import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, floc
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
 import { frontItems, groundMarkup, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
-import { P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES, phoneGround } from '../../src/lib/home/world/phone';
+import { P_BADGE_FLIP, P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES, phoneGround } from '../../src/lib/home/world/phone';
 import { currentTrackId, mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
 import type { ProgressSnapshot, StageProgress } from '../../src/lib/progress/engine';
 import type { Stage } from '../../src/lib/types';
@@ -54,6 +54,7 @@ describe('mainland map: layout and camera', () => {
     for (const id of Object.keys(SPOTS)) {
       expect(contains(SAFE, landmarkRect(id)), id).toBe(true);
       expect(contains(SAFE, plateRect(id)), id).toBe(true);
+      for (const [k, b] of badgeRects(id).entries()) expect(contains(SAFE, b), `${id} ${k ? 'boss' : 'due'} badge`).toBe(true);
     }
     expect(contains(WORLD, SAFE)).toBe(true);
     expect(contains(WORLD, CORE)).toBe(true);
@@ -536,6 +537,11 @@ describe('mainland map: adapter from progress snapshots', () => {
     expect(mapTrackFrom('c', 'C', done, { available: true, bossRank: 'A' })).toMatchObject({ stagesCleared: 4, bossOpen: false, rank: 'A' });
     expect(stagesCleared({ stages: [stage(1, true), stage(2, false), stage(3, true), stage(4, true)] })).toBe(1);
     expect(stagesCleared({ stages: [stage(1, true), stage(2, true), stage(3, true), stage(4, false, true, false)] })).toBe(4);
+    // Real content: Stage 4 holds bosses, not questions; it is cleared by a boss run, and its boss is open until then.
+    const bossy = snap({ xp: { total: 900, level: 9, intoLevel: 0, forLevel: 100 }, stages: [stage(1, true), stage(2, true), stage(3, true), stage(4, false, true, false)] });
+    expect(mapTrackFrom('js', 'JavaScript', bossy, { available: true, hasBoss: true })).toMatchObject({ stagesCleared: 3, bossOpen: true, rank: null });
+    expect(mapTrackFrom('js', 'JavaScript', bossy, { available: true, hasBoss: true, bossRank: 'B' })).toMatchObject({ stagesCleared: 4, bossOpen: false, rank: 'B' });
+    expect(mapTrackFrom('c', 'C', bossy, { available: true, hasBoss: false })).toMatchObject({ stagesCleared: 4, bossOpen: false });
   });
 
   it('takes the current track from the most recent attempt, not from a track page opened later', () => {
@@ -574,6 +580,19 @@ describe('mainland map: the phone layout', () => {
     for (const id of ids) expect(contains(P_WORLD, plate(id), 2), id).toBe(true);
     for (const a of ids) for (const b of ids) if (a < b) expect(overlap(plate(a), plate(b)), `${a} ${b}`).toBe(false);
   });
+  it('keeps every badge on the 390-wide map (on the plate\'s inner end)', () => {
+    for (const id of Object.keys(P_SPOTS)) {
+      const p = plate(id);
+      const k = P_PLATE_SCALE;
+      const due = P_BADGE_FLIP.due.includes(id) ? { x: p.x - 46 * k, w: 84 * k } : { x: p.x + p.w - 38 * k, w: 84 * k };
+      const boss = P_BADGE_FLIP.boss.includes(id) ? { x: p.x + p.w - 16 * k, w: 118 * k } : { x: p.x - 102 * k, w: 118 * k };
+      for (const [name, b] of [['due', due], ['boss', boss]] as const) {
+        expect(b.x, `${id} ${name}`).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, `${id} ${name}`).toBeLessThanOrEqual(P_WORLD.w);
+      }
+    }
+  });
+
   it('keeps the phone cast out of the plates', () => {
     const rects = Object.keys(P_SPOTS).map(plate);
     for (const tl of PHONE_TIMELINES) {

@@ -134,3 +134,23 @@ export async function seedAttempts(page: Page, questionIds: string[], score = 1)
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
+
+/** A finished boss run with no submissions (it ranks C), straight into IndexedDB, then reloads. Test data only. */
+export async function seedBossRun(page: Page, issueId: string) {
+  await page.goto('/#/track');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await page.evaluate(async (issueId) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open('learning');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('bossRuns', 'readwrite');
+    const t = Date.now() - 30_000;
+    tx.objectStore('bossRuns').add({ issueId, startedAt: t - 60_000, endedAt: t, endReason: 'done', hintsUsed: 0, submissions: [], telemetry: [] });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, issueId);
+  await page.reload();
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}

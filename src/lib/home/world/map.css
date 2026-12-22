@@ -612,6 +612,19 @@
   top: 13px;
   background: #ffb3b8;
 }
+/* At the edge of the map a badge goes on the plate's other end (layout.ts BADGE_FLIP), mirrored. */
+.hm .due.flip {
+  left: auto;
+  right: calc(100% - 38px);
+}
+.hm .boss.flip {
+  right: auto;
+  left: calc(100% - 16px);
+}
+.hm .boss.top {
+  right: calc(100% - 58px);
+  top: -16px;
+}
 .hm .start {
   position: absolute;
   left: 50%;

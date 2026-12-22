@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fixturePack, fixturePackOf, seedAttempts, seedSolved } from './seed';
+import { fixturePack, fixturePackOf, seedAttempts, seedBossRun, seedSolved } from './seed';
 import { openIsland } from './map';
 
 // The start page is the mainland map (src/lib/home/world): an 80 px strip over the map, one landmark and name plate
@@ -156,13 +156,31 @@ test('reviews due show as a chip while a track is in progress', async ({ page })
   await expect(page.getByTestId('continue-link')).toContainText('Continue JavaScript');
 });
 
+test('a track with a boss: Stage 4 stays open (Boss open) until a boss run ranks it; then Cleared with the rank', async ({ page }) => {
+  await seedAttempts(page, ids('js'));
+  await page.goto('/#/');
+  const js = page.getByTestId('island-js');
+  await expect(js).toContainText('Boss open');
+  await expect(js).toContainText(/Stage 4 · /);
+  await expect(js.locator('[data-seg="ink"]')).toHaveCount(3);
+  await expect(strip(page)).toHaveAttribute('data-state', 'mid');
+  await seedBossRun(page, fixturePack.issues[0].id);
+  await page.goto('/#/');
+  await expect(js).toContainText('Cleared · rank C');
+  await expect(js).not.toContainText('Boss open');
+  await expect(strip(page)).toHaveAttribute('data-state', 'review');
+});
+
 test('everything finished: a banner, every plate gold, and what is left to do', async ({ page }) => {
   await seedAttempts(page, ['js', 'react', 'c', 'cpp', 'rust', 'py'].flatMap(ids));
+  await seedBossRun(page, fixturePack.issues[0].id);
   await page.goto('/#/');
   await expect(strip(page)).toHaveAttribute('data-state', 'all');
   await expect(strip(page).getByRole('heading')).toHaveText('All 6 islands cleared');
   for (const id of LINKS) await expect(page.getByTestId(id).locator('.plate')).toHaveAttribute('data-state', 'done');
   await expect(page.getByTestId('strip-daily')).toBeVisible();
+  // The one boss beaten ranks below S: a rematch is offered.
+  await expect(page.getByTestId('strip-rematch')).toContainText('Rematch for rank S (1 boss)');
   await page.screenshot({ path: shot('all-finished.png') });
 });
 

@@ -100,7 +100,7 @@
     return RANKS.find((r) => ranks.includes(r)) ?? null;
   };
   const tracks = $derived<MapTrack[]>(
-    LISTED_LANGUAGES.map((l) => mapTrackFrom(l, TRACK_META[l].name, progress.snapshots[l], { available: available(l), bossRank: rankOf(l) })),
+    LISTED_LANGUAGES.map((l) => mapTrackFrom(l, TRACK_META[l].name, progress.snapshots[l], { available: available(l), bossRank: rankOf(l), hasBoss: !!progress.packs[l]?.issues.length })),
   );
   const currentId = $derived(currentTrackId(recent, trackOf, (id) => countsAsCurrent(id as Language)));
 

@@ -60,12 +60,23 @@ export function plateRect(id: string): Rect {
 /** Reviews-due badges sit on the plate's top right; JavaScript's sits further left, off the road to Svelte. */
 export const DUE_SHIFT: Readonly<Record<string, number>> = { js: -48 };
 
-/** Space the plate's badges can take: reviews due at its top right, an open boss at its left end. */
+/**
+ * Badges that would leave the map at the edge of the view go on the plate's other end (found with real progress: the
+ * offshore islands' reviews and JavaScript's open boss were cut off on a 16:10 laptop): reviews due at the top left;
+ * an open boss at the right end, or (`bossTop`, where the right end is a road) over the plate's top-left corner.
+ */
+export const BADGE_FLIP: Readonly<{ due: readonly string[]; boss: readonly string[]; bossTop: readonly string[] }> = { due: ['py', 'sql'], boss: [], bossTop: ['js'] };
+
+/** Space the plate's badges can take: reviews due at its top right, an open boss at its left end (or flipped). */
 export function badgeRects(id: string): Rect[] {
   const p = plateRect(id);
   return [
-    { x: p.x + p.w - 40 + (DUE_SHIFT[id] ?? 0), y: p.y - 18, w: 84, h: 26 },
-    { x: p.x - 104, y: p.y + 12, w: 118, h: 26 },
+    BADGE_FLIP.due.includes(id) ? { x: p.x - 46, y: p.y - 18, w: 84, h: 26 } : { x: p.x + p.w - 40 + (DUE_SHIFT[id] ?? 0), y: p.y - 18, w: 84, h: 26 },
+    BADGE_FLIP.boss.includes(id)
+      ? { x: p.x + p.w - 14, y: p.y + 12, w: 118, h: 26 }
+      : BADGE_FLIP.bossTop.includes(id)
+        ? { x: p.x - 62, y: p.y - 18, w: 118, h: 26 }
+        : { x: p.x - 104, y: p.y + 12, w: 118, h: 26 },
   ];
 }
 

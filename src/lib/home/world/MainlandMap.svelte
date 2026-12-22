@@ -14,7 +14,7 @@
   import Flag from './Flag.svelte';
   import type { MascotPose } from '../model';
   import { actorBox, defsMarkup } from './art';
-  import { cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, type Camera } from './layout';
+  import { BADGE_FLIP, cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, type Camera } from './layout';
   import { DOOR_MS, HANDOFF } from './doors';
   import { cameraAt, makeTravel, ramp, travelAt, travelEase, type Travel } from './travel';
   import { trailOrder, type MapTrack } from './model';
@@ -360,6 +360,9 @@
             here={here === t.id}
             start={starts.includes(t.id)}
             dueShift={DUE_SHIFT[t.id] ?? 0}
+            flipDue={BADGE_FLIP.due.includes(t.id)}
+            flipBoss={BADGE_FLIP.boss.includes(t.id)}
+            bossTop={BADGE_FLIP.bossTop.includes(t.id)}
             onchoose={(e) => choose(e, t.id)}
             onhot={(on) => going || (on ? (hot = t.id) : hot === t.id && (hot = null))}
           />

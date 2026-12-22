@@ -10,17 +10,20 @@ export interface TrackExtras {
   available: boolean;
   /** Best rank of a finished boss run in this track, or null before one. */
   bossRank?: string | null;
+  /** The track has bosses (its pack's issues). Stage 4 holds no questions, so it is cleared by a boss run, not by answers. */
+  hasBoss?: boolean;
 }
 
 /**
  * Stages cleared, counted in order from Stage 1: a stage counts once cleared, and a stage with no questions counts as
- * soon as the ones before it do (nothing to clear). So a track whose last stage has no questions finishes with the rest.
+ * soon as the ones before it do (nothing to clear), except a boss stage still waiting for its first boss run
+ * (`bossPending`): with real content Stage 4 holds bosses, not questions, so it is cleared by beating one.
  */
-export function stagesCleared(snap: Pick<ProgressSnapshot, 'stages'>): number {
+export function stagesCleared(snap: Pick<ProgressSnapshot, 'stages'>, bossPending = false): number {
   let n = 0;
   for (const stage of [1, 2, 3, 4]) {
     const s = snap.stages.find((x) => x.stage === stage);
-    if (s && (s.clearedAt !== null || !s.hasQuestions)) n++;
+    if (s && (s.clearedAt !== null || (!s.hasQuestions && !(stage === 4 && bossPending)))) n++;
     else break;
   }
   return n;
@@ -32,9 +35,9 @@ export function mapTrackFrom(id: string, name: string, snap: Snap | undefined, e
   }
   const concepts = Object.values(snap.concepts);
   const started = snap.xp.total > 0 || concepts.some((c) => c.answered > 0);
-  const cleared = started ? stagesCleared(snap) : 0;
-  const boss = snap.stages.find((s) => s.stage === 4);
   const rank = extras.bossRank ?? null;
+  const cleared = started ? stagesCleared(snap, !!extras.hasBoss && !rank) : 0;
+  const boss = snap.stages.find((s) => s.stage === 4);
   return {
     id,
     name,
@@ -46,7 +49,7 @@ export function mapTrackFrom(id: string, name: string, snap: Snap | undefined, e
     level: snap.xp.level,
     reviewsDue: snap.reviews.due.length,
     // The boss stage is open and no run has finished with a rank yet.
-    bossOpen: !!boss?.unlocked && !!boss.hasQuestions && !rank && cleared < 4,
+    bossOpen: !!boss?.unlocked && (boss.hasQuestions || !!extras.hasBoss) && !rank && cleared < 4,
     rank: cleared >= 4 ? rank : null,
   };
 }
