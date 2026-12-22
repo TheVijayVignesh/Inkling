@@ -110,6 +110,9 @@
     const pack = progress.packs[l];
     const snap = progress.snapshots[l];
     if (!pack || !snap) return null;
+    // Every concept mastered and the boss open: Continue goes to the boss stage, not back to the last lesson.
+    const mt = tracks.find((x) => x.id === l);
+    if (mt && mt.bossOpen && mt.concepts > 0 && mt.mastered >= mt.concepts) return { trackId: l, title: 'Boss fight', stage: 4, href: `#/stage?n=4&track=${l}` };
     const t = continueTarget(pack, recent.filter((a) => trackOf(a.questionId) === l), snap.concepts);
     if (!t) return null;
     return { trackId: l, title: t.title, stage: t.stage, href: t.kind === 'start' ? `#/track?track=${l}` : `#/lesson?id=${t.lessonId}` };
