@@ -2,6 +2,7 @@
 // scenery must be drawn in front of the cast (a tree a villager walks behind), and lists the small looping pieces
 // (waves, smoke, sails, banners...) the component animates with CSS. Pure.
 import { GRASS, SAND, SEA, SHALLOW, ROADC } from './art';
+import { ROUTES } from './model';
 import { pathD, samples, type Pt } from './geometry';
 import { CORE, SPOTS, WORLD } from './layout';
 import { lifeRandom, type Timeline } from './motion';
@@ -120,12 +121,15 @@ export function land(id: string, pts: readonly Pt[], fill: string, rim = 9): { c
   };
 }
 
-export function road(pts: readonly Pt[], w = 19): string {
+/** A road; `route` ("js-svelte") tags it as that suggested-order route (data-route), with no effect on the drawing. */
+export function road(pts: readonly Pt[], w = 19, route?: string): string {
   const d = pathD(pts, false);
   return (
+    (route ? `<g data-route="${route}">` : '<g>') +
     `<path d="${d}" fill="none" stroke="#111" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<path d="${d}" fill="none" stroke="${ROADC}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${d}" fill="none" stroke="#c9a865" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>`
+    `<path d="${d}" fill="none" stroke="#c9a865" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>` +
+    '</g>'
   );
 }
 
@@ -180,7 +184,7 @@ export function groundMarkup(skip: ReadonlySet<number>): string {
     lands.map((l) => l.body).join('') +
     highland +
     river +
-    ROADS.map((r) => road(r)).join('') +
+    ROADS.map((r, i) => road(r, 19, ROUTES[i]?.join('-'))).join('') +
     piers +
     paddockMarkup('back') +
     items +

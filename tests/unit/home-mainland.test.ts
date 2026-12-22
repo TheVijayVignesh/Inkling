@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DOLPHIN_SPOTS, FISH_SPOTS, RESIDENTS, SHOAL_SPOTS } from '../../src/lib/home/world/cast';
 import { inRect, inside, nearest, pointAt, samples, type Pt, type Rect } from '../../src/lib/home/world/geometry';
 import { badgeRects, CORE, fitCamera, focusRect, keepOut, landmarkRect, plateRect, SAFE, shapeOf, SPOTS, visibleRect, WORLD, zoomCamera } from '../../src/lib/home/world/layout';
-import { flagView, plateView, stripState, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
+import { flagView, nextIsland, plateView, ROUTES, stripState, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
 import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, flock, gullAt, jumpingFish, leaf, poseAt, SCHEDULES, seedLife, shoal, shoreBirds, stillTime, TIMELINES, windowLight } from '../../src/lib/home/world/motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
-import { frontItems, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
+import { frontItems, groundMarkup, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
 import { SAMPLES } from '../../src/lib/home/world/samples';
-import { P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES } from '../../src/lib/home/world/phone';
-import { mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
+import { P_PLATE_SCALE, P_SPOTS, P_WORLD, PHONE_TIMELINES, phoneGround } from '../../src/lib/home/world/phone';
+import { currentTrackId, mapTrackFrom, stagesCleared, summaryFrom } from '../../src/lib/home/world/adapter';
 import type { ProgressSnapshot, StageProgress } from '../../src/lib/progress/engine';
 import type { Stage } from '../../src/lib/types';
 
@@ -438,10 +438,15 @@ const track = (p: Partial<MapTrack>): MapTrack => ({
 describe('mainland map: plates, flags and the strip', () => {
   it('says the state in words on the plate, with the meter in ink per stage cleared', () => {
     expect(plateView(track({}))).toMatchObject({ state: 'new', text: 'Not started', segments: ['empty', 'empty', 'empty', 'empty'], detail: '40 concepts' });
-    expect(plateView(track({ started: true, stagesCleared: 1, mastered: 15 }))).toMatchObject({ state: 'progress', text: 'Stage 2 · 15 of 40', segments: ['ink', 'part', 'empty', 'empty'] });
+    expect(plateView(track({ started: true, stagesCleared: 1, mastered: 15, level: 4 }))).toMatchObject({
+      state: 'progress',
+      text: 'Stage 2 · 15 of 40',
+      segments: ['ink', 'part', 'empty', 'empty'],
+      detail: 'in progress, 1 of 4 stages cleared, 15 of 40 concepts mastered, level 4',
+    });
     expect(plateView(track({ started: true, stagesCleared: 4, rank: 'A', reviewsDue: 3 }))).toMatchObject({ state: 'done', text: 'Cleared · rank A', segments: ['ink', 'ink', 'ink', 'ink'], due: 3 });
     expect(plateView(track({ started: true, stagesCleared: 3, bossOpen: true })).boss).toBe(true);
-    expect(plateView(track({ available: false })).text).toBe('Not in this build');
+    expect(plateView(track({ available: false }))).toMatchObject({ text: 'Not in this build', detail: '' });
   });
 
   it('raises the flag one notch per stage cleared, gold at the end, a bare pole before the start', () => {
@@ -458,6 +463,25 @@ describe('mainland map: plates, flags and the strip', () => {
     expect(st('cdone')).toBe('review');
     expect(st('all')).toBe('all');
     expect(st('mixed')).toBe('mid');
+  });
+
+  it('after a finished track, suggests the next island on its route, else another not started yet', () => {
+    const t = (id: string, over: Partial<MapTrack> = {}) => track({ id, name: id, ...over });
+    const done = { started: true, stagesCleared: 4 };
+    const all = (over: Record<string, Partial<MapTrack>>) => ['js', 'svelte', 'react', 'sql', 'c', 'cpp', 'rust', 'py'].map((id) => t(id, over[id]));
+    expect(nextIsland(all({ c: done }), 'c')).toMatchObject({ track: { id: 'cpp' }, onRoute: true });
+    // JavaScript leads to Svelte, then React; a track already started is passed over.
+    expect(nextIsland(all({ js: done, svelte: { started: true } }), 'js')).toMatchObject({ track: { id: 'react' }, onRoute: true });
+    // Python and SQL start no route: the first island not started yet, in trail order.
+    expect(nextIsland(all({ py: done }), 'py')).toMatchObject({ track: { id: 'js' }, onRoute: false });
+    // A track missing from the build is never suggested.
+    expect(nextIsland(all({ c: done, cpp: { available: false } }), 'c')).toMatchObject({ track: { id: 'js' }, onRoute: false });
+    expect(nextIsland(all(Object.fromEntries(['js', 'svelte', 'react', 'sql', 'c', 'cpp', 'rust', 'py'].map((id) => [id, done]))), 'c')).toBeNull();
+  });
+
+  it('tags the four routes on both maps, in the order of the roads', () => {
+    expect(ROUTES.map((r) => r.join('-'))).toEqual(['js-svelte', 'js-react', 'c-cpp', 'cpp-rust']);
+    for (const g of [groundMarkup(movingItems()), phoneGround()]) expect([...g.matchAll(/data-route="([^"]+)"/g)].map((m) => m[1])).toEqual(['js-svelte', 'js-react', 'c-cpp', 'cpp-rust']);
   });
 
   it('orders the islands as the trail (routes first), whatever order they come in', () => {
@@ -499,6 +523,17 @@ describe('mainland map: adapter from progress snapshots', () => {
     expect(mapTrackFrom('c', 'C', done, { available: true, bossRank: 'A' })).toMatchObject({ stagesCleared: 4, bossOpen: false, rank: 'A' });
     expect(stagesCleared({ stages: [stage(1, true), stage(2, false), stage(3, true), stage(4, true)] })).toBe(1);
     expect(stagesCleared({ stages: [stage(1, true), stage(2, true), stage(3, true), stage(4, false, true, false)] })).toBe(4);
+  });
+
+  it('takes the current track from the most recent attempt, not from a track page opened later', () => {
+    const trackOf = (q: string) => q.split('-')[0];
+    const started = new Set(['py', 'c']);
+    const counts = (id: string) => started.has(id);
+    expect(currentTrackId([], trackOf, counts)).toBeNull();
+    expect(currentTrackId([{ questionId: 'c-q1' }, { questionId: 'py-q2' }], trackOf, counts)).toBe('c');
+    // A track that does not count (missing from the build, or not started) is passed over.
+    expect(currentTrackId([{ questionId: 'sql-q1' }, { questionId: 'py-q2' }], trackOf, counts)).toBe('py');
+    expect(currentTrackId([{ questionId: 'sql-q1' }], trackOf, counts)).toBeNull();
   });
 
   it('summarises the learner for the strip', () => {

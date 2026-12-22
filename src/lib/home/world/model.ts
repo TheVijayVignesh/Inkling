@@ -77,8 +77,15 @@ export function plateView(t: MapTrack): PlateView {
       : state === 'done'
         ? `Cleared${t.rank ? ` · rank ${t.rank}` : ''}`
         : `Stage ${cleared + 1} · ${t.mastered} of ${t.concepts}`;
-  const detail =
-    state === 'new' ? `${t.concepts} ${t.concepts === 1 ? 'concept' : 'concepts'}` : state === 'progress' ? `${cleared} of 4 stages cleared, level ${t.level}` : `level ${t.level}`;
+  // Read out after the name and the plate's text, so the link's name says the track, its state and its progress.
+  const concepts = `${t.concepts} ${t.concepts === 1 ? 'concept' : 'concepts'}`;
+  const detail = !t.available
+    ? ''
+    : state === 'new'
+      ? concepts
+      : state === 'progress'
+        ? `in progress, ${cleared} of 4 stages cleared, ${t.mastered} of ${concepts} mastered, level ${t.level}`
+        : `all 4 stages cleared, ${concepts}, level ${t.level}`;
   return { state, segments, text, detail, due: t.reviewsDue, boss: t.bossOpen && state !== 'done' };
 }
 
@@ -107,8 +114,26 @@ export function stripState(tracks: readonly MapTrack[], currentId: string | null
   return s.continueTo ? 'mid' : 'fresh';
 }
 
-/** Suggested order (the routes on the map): the track after this one, if any. */
-export const NEXT_ON_ROUTE: Readonly<Record<string, string>> = { js: 'svelte', svelte: 'react', c: 'cpp', cpp: 'rust' };
+/** The suggested-order routes, drawn as roads on the map (scenery.ts ROADS, in the same order). */
+export const ROUTES: readonly (readonly [string, string])[] = [
+  ['js', 'svelte'],
+  ['js', 'react'],
+  ['c', 'cpp'],
+  ['cpp', 'rust'],
+];
+
+/**
+ * Where a learner who has just cleared `fromId` goes next: the first track not started yet that a route leads to
+ * from it (JavaScript: Svelte, then React; C: C++; C++: Rust), else, where no route leads out or every one is
+ * taken, the first track not started yet in trail order. Only tracks in this build count. Null when none is left.
+ */
+export function nextIsland(tracks: readonly MapTrack[], fromId: string): { track: MapTrack; onRoute: boolean } | null {
+  const open = (t: MapTrack | undefined): t is MapTrack => !!t && t.available && t.id !== fromId && trackState(t) === 'new';
+  const routed = ROUTES.filter(([a]) => a === fromId).map(([, b]) => tracks.find((t) => t.id === b)).find(open);
+  if (routed) return { track: routed, onRoute: true };
+  const any = trailOrder(tracks).find(open);
+  return any ? { track: any, onRoute: false } : null;
+}
 
 /** Reading and tab order: each route in order, then the islands (JavaScript, Svelte, React, SQL, C, C++, Rust, Python). */
 export const TRAIL: readonly string[] = ['js', 'svelte', 'react', 'sql', 'c', 'cpp', 'rust', 'py'];

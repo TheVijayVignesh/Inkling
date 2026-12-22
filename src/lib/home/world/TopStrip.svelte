@@ -4,7 +4,7 @@
   // track leads with its reviews and the next island on the route, and everything finished celebrates. Driven by the
   // same props as the map.
   import Mascot from '../../ui/Mascot.svelte';
-  import { NEXT_ON_ROUTE, stripState, type LearnerSummary, type MapTrack } from './model';
+  import { nextIsland, stripState, type LearnerSummary, type MapTrack } from './model';
 
   let { tracks, currentId = null, summary }: { tracks: MapTrack[]; currentId?: string | null; summary: LearnerSummary } = $props();
 
@@ -13,8 +13,11 @@
   const cur = $derived(currentId ? byId.get(currentId) : undefined);
   const due = $derived(tracks.filter((t) => t.reviewsDue > 0));
   const dueTotal = $derived(due.reduce((n, t) => n + t.reviewsDue, 0));
-  const next = $derived(cur && NEXT_ON_ROUTE[cur.id] ? byId.get(NEXT_ON_ROUTE[cur.id]) : undefined);
+  // After a finished track: the next not-started island on its route, or another one where no route leads out.
+  const after = $derived(cur ? nextIsland(tracks, cur.id) : null);
+  const next = $derived(after?.track);
   const others = $derived(due.filter((t) => t.id !== currentId));
+  const live = $derived(tracks.filter((t) => t.available).length);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 </script>
 
@@ -38,8 +41,8 @@
         <p>Every island is open. Two good places to start:</p>
       </div>
     </div>
-    <a class="go" href="#/track?track=py" data-testid="strip-start-py">{@render play()}<span><b class="display">Python</b><small>New to code: the gentlest start</small></span></a>
-    <a class="go plain" href="#/track?track=js" data-testid="strip-start-js">{@render play()}<span><b class="display">JavaScript</b><small>For the web; leads to Svelte, React</small></span></a>
+    {#if byId.get('py')?.available}<a class="go" href="#/track?track=py" data-testid="strip-start-py">{@render play()}<span><b class="display">Python</b><small>New to code: the gentlest start</small></span></a>{/if}
+    {#if byId.get('js')?.available}<a class="go plain" href="#/track?track=js" data-testid="strip-start-js">{@render play()}<span><b class="display">JavaScript</b><small>For the web; leads to Svelte, React</small></span></a>{/if}
     <span class="aside">or tap any island</span>
   {:else if state === 'mid' && cur && summary.continueTo}
     <a class="go" href={summary.continueTo.href} data-testid="continue-link">
@@ -65,17 +68,17 @@
       </a>
     {/if}
     {#if next && cur.reviewsDue > 0}
-      <a class="chip" href="#/track?track={next.id}">{@render play()} Next on the route: {next.name}</a>
+      <a class="chip" href="#/track?track={next.id}" data-testid="strip-next">{@render play()} {after?.onRoute ? 'Next on the route' : 'Next'}: {next.name}</a>
     {/if}
     {#if others.length}
-      <a class="chip info" href="#/review?track={others[0].id}">{@render card()} {others[0].name} · {plural(others[0].reviewsDue, 'review', 'reviews')} due</a>
+      <a class="chip info" href="#/review?track={others[0].id}" data-testid="strip-reviews">{@render card()} {others[0].name} · {plural(others[0].reviewsDue, 'review', 'reviews')} due</a>
     {/if}
     {@render dailyChip()}
   {:else}
     <div class="hello">
       <span class="who" aria-hidden="true"><Mascot pose="cheering" size={40} /></span>
       <div>
-        <h2 class="display">All {tracks.length === 8 ? 'eight' : tracks.length} islands cleared</h2>
+        <h2 class="display">All {live === 8 ? 'eight' : live} islands cleared</h2>
         <p>Level {summary.level} · {plural(summary.bossesBeaten, 'boss', 'bosses')} beaten · {summary.rankS} at rank S</p>
       </div>
     </div>
@@ -85,7 +88,7 @@
       </a>
     {/if}
     {#if summary.rematchable}
-      <a class="chip" href="#/gallery/bosses"
+      <a class="chip" href="#/gallery/bosses" data-testid="strip-rematch"
         ><svg viewBox="-16 -25 32 32" width="20" height="20" aria-hidden="true"><use href="#hm-bosshead" /></svg> Rematch for rank S ({plural(summary.rematchable, 'boss', 'bosses')})</a
       >
     {/if}

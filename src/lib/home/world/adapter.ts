@@ -1,5 +1,5 @@
 // Maps the app's real progress (the engine's snapshots, src/lib/progress/engine.ts) to the mainland map's plain props.
-// Written and tested ahead of wiring the map into the start page; nothing uses it yet.
+// The start page (src/routes/WorldMapPage.svelte) feeds the map, the strip and the nav streak through these.
 import type { ProgressSnapshot } from '../../progress/engine';
 import type { ContinueTo, LearnerSummary, MapTrack } from './model';
 
@@ -70,4 +70,18 @@ export function summaryFrom(i: SummaryInput): LearnerSummary {
     rankS: i.bossRanks.filter((r) => r === 'S').length,
     rematchable: i.bossRanks.filter((r) => r !== 'S').length,
   };
+}
+
+/**
+ * The learner's current track: the track of their most recent attempt, among the tracks that count (in this build and
+ * started). Not the last track page opened: looking at a track is not working in it. Null for a learner with no
+ * attempts, who is invited to pick a first island instead.
+ * `recent` is most recent first; `trackOf` reads a track from a question id.
+ */
+export function currentTrackId(recent: readonly { questionId: string }[], trackOf: (questionId: string) => string, counts: (id: string) => boolean): string | null {
+  for (const a of recent) {
+    const id = trackOf(a.questionId);
+    if (counts(id)) return id;
+  }
+  return null;
 }

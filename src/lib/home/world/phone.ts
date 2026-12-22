@@ -7,6 +7,7 @@ import { pathD, type Pt, type Rect } from './geometry';
 import { SPOTS, type Spot } from './layout';
 import { compile, type Timeline } from './motion';
 import { land, road, type Piece } from './scene';
+import { ROUTES } from './model';
 import { P_ITEMS, P_MAINLAND, P_PY_ISLAND, P_RIVER, P_ROADS, P_SQL_ISLAND } from './phoneScenery';
 
 export const P_WORLD: Rect = { x: 0, y: 0, w: 390, h: 1090 };
@@ -48,7 +49,7 @@ export function phoneGround(): string {
     `<path d="${md}" fill="none" stroke="#111" stroke-width="23"/><path d="${md}" fill="none" stroke="${SAND}" stroke-width="18"/></g>` +
     `<path d="${md}" fill="none" stroke="#111" stroke-width="4"/>` +
     `<g clip-path="url(#hmp-main)"><path d="${P_RIVER_D}" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/><path d="${P_RIVER_D}" fill="none" stroke="${SEA}" stroke-width="14" stroke-linecap="round"/></g>` +
-    P_ROADS.map((r) => road(r)).join('') +
+    P_ROADS.map((r, i) => road(r, 19, ROUTES[i]?.join('-'))).join('') +
     items
   );
 }

@@ -53,7 +53,7 @@
           <span class="txt">{v.text}</span>
         </span>
       </span>
-      <span class="visually-hidden">, {v.detail}{here ? ', you are here' : ''}</span>
+      <span class="visually-hidden">{v.detail ? `, ${v.detail}` : ''}{here ? ', you are here' : ''}</span>
       {#if v.due}
         <span class="badge due" style:margin-left="{dueShift}px"><svg viewBox="-9 -10 18 18" width="15" height="15" aria-hidden="true"><use href="#hm-card" /></svg>{v.due} due</span>
       {/if}

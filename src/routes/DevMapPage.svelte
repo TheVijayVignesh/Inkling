@@ -8,6 +8,7 @@
   import MainlandMap from '../lib/home/world/MainlandMap.svelte';
   import PhoneMap from '../lib/home/world/PhoneMap.svelte';
   import TopStrip from '../lib/home/world/TopStrip.svelte';
+  import NavStreak from '../lib/home/world/NavStreak.svelte';
   import { SAMPLES } from '../lib/home/world/samples';
   import { doorway } from '../lib/home/world/doorway.svelte';
   import { DOOR_PACES } from '../lib/home/world/doors';
@@ -45,13 +46,7 @@
 <svelte:window bind:innerWidth={width} />
 
 <TopBar>
-  {#if sample.summary.streak > 0}
-    <span class="streak" data-testid="streak"
-      ><svg viewBox="-8 -22 16 23" width="14" height="20" aria-hidden="true"
-        ><path d="M0 0 C-8 0 -9 -8 -5 -13 C-4 -9 -2 -9 -2 -10 C-3 -15 0 -19 3 -21 C3 -15 8 -13 7 -6 C7 -2 4 0 0 0 Z" fill="#ef6c3c" stroke="#111" stroke-width="2" stroke-linejoin="round" /></svg
-      >Streak {sample.summary.streak} {sample.summary.streak === 1 ? 'day' : 'days'}</span
-    >
-  {/if}
+  <NavStreak days={sample.summary.streak} />
 </TopBar>
 
 <main class="home" class:phone>
@@ -115,12 +110,6 @@
   .frame > :global(*) {
     flex: 1;
     min-width: 0;
-  }
-  .streak {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 15px;
   }
   .dev {
     position: fixed;
