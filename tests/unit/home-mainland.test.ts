@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DOLPHIN_SPOTS, FISH_SPOTS, RESIDENTS, SHOAL_SPOTS } from '../../src/lib/home/world/cast';
 import { inRect, inside, nearest, pointAt, samples, type Pt, type Rect } from '../../src/lib/home/world/geometry';
 import { badgeRects, CORE, fitCamera, focusRect, keepOut, landmarkRect, plateRect, SAFE, shapeOf, SPOTS, visibleRect, WORLD, zoomCamera } from '../../src/lib/home/world/layout';
-import { flagView, nextIsland, plateView, ROUTES, stripState, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
+import { flagView, nextIsland, plateView, ROUTES, stripState, TRAIL, trailOrder, type MapTrack } from '../../src/lib/home/world/model';
+import { LISTED_LANGUAGES } from '../../src/lib/types';
+import { DOORS } from '../../src/lib/home/world/doors';
 import { BIRD_SPOTS, compile, departures, dolphins, eventAt, FLOCK_FLIGHTS, flock, gullAt, jumpingFish, leaf, poseAt, SCHEDULES, seedLife, shoal, shoreBirds, stillTime, TIMELINES, windowLight } from '../../src/lib/home/world/motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, SQL_ISLAND } from '../../src/lib/home/world/scenery';
 import { frontItems, groundMarkup, gullHomes, movingItems, pieces, WINDOWS } from '../../src/lib/home/world/scene';
@@ -482,6 +484,17 @@ describe('mainland map: plates, flags and the strip', () => {
   it('tags the four routes on both maps, in the order of the roads', () => {
     expect(ROUTES.map((r) => r.join('-'))).toEqual(['js-svelte', 'js-react', 'c-cpp', 'cpp-rust']);
     for (const g of [groundMarkup(movingItems()), phoneGround()]) expect([...g.matchAll(/data-route="([^"]+)"/g)].map((m) => m[1])).toEqual(['js-svelte', 'js-react', 'c-cpp', 'cpp-rust']);
+  });
+
+  it('places every listed track by hand on both maps, with a door and a place in the trail (no auto-placement)', () => {
+    // A listed track without a spot would be left off the map: add its landmark to SPOTS (layout.ts), P_SPOTS
+    // (phone.ts), DOORS (doors.ts) and TRAIL (model.ts) when listing it.
+    for (const l of LISTED_LANGUAGES) {
+      expect(SPOTS[l], `${l} on the laptop map`).toBeDefined();
+      expect(P_SPOTS[l], `${l} on the phone map`).toBeDefined();
+      expect(DOORS[l], `${l}'s door`).toBeDefined();
+      expect(TRAIL, `${l} in the trail`).toContain(l);
+    }
   });
 
   it('orders the islands as the trail (routes first), whatever order they come in', () => {
