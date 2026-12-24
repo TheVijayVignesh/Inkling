@@ -17,6 +17,7 @@
   import { BADGE_FLIP, cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, type Camera } from './layout';
   import { DOOR_MS, HANDOFF } from './doors';
   import { cameraAt, makeTravel, ramp, travelAt, travelEase, type Travel } from './travel';
+  import { sharpener, type Sharpener } from './sharpen';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, flock, gullAt, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, windowLight, type Pose } from './motion';
   import { frontItems, groundMarkup, gullHomes, itemsMarkup, movingItems, paddockMarkup, pieces, RIVER_D, SWAYING } from './scene';
@@ -201,6 +202,12 @@
 
   const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
 
+  /** While the camera moves, what it flies into is laid out at the size it has on screen, so it stays sharp
+   *  (sharpen.ts). */
+  let sharp: Sharpener | null = null;
+  const sharpFor = (tr: Travel, c: Camera) => sharpener(box.querySelector<HTMLElement>('.world')!, tr.id, tr.focus, c.s);
+  const sharpAt = (c: Camera) => sharp?.to(c.s, visibleRect(c, vw, vh));
+
   /**
    * The way in: one eased move from the whole map into the island's door (travel.ts), which the door layer follows
    * and takes over from. The page decides what happens with the travel (onselect); a click or key there skips it.
@@ -224,6 +231,7 @@
     const ms = DOOR_MS.travel / pace;
     const tr = makeTravel(id, SPOTS[id], fitCamera(vw, vh), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
     arriveMs = ms;
+    sharp = sharpFor(tr, tr.from);
     // The door layer mounts now (hidden); the move starts on the frame after, so mounting it costs no moving frame.
     onselect?.(id, { skipped: false, travel: tr });
     const t0 = await frame();
@@ -232,6 +240,7 @@
       if (!going) return;
       const at = travelAt(tr, now);
       live = at.cam;
+      sharpAt(at.cam);
       labelsAlpha = at.labels;
       castAlpha = at.cast;
       if (at.t < 1) requestAnimationFrame(step);
@@ -257,18 +266,24 @@
     labelsRide = true;
     labelsAlpha = 0;
     castAlpha = 1 - ramp(e0, HANDOFF.cast);
-    live = cameraAt(tr, e0);
+    const close = cameraAt(tr, e0);
+    live = close;
+    sharp = sharpFor(tr, close);
     let t0 = 0;
     const step = (now: number) => {
       if (!live) return;
       if (!t0) t0 = now;
       const t = Math.min(1, (now - t0) / ms);
       const e = e0 * (1 - travelEase(t));
-      live = cameraAt(tr, e);
+      const c = cameraAt(tr, e);
+      live = c;
+      sharpAt(c);
       labelsAlpha = 1 - ramp(e, HANDOFF.labels);
       castAlpha = 1 - ramp(e, HANDOFF.cast);
       if (t < 1) requestAnimationFrame(step);
       else {
+        sharp?.off();
+        sharp = null;
         live = null;
         labelsRide = false;
         labelsAlpha = 1;

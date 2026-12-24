@@ -748,3 +748,35 @@ describe('mainland map: the way in through the door', async () => {
     }
   });
 });
+
+describe('mainland map: staying sharp on the way in', async () => {
+  const { STEP, stepFor } = await import('../../src/lib/home/world/sharpen');
+  const { cameraAt, makeTravel } = await import('../../src/lib/home/world/travel');
+
+  it('lays out at the first step at or above the camera, never more than one step over', () => {
+    for (let s = 0.2; s < 90; s *= 1.037) {
+      const z = stepFor(s);
+      expect(z, `scale ${s}`).toBeGreaterThanOrEqual(s * (1 - 1e-9));
+      expect(z / s, `scale ${s}`).toBeLessThanOrEqual(STEP * (1 + 1e-9));
+    }
+  });
+
+  it('is never exactly 1 (a zoom of 1 is placed by a different rule) and only moves in whole steps', () => {
+    const seen = new Set<number>();
+    for (let s = 0.2; s < 90; s *= 1.003) seen.add(stepFor(s));
+    const steps = [...seen].sort((a, b) => a - b);
+    for (const z of steps) expect(Math.abs(z - 1)).toBeGreaterThan(1e-4);
+    for (let i = 1; i < steps.length; i++) expect(steps[i] / steps[i - 1]).toBeCloseTo(STEP, 6);
+  });
+
+  it('asks for under twenty-five redraws over the whole way in, on every screen and island', () => {
+    for (const [w, h] of [[1280, 800], [1512, 982], [1728, 1117], [1920, 1080], [2560, 1080], [3440, 1440]] as const) {
+      for (const id of Object.keys(SPOTS)) {
+        const tr = makeTravel(id, SPOTS[id], fitCamera(w, h - 150), { x: 0, y: 150 }, w, h, { lifted: true, t0: 0, ms: 1650, pace: 1 });
+        const sizes = new Set<number>();
+        for (let i = 0; i <= 400; i++) sizes.add(stepFor(cameraAt(tr, i / 400).s));
+        expect(sizes.size, `${id} ${w}x${h}`).toBeLessThan(25);
+      }
+    }
+  });
+});
