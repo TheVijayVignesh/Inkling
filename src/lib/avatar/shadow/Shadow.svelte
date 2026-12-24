@@ -23,6 +23,7 @@
     outfit = {},
     frame,
     flare = false,
+    scenery = true,
   }: {
     pose?: MascotPose;
     size?: number;
@@ -31,6 +32,8 @@
     frame?: ShadowPose;
     /** Attacking: the full-set aura flares. */
     flare?: boolean;
+    /** False where the page is already the scene (the boss arena): mounts drop their own backdrop. */
+    scenery?: boolean;
   } = $props();
 
   const uid = $props.id();
@@ -127,7 +130,7 @@
   {#if tint}<defs><filter id="{uid}-tint" filterUnits="userSpaceOnUse" x="-240" y="-320" width="640" height="720" color-interpolation-filters="sRGB">{#if tint.hue}<feColorMatrix type="hueRotate" values={String(tint.hue)} />{/if}{#if tint.sat !== undefined}<feColorMatrix type="saturate" values={String(tint.sat)} />{/if}{#if tint.dim}<feComponentTransfer><feFuncR type="linear" slope={tint.dim} /><feFuncG type="linear" slope={tint.dim} /><feFuncB type="linear" slope={tint.dim} /></feComponentTransfer>{/if}</filter></defs>{/if}
   {#if ride}<defs><clipPath id="{uid}-frame"><rect x={80 - 80 / k} y="-200" width={160 / k} height={371 + 9 / k} /></clipPath></defs>{/if}
   <g transform="translate(80 171) scale({k}) translate(-80 -171)">
-  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined} data-tint={tint ? shadowItem(outfit.mount)?.id : undefined}><Mount pose={ride.pose} layer="back" {flare} /></g></g>{/if}
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined} data-tint={tint ? shadowItem(outfit.mount)?.id : undefined}><Mount pose={ride.pose} layer="back" {flare} {scenery} /></g></g>{/if}
   <g transform={ride ? `translate(0 ${ride.lift.toFixed(2)})` : undefined}>
   <!-- Astride (the fox): the rider rocks gently about the seat in time with the fox's tail sway. -->
   <g class:rock={ride?.astride} style={ride?.astride ? `transform-origin: ${P.pelvis[0]}px ${P.pelvis[1] + 7}px` : undefined}>
@@ -171,7 +174,7 @@
   {@render arm('near', Weapon && P.weapon !== null ? Weapon : null, 'main')}
   </g>
   </g>
-  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined}><Mount pose={ride.pose} layer="front" {flare} /></g></g>{/if}
+  {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined}><Mount pose={ride.pose} layer="front" {flare} {scenery} /></g></g>{/if}
   </g>
 </svg>
 

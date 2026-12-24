@@ -379,7 +379,8 @@ test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe pass
   const bar = page.getByTestId('boss-bar');
   await expect(bar.locator('svg.shadow[data-ride="ninja"]')).toHaveCount(1);
   const box = await bar.locator('svg.shadow').boundingBox();
-  expect(box!.width).toBeCloseTo(96, 0);
+  // A rider gets a bigger box (96 × 1.25 / the mount scale 0.8), so the fox and its rider read next to the boss.
+  expect(box!.width).toBeCloseTo(150, 0);
   // Reduced motion: no mount animation runs.
   expect(await bar.locator('svg.shadow .sway').evaluateAll((els) => els.every((e) => getComputedStyle(e).animationName === 'none'))).toBe(true);
   await page.getByRole('tree', { name: 'Files' }).getByRole('treeitem', { name: 'policy.js' }).click();

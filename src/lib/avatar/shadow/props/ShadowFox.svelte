@@ -10,7 +10,8 @@
   import type { MascotPose } from '../../../home/model';
   import { tube, band, edge, slice, off, at, rot, fmt } from './shape';
 
-  let { pose = 'idle', layer = 'back', flare = false }: { pose?: MascotPose; layer?: 'back' | 'front'; flare?: boolean } = $props();
+  // `scenery` is unused here (only the chariot carries a backdrop); declared so every mount takes the same props.
+  let { pose = 'idle', layer = 'back', flare = false }: { pose?: MascotPose; layer?: 'back' | 'front'; flare?: boolean; scenery?: boolean } = $props();
   const uid = $props.id();
   const u = (n: string) => `url(#${uid}-${n})`;
 

@@ -15,7 +15,8 @@
   import type { MascotPose } from '../../../home/model';
   import { tube, edge, fmt } from './shape';
 
-  let { pose = 'idle', layer = 'back', flare = false }: { pose?: MascotPose; layer?: 'back' | 'front'; flare?: boolean } = $props();
+  // `scenery={false}` (the boss arena): the chariot alone, with a ground shadow, without its own hell backdrop and ground.
+  let { pose = 'idle', layer = 'back', flare = false, scenery = true }: { pose?: MascotPose; layer?: 'back' | 'front'; flare?: boolean; scenery?: boolean } = $props();
   const uid = $props.id();
   const u = (n: string) => `url(#${uid}-${n})`;
 
@@ -204,6 +205,7 @@
   <g class="chariot" class:hot class:dim data-pose={pose}>
     {@render materials()}
 
+    {#if scenery}
     <!-- red horizon glow and jagged peaks -->
     <rect x="-40" y="-10" width="240" height="200" fill={u('sky')} opacity={dim ? 0.7 : 1} />
     <path d="M-30 128 L-18 108 L-10 116 L0 94 L8 110 L16 102 L26 120 L40 112 L52 124 L132 124 L140 108 L148 116 L158 92 L166 108 L174 100 L184 114 L196 104 L200 130 L-30 130 Z" fill="#1c0507" />
@@ -238,6 +240,10 @@
           <path d={flame(x + 0.4, y, hgt * 0.55, 1.6)} fill={HOT} opacity="0.9" style="animation-delay: {-i * 0.13}s" />
         {/each}
       </g>
+    {/if}
+
+    {:else}
+      <ellipse cx="80" cy="170" rx="62" ry="4.6" fill="#120a06" opacity="0.3" />
     {/if}
 
     <!-- ragged banner on a bone pole at the back of the car -->
@@ -339,9 +345,11 @@
       {@render wheelArt(nearWheel, NEAR.r, false)}
       <path d="M6 -2 L22 -3.6 C27 -2.6 30 0 31 2.6 C25 1.4 17 2 6 2 Z" fill={u('blade')} stroke={LINE} stroke-width="0.6" />
     </g>
+    {#if scenery}
     <!-- foreground rock lip with cracks -->
     <path d="M-30 176 C10 172 40 178 80 176 C120 174 150 178 192 172 L192 190 L-30 190 Z" fill="#070404" />
     <path d="M14 178 L26 175 L36 179 M128 177 L140 174 L150 178" fill="none" stroke="#ff8a4a" stroke-width="0.9" stroke-linecap="round" />
+    {/if}
   </g>
 {/if}
 

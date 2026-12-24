@@ -8,6 +8,37 @@
   import TopBar from '../lib/ui/TopBar.svelte';
   import { theme } from '../lib/theme/theme.svelte';
   import { router } from '../lib/router.svelte';
+  import BossArena from '../lib/boss/BossArena.svelte';
+  import type { BossFight, Exchange } from '../lib/boss/fight.svelte';
+  import { RULES } from '../lib/progress/rules';
+
+  // `?arena=1&boss=<id>`: the real fight arena (BossArena) with whatever the learner wears, driven by buttons instead
+  // of a fight (land a blow, take a hit, win, lose), to check how a dressed character sits against each boss scene.
+  const arenaMode = $derived(!!router.query.arena);
+  const fake = $state({
+    issue: { art: '', title: '' },
+    state: { hp: 100, stamina: RULES.boss.stamina as number, over: false },
+    exchanges: [] as Exchange[],
+    animating: false,
+  });
+  let fakeKey = $state(0);
+  $effect(() => {
+    const id = router.query.boss ?? 'phantom-fine';
+    fake.issue = { art: id, title: BOSS_ART[id]?.spec.name ?? id };
+  });
+  function blow(by: 'player' | 'boss', amount = 34) {
+    if (fake.state.over) return;
+    const hp = by === 'player' ? Math.max(0, fake.state.hp - amount) : fake.state.hp;
+    const lives = by === 'boss' ? Math.max(0, fake.state.stamina - 1) : fake.state.stamina;
+    const ending = hp === 0 ? 'defeated' : lives === 0 ? 'victory' : null;
+    fake.state = { hp, stamina: lives, over: ending !== null };
+    fake.exchanges.push({ id: fake.exchanges.length + 1, by, amount: by === 'player' ? amount : 1, hp, lives, ending });
+  }
+  function resetFight() {
+    fake.state = { hp: 100, stamina: RULES.boss.stamina, over: false };
+    fake.exchanges = [];
+    fakeKey++;
+  }
 
   const only = $derived(router.query.boss);
   const entries = $derived(Object.values(BOSS_ART).filter((a) => a.spec.id !== 'generic' && (!only || a.spec.id === only)));
@@ -46,6 +77,18 @@
 </script>
 
 <TopBar />
+{#if arenaMode}
+  {#key `${fake.issue.art} ${fakeKey}`}
+    <BossArena fight={fake as unknown as BossFight} />
+  {/key}
+  <div class="buttons arena-controls" role="group" aria-label="Arena check">
+    <button type="button" onclick={() => blow('player')}>Land a blow</button>
+    <button type="button" onclick={() => blow('boss')}>Take a hit</button>
+    <button type="button" onclick={() => blow('player', 100)}>Win</button>
+    <button type="button" onclick={() => { blow('boss'); blow('boss'); blow('boss'); }}>Lose</button>
+    <button type="button" onclick={resetFight}>Reset</button>
+  </div>
+{:else}
 <main>
   <h1 class="display">Boss gallery</h1>
   <div class="modes" role="group" aria-label="Arena lighting">
@@ -89,8 +132,12 @@
     </section>
   {/each}
 </main>
+{/if}
 
 <style>
+  .arena-controls {
+    padding: 8px 16px;
+  }
   main {
     max-width: 1100px;
     margin: 0 auto;
