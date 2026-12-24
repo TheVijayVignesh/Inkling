@@ -59,6 +59,23 @@
     sleeping: [56, 84, 104, 84],
     fighting: [56, 78, 104, 78],
   };
+  // Precious metals (gold, silver ink): sheen, glint, sparkles and glow. Timings are random per instance so two
+  // mascots on one page never glint or twinkle in step; sparkles are dropped at small sizes (they turn into noise).
+  const metal = $derived(colour?.metal);
+  const sparkles = $derived(size >= 64);
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const glintMs = Math.round(rnd(9000, 14000));
+  const glintDelay = -Math.round(rnd(0, glintMs));
+  /** Sparkles: [x, y, scale, period ms]; periods are coprime-ish so the pattern never visibly repeats. */
+  const SPARKS: [number, number, number, number][] = [
+    [54, 56, 1.5, 5300],
+    [117, 90, 1.2, 6700],
+    [114, 124, 1.05, 7900],
+    [26, 34, 1.35, 9100],
+    [138, 126, 1.1, 10300],
+    [106, 44, 0.9, 11700],
+  ];
+  const sparkDelays = SPARKS.map(([, , , ms]) => -Math.round(rnd(0, ms)));
   const worn = $derived(
     Object.entries(outfit)
       .map(([, id]) => id)
@@ -207,6 +224,16 @@
   {#if outfit.companion}<Companion id={outfit.companion} {pose} />{/if}
 
   <g transform={rig.body}>
+    {#if metal}
+      <!-- a gentle glow round the metal body: a radial fade (no blur filter), breathing slowly -->
+      <defs>
+        <radialGradient id="{uid}-glow" cx="0.5" cy="0.55" r="0.5">
+          <stop offset="0.55" stop-color={metal.glow} stop-opacity="0.55" />
+          <stop offset="1" stop-color={metal.glow} stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse class="glow" cx="80" cy="92" rx="60" ry="72" fill="url(#{uid}-glow)" style="animation-delay: {glintDelay}ms" data-metal-glow />
+    {/if}
     <!-- legs, shoes, arms -->
     {#if pose === 'cheering'}
       {@render limbs('M72 136 C64 148 54 150 46 146 M88 136 C96 148 106 150 114 146')}
@@ -234,7 +261,21 @@
       <path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={INK} stroke-width={colour ? 7.5 : 5} stroke-linecap="round" />
       {#if colour}<path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={bodyFill} stroke-width="3.5" stroke-linecap="round" />{/if}
     {/if}
-    {#if colour?.light}
+    {#if metal}
+      <defs>
+        <linearGradient id="{uid}-ink" x1="0.1" y1="0" x2="0.9" y2="1">
+          {#each metal.sheen as [o, c] (o)}<stop offset={o} stop-color={c} />{/each}
+        </linearGradient>
+        <linearGradient id="{uid}-glint" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color={metal.shine} stop-opacity="0" />
+          <stop offset="0.35" stop-color={metal.shine} stop-opacity="0.55" />
+          <stop offset="0.5" stop-color="#ffffff" stop-opacity="1" />
+          <stop offset="0.65" stop-color={metal.shine} stop-opacity="0.55" />
+          <stop offset="1" stop-color={metal.shine} stop-opacity="0" />
+        </linearGradient>
+        <clipPath id="{uid}-body"><path d={BODY} /></clipPath>
+      </defs>
+    {:else if colour?.light}
       <defs>
         <linearGradient id="{uid}-ink" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color={colour.light} />
@@ -245,6 +286,17 @@
     {/if}
     <path d={BODY} fill={bodyFill} stroke={colour ? INK : 'none'} stroke-width="3" />
     {#if pattern}<Pattern id={pattern} clip={BODY} uid="{uid}-pat" />{/if}
+    {#if metal}
+      <!-- the glint: a soft band that sweeps across the body now and then (clipped to it, under the face) -->
+      <g clip-path="url(#{uid}-body)" data-metal-glint>
+        <g class="glint" style="--glint-ms: {glintMs}ms; animation-delay: {glintDelay}ms">
+          <rect x="-18" y="-10" width="34" height="200" fill="url(#{uid}-glint)" transform="rotate(24 0 90)" />
+          <rect x="22" y="-10" width="9" height="200" fill="url(#{uid}-glint)" opacity="0.8" transform="rotate(24 0 90)" />
+        </g>
+      </g>
+      <!-- the outline again on top, so the glint never softens the comic edge -->
+      <path d={BODY} fill="none" stroke={INK} stroke-width="3" />
+    {/if}
     <path d="M44 104 C42 90 46 76 53 66" fill="none" stroke={W} stroke-width="3" stroke-linecap="round" opacity="0.35" />
     <circle cx="45" cy="113" r="1.8" fill={W} opacity="0.35" />
     {@render face()}
@@ -265,6 +317,24 @@
     {/if}
     {@render at(rig.handL, glove)}
     {@render at(rig.handR, glove)}
+    {#if metal && sparkles}
+      <g data-metal-sparkles>
+        {#each SPARKS as [x, y, k, ms], i (i)}
+          <g transform="translate({x} {y}) scale({k})">
+            <path
+              class="spark"
+              class:still={i === 0 || i === 4}
+              d="M0 -7 C0.6 -2 2 -0.6 7 0 C2 0.6 0.6 2 0 7 C-0.6 2 -2 0.6 -7 0 C-2 -0.6 -0.6 -2 0 -7 Z"
+              fill={metal.shine}
+              stroke={metal.edge}
+              stroke-width="0.9"
+              stroke-linejoin="round"
+              style="animation-duration: {ms}ms; animation-delay: {sparkDelays[i]}ms"
+            />
+          </g>
+        {/each}
+      </g>
+    {/if}
   </g>
 
   <!-- effects: a light halo first (dark mode only) so they stay visible outside the spotlight -->
@@ -338,10 +408,73 @@
       transform: rotate(var(--amp)) translateY(-2px);
     }
   }
+  /* Precious metals. Only transforms and opacity animate; the glint spends most of its cycle off the body. */
+  .glint {
+    transform-box: view-box;
+    transform: translateX(-90px);
+    animation: glint var(--glint-ms) ease-in-out infinite;
+  }
+  @keyframes glint {
+    0% {
+      transform: translateX(-90px);
+    }
+    13% {
+      transform: translateX(190px);
+    }
+    100% {
+      transform: translateX(190px);
+    }
+  }
+  .glow {
+    opacity: 0.75;
+    animation: glow 7s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    to {
+      opacity: 1;
+    }
+  }
+  .spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0);
+    opacity: 0;
+    animation: twinkle 7s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      transform: scale(0) rotate(0deg);
+      opacity: 0;
+    }
+    3% {
+      transform: scale(1) rotate(20deg);
+      opacity: 1;
+    }
+    7% {
+      transform: scale(0.15) rotate(45deg);
+      opacity: 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .settle,
     .life {
       animation: none;
+    }
+    .glow {
+      animation: none;
+    }
+    /* A still, good-looking pose: the sheen, the glow, and two sparkles held lit; no glint. */
+    .glint {
+      animation: none;
+      opacity: 0;
+    }
+    .spark {
+      animation: none;
+    }
+    .spark.still {
+      transform: scale(0.85) rotate(20deg);
+      opacity: 1;
     }
   }
   :global(:root[data-mode='dark']) .halo {
