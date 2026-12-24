@@ -88,6 +88,8 @@
   const mascotSize = $derived(collapsed ? 40 : Math.round((narrow ? 72 : 96) * (riding ? RIDER_BOOST / RIDE[riding].scale : 1)));
   /** Shadow's weapon reaches past its box (the box is the body): keep that reach clear of the hearts beside it. */
   const reach = $derived(wardrobe.active === 'shadow' && wardrobe.shadowOutfit.weapon && !narrow ? Math.round(mascotSize * 0.3) : 0);
+  /** The fox's nine tails fan out behind it, past its box: keep them on screen at the arena's left edge. */
+  const tails = $derived(riding === 'ninja' && !collapsed ? Math.round(mascotSize * 0.22) : 0);
   function read() {
     try {
       return globalThis.localStorage?.getItem(KEY) === '1';
@@ -277,7 +279,7 @@
   <Scene mode={theme.mode} />
 
   <div class="side player" aria-label="You">
-    <span class="mascot-wrap" bind:this={mascotEl} style:margin-right={reach ? `${reach}px` : undefined}>
+    <span class="mascot-wrap" bind:this={mascotEl} style:margin-right={reach ? `${reach}px` : undefined} style:margin-left={tails ? `${tails}px` : undefined}>
       {#key mascotAnim?.key}
         <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={mascotSize} frame={shadowFrame} {flare} scenery={false} /></span>
       {/key}
