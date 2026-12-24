@@ -333,7 +333,7 @@ const setIds = (s: string) => [`${s}-helm`, `${s}-armour`, `${s}-gauntlets`, `${
 const figure = (page: Page) => page.getByTestId('wardrobe-preview').locator('svg.shadow');
 
 test('mounts: buy one, the card says what it needs, it shows only with its armour; Try the whole set rides every mount', async ({ page }) => {
-  test.setTimeout(60_000); // WebKit paints four mounts on four poses each (the redrawn chariot is the slowest): ~35 s alone
+  test.setTimeout(120_000); // WebKit: ~20 clicks at ~0.6 s each alone (31 s), over 60 s when four workers load the machine
   await earn(page);
   await seedOwned(page, setIds('ninja'), {}); // the ninja set is owned (not worn), so only its mount can be bought
   await seedDrops(page, 400); // a mount is Epic (365); the fixture pack pays ~99
