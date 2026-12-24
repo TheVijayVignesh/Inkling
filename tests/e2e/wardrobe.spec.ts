@@ -414,6 +414,8 @@ test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe pass
 });
 
 test('mount filmstrips: every mount on every pose, light and dark (docs screenshots)', async ({ page }) => {
+  // Eight gallery loads of five mounted figures each; WebKit needs ~32 s since the chariot was redrawn (2026-11-10).
+  test.setTimeout(60_000);
   for (const s of Object.keys(MOUNTS)) {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
