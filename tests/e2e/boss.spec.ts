@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { shot } from './shot';
-import { seedSolved } from './seed';
+import { seedOwned, seedSolved } from './seed';
 import { lowContrast } from './contrast';
 
 test.use({ viewport: { width: 1280, height: 860 } });
@@ -224,4 +224,48 @@ test('boss screens pass the contrast scan in dark and light mode; reset clears b
   await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1'); // reset done, page reloaded
   await page.goto(BOSS);
   await expect(page.getByTestId('boss-runs')).toHaveCount(0);
+});
+
+/**
+ * A dressed character in the arena: inside the arena, never over the lives or the HP bar, and the boss in view, with
+ * Maledictus on the chariot (the biggest mount, a scythe that reaches past the figure) at desktop and phone widths.
+ */
+async function arenaLayout(page: Page) {
+  return page.evaluate(() => {
+    const arena = document.querySelector('[data-testid="boss-bar"]')!.getBoundingClientRect();
+    const fig = document.querySelector('[data-testid="boss-bar"] .mascot-wrap svg')!.getBoundingClientRect();
+    const boss = document.querySelector('[data-testid="boss-bar"] .stage svg')!.getBoundingClientRect();
+    const svg = document.querySelector('[data-testid="boss-bar"] .mascot-wrap svg')!;
+    // Points on the hearts and the HP bar: what is drawn there must be the hearts or the bar, not the character.
+    const targets = [...document.querySelectorAll('[data-testid="boss-bar"] [data-testid="lives"] svg, [data-testid="boss-bar"] [role="progressbar"]')];
+    const covered = targets.flatMap((t) => {
+      const r = t.getBoundingClientRect();
+      return [0.2, 0.5, 0.8].map((f) => document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)).filter((e) => e && svg.contains(e));
+    }).length;
+    const inside = (r: DOMRect) => r.left >= arena.left - 1 && r.right <= arena.right + 1 && r.top >= arena.top - 1 && r.bottom <= arena.bottom + 1;
+    return { figInside: inside(fig), bossInside: inside(boss) && boss.right <= innerWidth + 1, targets: targets.length, covered };
+  });
+}
+
+test('a fully dressed rider stays inside the arena, clear of the lives and HP bar, on desktop and phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await unlockBoss(page);
+  const set = ['devil-helm', 'devil-armour', 'devil-gauntlets', 'devil-boots'];
+  await seedOwned(page, [...set, 'scythe', 'devil-mount', 'frame-iron'], { head: 'devil-helm', armour: 'devil-armour', gauntlets: 'devil-gauntlets', boots: 'devil-boots', weapon: 'scythe', mount: 'devil-mount', frame: 'frame-iron' });
+  await page.goto(BOSS);
+  await page.getByRole('button', { name: 'Start the fight' }).click();
+  await expect(bar(page).locator('svg.shadow[data-ride="devil"]')).toHaveCount(1);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 860 });
+    await expect.poll(() => arenaLayout(page), { message: `${width} px` }).toEqual({ figInside: true, bossInside: true, targets: 4, covered: 0 });
+  }
+  // A blow lands with the mount on (the hit and the lives change still play).
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await pinLine(page, 'money.js', 2);
+  await panel(page).getByRole('button', { name: 'Submit location' }).click();
+  await expect(bar(page).getByTestId('lives')).toHaveAttribute('aria-label', 'Lives: 2 of 3');
+  await expect(bar(page).locator('svg.shadow[data-ride="devil"]')).toHaveCount(1);
+  expect(await arenaLayout(page)).toEqual({ figInside: true, bossInside: true, targets: 4, covered: 0 });
+  // The arena is the scene: the chariot's own hell backdrop is not drawn there.
+  expect(await bar(page).locator('svg.shadow rect[width="240"]').count()).toBe(0);
 });

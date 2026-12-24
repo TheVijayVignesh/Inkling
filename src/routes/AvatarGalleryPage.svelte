@@ -31,6 +31,7 @@
     { name: 'Show-off', outfit: { hat: 'hat-propeller', eyes: 'eyes-stars', gloves: 'gloves-boxing', shoes: 'shoes-skates' } },
     { name: 'Champion', outfit: { hat: 'hat-crown', neck: 'neck-scarf', gloves: 'gloves-striped', shoes: 'shoes-hightops', held: 'held-quill' } },
   ];
+  const METAL_OUTFIT: Outfit = { hat: 'hat-tophat', eyes: 'eyes-monocle', neck: 'neck-medal', gloves: 'gloves-striped', shoes: 'shoes-spats', held: 'held-wand', pattern: 'pattern-stars', companion: 'companion-owl' };
   const full = (set: string, weapon: string): ShadowOutfit => ({ head: `${set}-helm`, armour: `${set}-armour`, gauntlets: `${set}-gauntlets`, boots: `${set}-boots`, weapon });
   const SHADOW_OUTFITS: { name: string; outfit: ShadowOutfit }[] = [
     { name: 'Bare', outfit: {} },
@@ -91,6 +92,22 @@
     <label>Theme <select value={theme.paletteId} onchange={(e) => theme.set(e.currentTarget.value)}>{#each PALETTES as p}<option value={p.id}>{p.name}</option>{/each}</select></label>
     <label>Mode <select value={theme.modePref} onchange={(e) => theme.setMode(e.currentTarget.value as (typeof MODE_PREFS)[number])}>{#each MODE_PREFS as m}<option value={m}>{m}</option>{/each}</select></label>
   </div>
+
+  {#if !only || only === 'metals'}
+  <!-- `?only=metals`: gold and silver ink (sheen, glint, sparkles) bare, dressed and holding things, at every size. -->
+  <PaperPanel title="Precious metals: gold and silver ink">
+    {#each ['body-gold', 'body-silver'] as body (body)}
+      <section class="mount" data-testid="metal-{body}">
+        <div class="row" data-row="sizes">
+          {#each [40, 60, 96, 160, 236] as s (s)}<figure><Character pose="idle" size={s} outfit={{ body }} /><figcaption>{s}</figcaption></figure>{/each}
+        </div>
+        <div class="row" data-row="dressed">
+          {#each POSES as pose (pose)}<figure><Character {pose} size={160} outfit={{ ...METAL_OUTFIT, body }} /><figcaption>{pose}</figcaption></figure>{/each}
+        </div>
+      </section>
+    {/each}
+  </PaperPanel>
+  {/if}
 
   {#if !only || only === 'mounts'}
   <PaperPanel title="Shadow: mounts (every pose, every weapon, sizes)">

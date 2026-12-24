@@ -91,7 +91,7 @@ describe('economy targets (docs/DECISIONS.md "The Market", eight-track repricing
     return Math.floor(xp / 10);
   };
   it('the whole catalogue costs about what the full eight-track curriculum pays with a review each, not one track', () => {
-    expect(total).toBe(21005);
+    expect(total).toBe(21200);
     expect(total / TRACK).toBeGreaterThan(12);
     // Six tracks paid ~15,000 this way against a 15,900 catalogue (1.06); eight pay ~19,800. Keep that ratio within
     // reason; a big change in the curriculum should make someone look at the prices again.

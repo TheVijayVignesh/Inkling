@@ -320,6 +320,8 @@ export interface Seat {
   planted?: Frame | null;
   /** The weapon is put away (not drawn): no room to plant it, nothing to hold it with. */
   stow?: boolean;
+  /** Seated astride: the seat (not the soles, which hang down the mount's flank) lands on the deck. */
+  astride?: boolean;
 }
 export interface Mount {
   /** Scene scale about (80, 171). */
@@ -353,15 +355,19 @@ export const RIDE: Record<ShadowSet, Mount> = {
       sleeping: { pelvis: [56, 108], torso: -22, head: 24, near: [-130, -62], far: [-122, -48], nearArm: [-6, -60], farArm: [-40, 160], planted: { x: 100, y: 108, rot: 180 } },
     },
   },
-  // Crouched low on the fox's back like a shinobi gripping its fur: knees deep, weight over the feet.
+  // Seated astride the fox's back, just behind the shoulders, like a rider on a horse (2026-11-10: the old seat was a
+  // squat with both feet on the back, which read as perched, not riding). The seat sinks into the fur of the back
+  // (`deck` is the back line under the seat, +1); thighs run forward and down the near flank, shins tuck back toward
+  // the belly, the far leg a little behind the near one. Upright with a slight forward lean; low and forward to fight;
+  // leaning into the fox as it rears (cheering), legs turned with its body. Asleep: sitting against the curled fox.
   ninja: {
     scale: 0.8,
-    deck: { idle: 110, thinking: 110, fighting: 118, cheering: 98, sleeping: 170 },
+    deck: { idle: 114, thinking: 114, fighting: 124.5, cheering: 110, sleeping: 170 },
     seat: {
-      idle: { pelvis: [78, 104], torso: 24, head: -14, near: [-96, 70], far: [-70, 74] },
-      thinking: { pelvis: [78, 104], torso: 14, head: 10, near: [-92, 66], far: [-66, 70], planted: null },
-      fighting: { pelvis: [78, 106], torso: 30, head: -20, near: [-104, 76], far: [-76, 80] },
-      cheering: { pelvis: [70, 100], torso: -10, head: -6, near: [-86, 64], far: [-64, 66] },
+      idle: { pelvis: [77, 104], torso: 8, head: -6, near: [-80, 46], far: [-72, 40], astride: true },
+      thinking: { pelvis: [77, 104], torso: 2, head: 12, near: [-78, 48], far: [-70, 42], planted: null, astride: true },
+      fighting: { pelvis: [78, 106], torso: 22, head: -18, near: [-86, 52], far: [-78, 46], astride: true },
+      cheering: { pelvis: [71, 100], torso: 14, head: -10, near: [-96, 30], far: [-88, 26], astride: true },
       sleeping: { pelvis: [58, 158], torso: -8, head: 34, near: [-96, -40], far: [-88, -34], nearArm: [-40, -56], farArm: [-30, -62], stow: true },
     },
   },
@@ -386,6 +392,11 @@ export function contactY(p: ShadowPose): number {
   return Math.max(...ys, p.pelvis[1] + 7);
 }
 
+/** The underside of the seat (viewBox y, before lift). */
+export const seatY = (p: ShadowPose): number => p.pelvis[1] + 7;
+/** What a pose rests on the mount's deck with: the seat when astride, else the lowest contact. */
+export const restY = (p: ShadowPose & { ride?: { astride: boolean } }): number => (p.ride?.astride ? seatY(p) : contactY(p));
+
 const merge = (base: ShadowPose, s: Stance | undefined): ShadowPose => (s ? { ...base, ...s } : base);
 
 export interface Ride {
@@ -396,6 +407,8 @@ export interface Ride {
   scale: number;
   /** Shadow's ground line in figure coordinates (where a planted weapon's end rests). */
   ground: number;
+  /** Seated astride: the seat rests on the deck. */
+  astride: boolean;
 }
 type Resolved = ShadowPose & { prop?: Prop; ride?: Ride };
 
@@ -429,8 +442,8 @@ export function resolvePose(pose: MascotPose, o: ShadowOutfit): Resolved {
   if (s.stow) p = { ...p, planted: undefined, weapon: null, offhand: null };
   // Not planted (no ground to plant it in): the weapon rests on the shoulder, held by the hand at the chin.
   if (s.planted !== undefined) p = s.planted ? { ...p, planted: s.planted } : { ...p, planted: undefined, weapon: s.weapon ?? -38, offhand: s.offhand ?? -30 };
-  const ground = contactY(p);
-  return { ...p, ride: { set: ride, pose, lift: m.deck[pose] - ground, scale: m.scale, ground } };
+  const ground = s.astride ? seatY(p) : contactY(p);
+  return { ...p, ride: { set: ride, pose, lift: m.deck[pose] - ground, scale: m.scale, ground, astride: !!s.astride } };
 }
 
 /** One attack as timed poses, starting and ending in the weapon's fighting stance (for the boss bar). */

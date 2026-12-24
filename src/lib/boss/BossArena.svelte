@@ -15,7 +15,7 @@
   import { theme } from '../theme/theme.svelte';
   import { sound } from '../sound/sound.svelte';
   import { wardrobe } from '../avatar/wardrobe.svelte';
-  import { attackPoseAt } from '../avatar/shadow/poses';
+  import { attackPoseAt, mountSet, RIDE } from '../avatar/shadow/poses';
   import { attackMs, strikeMs, strikePose } from '../avatar/shadow/strike';
   import type { ShadowOutfit } from '../avatar/shadow/catalog';
   import type { ShadowPose } from '../avatar/shadow/rig';
@@ -65,6 +65,29 @@
   let bossEl: HTMLElement;
 
   let collapsed = $state(read());
+  /**
+   * The character's size. A mount draws Shadow smaller inside the same box (the mount needs the room), so a rider gets
+   * a box grown by the mount's scale (the rider stays the size of a standing Shadow), and a quarter more again so the
+   * mount holds its own beside a 190 px boss (the arena has the height).
+   */
+  const RIDER_BOOST = 1.25;
+  const riding = $derived(wardrobe.active === 'shadow' ? mountSet(wardrobe.shadowOutfit) : undefined);
+  /**
+   * Phones: the side-by-side row (character, hearts, VS, name, HP bar, a 190 px boss) is wider than the screen and the
+   * boss was cut off. Narrow arenas stack each side (figure over its info) and draw both figures smaller.
+   */
+  const NARROW = '(max-width: 600px)';
+  let narrow = $state(typeof matchMedia === 'function' && matchMedia(NARROW).matches);
+  $effect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(NARROW);
+    const on = () => (narrow = mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  const mascotSize = $derived(collapsed ? 40 : Math.round((narrow ? 72 : 96) * (riding ? RIDER_BOOST / RIDE[riding].scale : 1)));
+  /** Shadow's weapon reaches past its box (the box is the body): keep that reach clear of the hearts beside it. */
+  const reach = $derived(wardrobe.active === 'shadow' && wardrobe.shadowOutfit.weapon && !narrow ? Math.round(mascotSize * 0.3) : 0);
   function read() {
     try {
       return globalThis.localStorage?.getItem(KEY) === '1';
@@ -243,6 +266,7 @@
 <section
   class="arena"
   class:collapsed
+  class:narrow
   aria-label="Boss fight"
   data-testid="boss-bar"
   data-arena={art.arena.id}
@@ -253,14 +277,14 @@
   <Scene mode={theme.mode} />
 
   <div class="side player" aria-label="You">
-    <span class="mascot-wrap" bind:this={mascotEl}>
+    <span class="mascot-wrap" bind:this={mascotEl} style:margin-right={reach ? `${reach}px` : undefined}>
       {#key mascotAnim?.key}
-        <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={collapsed ? 40 : 96} frame={shadowFrame} {flare} /></span>
+        <span class="mascot {mascotAnim?.kind ?? ''}" data-anim={mascotAnim?.kind ?? 'none'}><Mascot pose="fighting" size={mascotSize} frame={shadowFrame} {flare} scenery={false} /></span>
       {/key}
     </span>
     <div class="info">
       <p class="tag">You</p>
-      <LivesHearts lives={shownLives} max={RULES.boss.stamina} size={collapsed ? 20 : 28} />
+      <LivesHearts lives={shownLives} max={RULES.boss.stamina} size={collapsed || narrow ? 20 : 28} />
       {#if !collapsed}<p class="caption">Lives</p>{/if}
     </div>
   </div>
@@ -271,10 +295,10 @@
     <div class="info">
       {#if !collapsed}<p class="tag">Boss</p>{/if}
       <p class="name display">{fight.issue.title}</p>
-      <BossHPBar hp={shownHp} name={fight.issue.title} width={collapsed ? '160px' : '230px'} />
+      <BossHPBar hp={shownHp} name={fight.issue.title} width={narrow ? '124px' : collapsed ? '160px' : '230px'} />
     </div>
     <div class="stage" bind:this={bossEl}>
-      <BossSprite {art} pose={bossPose.pose} nonce={bossPose.nonce} size={collapsed ? 52 : 190} />
+      <BossSprite {art} pose={bossPose.pose} nonce={bossPose.nonce} size={collapsed ? 52 : narrow ? 112 : 190} />
       {#if pow}
         {#key pow.key}
           <span class="pow display" data-testid="pow" aria-hidden="true">POW! −{pow.amount}</span>
@@ -495,5 +519,39 @@
     .note {
       display: none;
     }
+  }
+  /* Phones (see `narrow`): each side is a column, figure first, names and bars smaller; the toggle sits clear above. */
+  .narrow:not(.collapsed) {
+    grid-template-columns: 1fr auto 1fr;
+    padding-top: 30px;
+  }
+  .narrow:not(.collapsed) .side {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 6px 8px;
+    min-width: 0;
+  }
+  .narrow:not(.collapsed) .boss {
+    flex-direction: column-reverse;
+  }
+  .narrow:not(.collapsed) .info,
+  .narrow:not(.collapsed) .boss .info {
+    align-items: center;
+    text-align: center;
+  }
+  .narrow:not(.collapsed) .name {
+    font-size: 18px;
+  }
+  .narrow:not(.collapsed) .vs {
+    font-size: 20px;
+    padding: 4px 6px;
+  }
+  .narrow.collapsed .name {
+    font-size: 15px;
+  }
+  .narrow.collapsed .tag {
+    display: none;
   }
 </style>

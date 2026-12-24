@@ -22,6 +22,7 @@
     frame,
     flare = false,
     portrait = false,
+    scenery = true,
   }: {
     pose?: MascotPose;
     size?: number;
@@ -30,6 +31,8 @@
     frame?: ShadowPose;
     flare?: boolean;
     portrait?: boolean;
+    /** False where the page is the scene (the boss arena): a mount's own backdrop is left out. */
+    scenery?: boolean;
   } = $props();
 
   wardrobe.ensure();
@@ -44,7 +47,7 @@
 
 {#snippet who_()}
   {#if who === 'shadow'}
-    <Shadow {pose} {size} outfit={worn as ShadowOutfit} {frame} {flare} />
+    <Shadow {pose} {size} outfit={worn as ShadowOutfit} {frame} {flare} {scenery} />
   {:else}
     <Character {pose} {size} outfit={worn as Outfit} />
   {/if}

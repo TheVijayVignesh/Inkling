@@ -110,8 +110,9 @@ export const CATALOG: readonly CatalogItem[] = [
     { id: 'body-forest', name: 'Forest ink', description: 'A deep green, like a library lamp.', tier: 'uncommon', unlock: shop(90) },
     { id: 'body-plum', name: 'Plum ink', description: 'Royal purple with a soft sheen.', tier: 'uncommon', unlock: shop(105) },
     { id: 'body-teal', name: 'Teal ink', description: 'Sea-glass teal, cool and calm.', tier: 'uncommon', unlock: shop(105) },
-    { id: 'body-silver', name: 'Silver ink', description: 'Metallic silver with a bright edge.', tier: 'epic', unlock: shop(435, level(11)) },
-    { id: 'body-gold', name: 'Gold ink', description: 'Molten gold, for finishing a whole track.', tier: 'legendary', unlock: shop(910, tracks(1)) },
+    // Precious metals (2026-11-10): polished, glinting and sparkling, so each tops its own tier's band, gold above silver.
+    { id: 'body-silver', name: 'Silver ink', description: 'Polished silver that glints and sparkles.', tier: 'epic', unlock: shop(515, level(11)) },
+    { id: 'body-gold', name: 'Gold ink', description: 'Glittering gold, for finishing a whole track.', tier: 'legendary', unlock: shop(1025, tracks(1)) },
   ]),
   ...rows('pattern', [
     { id: 'pattern-freckles', name: 'Freckles', description: 'A sprinkle of dots on each cheek.', tier: 'common', unlock: shop(30) },
