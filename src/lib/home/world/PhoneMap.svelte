@@ -180,7 +180,7 @@
     </div>
     {#if here}
       {@const [mx, my] = P_SPOTS[here].mascot}
-      <div class="mascot" style="left:{mx - 31}px;top:{my - 66}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={62} /></div>
+      <div class="mascot" style="left:{mx - 31}px;top:{my - 66}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={62} scenery={false} /></div>
     {/if}
   </div>
   <!-- Plates and flags, laid out at the real size (CSS zoom) so their text stays sharp; they ride the zoom transform

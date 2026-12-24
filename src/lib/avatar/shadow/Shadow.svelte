@@ -51,6 +51,8 @@
   const tint = $derived(ride ? shadowItem(outfit.mount)?.tint : undefined);
   /** Scene scale (the mount's own, times the figure's usual 1.04). */
   const k = $derived(1.04 * (ride?.scale ?? 1));
+  /** The fox's nine tails fan wider than the box: its clip leaves them room at the sides (the other mounts stay inside the frame). */
+  const clipSpill = $derived(ride?.set === 'ninja' ? 70 : 0);
   const aura = $derived.by(() => {
     const s = fullSet(outfit);
     return s ? AURA[s] : null;
@@ -128,7 +130,7 @@
   {#if !ride || ride.set === 'wukong'}<ellipse cx="80" cy="171" rx="46" ry="4" fill={C.line} opacity="0.28" />{/if}
   <!-- Riding: the mount's art (a dragon's dive, a chariot's ground) stays inside the frame; Shadow and its weapon may not. -->
   {#if tint}<defs><filter id="{uid}-tint" filterUnits="userSpaceOnUse" x="-240" y="-320" width="640" height="720" color-interpolation-filters="sRGB">{#if tint.hue}<feColorMatrix type="hueRotate" values={String(tint.hue)} />{/if}{#if tint.sat !== undefined}<feColorMatrix type="saturate" values={String(tint.sat)} />{/if}{#if tint.dim}<feComponentTransfer><feFuncR type="linear" slope={tint.dim} /><feFuncG type="linear" slope={tint.dim} /><feFuncB type="linear" slope={tint.dim} /></feComponentTransfer>{/if}</filter></defs>{/if}
-  {#if ride}<defs><clipPath id="{uid}-frame"><rect x={80 - 80 / k} y="-200" width={160 / k} height={371 + 9 / k} /></clipPath></defs>{/if}
+  {#if ride}<defs><clipPath id="{uid}-frame"><rect x={80 - 80 / k - clipSpill} y="-200" width={160 / k + 2 * clipSpill} height={371 + 9 / k} /></clipPath></defs>{/if}
   <g transform="translate(80 171) scale({k}) translate(-80 -171)">
   {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined} data-tint={tint ? shadowItem(outfit.mount)?.id : undefined}><Mount pose={ride.pose} layer="back" {flare} {scenery} /></g></g>{/if}
   <g transform={ride ? `translate(0 ${ride.lift.toFixed(2)})` : undefined}>

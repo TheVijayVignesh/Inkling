@@ -35,7 +35,7 @@
 <section class="strip" data-state={state} data-testid="continue-strip" aria-label="Continue and today">
   {#if state === 'fresh'}
     <div class="hello">
-      <span class="who" aria-hidden="true"><Mascot pose="idle" size={40} /></span>
+      <span class="who" aria-hidden="true"><Mascot pose="idle" size={40} scenery={false} /></span>
       <div>
         <h2 class="display">Pick your first island</h2>
         <p>Every island is open. Two good places to start:</p>
@@ -76,7 +76,7 @@
     {@render dailyChip()}
   {:else}
     <div class="hello">
-      <span class="who" aria-hidden="true"><Mascot pose="cheering" size={40} /></span>
+      <span class="who" aria-hidden="true"><Mascot pose="cheering" size={40} scenery={false} /></span>
       <div>
         <h2 class="display">All {live === 8 ? 'eight' : live} islands cleared</h2>
         <p>Level {summary.level} · {plural(summary.bossesBeaten, 'boss', 'bosses')} beaten · {summary.rankS} at rank S</p>

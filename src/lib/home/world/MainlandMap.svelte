@@ -334,7 +334,7 @@
 
     {#if here}
       {@const [mx, my] = SPOTS[here].mascot}
-      <div class="mascot" style="left:{mx - 44}px;top:{my - 93.5}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={88} /></div>
+      <div class="mascot" style="left:{mx - 44}px;top:{my - 93.5}px" style:opacity={castAlpha < 1 ? castAlpha : null} data-testid="map-mascot" aria-hidden="true"><Mascot {pose} size={88} scenery={false} /></div>
     {/if}
 
   </div>
