@@ -1,13 +1,17 @@
 <script lang="ts">
-  // Maledictus's mount: a two-wheeled war chariot of bone standing in hell, side-on like Shadow (facing right). No
-  // horses: the yoke pole ends in a horned skull with burning eyes, and spectral flame reins run back to the car. The
-  // car: a footboard of lashed bones, near and far spoked wheels (the far one behind and darker), a bladed hub, a curved
-  // front guard with a horned skull boss, rib-and-femur side rails with spikes and hanging chains, a ragged banner on a
-  // bone pole at the back. The scene fills the frame: a red horizon glow, jagged peaks, black rock curving up at the
-  // sides, glowing lava cracks, rising embers and ash. Fighting and victory (and attacks: `flare`) make flames leap from
-  // the cracks and the wheels spin; at rest the embers dim and a bone seat holds the lounging Shadow. Two layers: `back`
-  // (scene, far wheel, car floor, pole) and `front` (near rail, guard, near wheel, foreground rock), so Shadow stands in
-  // the car. Still with reduced motion. Scene coordinates; Shadow's feet land on the footboard (y 126).
+  // Maledictus's mount: a demon's war chariot standing in hell, side-on like Shadow (facing right). Redrawn 2026-11-10
+  // (the first one was a knee-high crib of thin bones that Shadow towered over, pulled by a skull on a stick).
+  // The car: a heavy black-iron hull plated like Maledictus's own armour (molten cracks, rivets, a bone trim along the
+  // top), an upper rail of bone ribs with horn spikes, a high prow that ends in a great horned demon skull with burning
+  // eyes, a bone floor on an iron axle, and two big spoked wheels (iron rims studded with spikes, bone spokes, a bladed
+  // hub; the far one behind and in shade). It is pulled by a nightmare: a horned beast skull on a harness collar at the
+  // end of a vertebral yoke pole, its body a streaming mane of hellfire that trails back over the pole. A ragged banner
+  // on a bone pole flies at the back. The car rises to Shadow's knees, so Shadow stands in it, not on it.
+  // Motion: the wheels roll when it moves (fighting, victory, attacks: `flare`), the fire mane and skull eyes flicker,
+  // embers rise; all still with reduced motion. The scene fills the frame: a red horizon glow, jagged peaks, black rock
+  // curving up at the sides, glowing lava cracks, flames that leap from them when hot. Two layers: `back` (scene, far
+  // wheel, car interior and floor, banner, yoke and steed) and `front` (near hull, rail, prow skull, near wheel,
+  // foreground rock). Scene coordinates; Shadow's feet land on the floor (y 126), as before.
   import type { MascotPose } from '../../../home/model';
   import { tube, edge, fmt } from './shape';
 
@@ -37,45 +41,62 @@
     return { d: t.d, hi: edge(t.S, (s) => -t.w(s) * 0.45) };
   }
 
-  // Wheels: rim ring, eight bone spokes, a hub with a blade. Drawn at 0,0 (they spin about it).
-  const SPOKES = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
+  // Wheels: an iron rim with spikes, ten bone spokes, an iron hub. Drawn at 0,0 (they spin about it).
+  const SPOKES = Array.from({ length: 10 }, (_, i) => (i * Math.PI) / 5);
   const wheel = (r: number) => ({
-    rim: `M${r} 0 A${r} ${r} 0 1 0 ${-r} 0 A${r} ${r} 0 1 0 ${r} 0 Z M${r - 4} 0 A${r - 4} ${r - 4} 0 1 1 ${-(r - 4)} 0 A${r - 4} ${r - 4} 0 1 1 ${r - 4} 0 Z`,
-    spokes: SPOKES.map((a) => femur(Math.cos(a) * 4.6, Math.sin(a) * 4.6, Math.cos(a) * (r - 4.6), Math.sin(a) * (r - 4.6), 1.3)).join(' '),
-    studs: Array.from({ length: 16 }, (_, i) => {
-      const a = (i * Math.PI) / 8;
+    rim: `M${r} 0 A${r} ${r} 0 1 0 ${-r} 0 A${r} ${r} 0 1 0 ${r} 0 Z M${r - 4.4} 0 A${r - 4.4} ${r - 4.4} 0 1 1 ${-(r - 4.4)} 0 A${r - 4.4} ${r - 4.4} 0 1 1 ${r - 4.4} 0 Z`,
+    spokes: SPOKES.map((a) => femur(Math.cos(a) * 6, Math.sin(a) * 6, Math.cos(a) * (r - 5), Math.sin(a) * (r - 5), 1.35)).join(' '),
+    spikes: Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6 + 0.26;
       const c = Math.cos(a);
       const s = Math.sin(a);
-      return `M${fmt(c * r - s * 1.6, s * r + c * 1.6)} L${fmt(c * (r + 2.6), s * (r + 2.6))} L${fmt(c * r + s * 1.6, s * r - c * 1.6)} Z`;
+      return `M${fmt(c * r - s * 2.2, s * r + c * 2.2)} L${fmt(c * (r + 4.2) - s * 0.8, s * (r + 4.2) + c * 0.8)} L${fmt(c * r + s * 2.2, s * r - c * 2.2)} Z`;
     }).join(' '),
-    joints: SPOKES.map((a) => `M${fmt(Math.cos(a) * (r - 2) + 1.2, Math.sin(a) * (r - 2))} a1.2 1.2 0 1 0 0.01 0`).join(' '),
+    rivets: Array.from({ length: 10 }, (_, i) => {
+      const a = (i * Math.PI) / 5 + Math.PI / 10;
+      return `M${fmt(Math.cos(a) * (r - 2.2) + 0.8, Math.sin(a) * (r - 2.2))} a0.8 0.8 0 1 0 0.01 0`;
+    }).join(' '),
   });
-  const NEAR = { x: 66, y: 142, r: 19.5 };
-  const FAR = { x: 82, y: 140.5, r: 18.5 };
+  const NEAR = { x: 64, y: 144, r: 25 };
+  const FAR = { x: 90, y: 142, r: 23.5 };
   const nearWheel = wheel(NEAR.r);
   const farWheel = wheel(FAR.r);
 
-  // The car's near side: five ribs from the footboard up to the top rail, curving forward.
-  const NEAR_RIBS = [46, 58, 70, 82, 94].map((x) => rib([[x, 126], [x + 2.5, 114], [x + 2, 102]], 1.9));
-  const FAR_RIBS = [50, 62, 74, 86, 98].map((x) => rib([[x, 124], [x + 2.5, 112], [x + 2, 100]], 1.6));
-  // The front guard: ribs fanning up from the front of the floor to a curved crest.
-  const GUARD = [
-    rib([[106, 128], [114, 116], [117, 102], [112, 90]], 2.4),
-    rib([[103, 127], [109, 116], [111, 104], [107, 94]], 1.8),
+  // The hull's near side: a heavy iron plate from the back of the car to the prow, which sweeps up and forward into a
+  // crest where the demon skull sits. Molten seams cross it like the cracks in Maledictus's armour.
+  const HULL =
+    'M38 108 C56 106 80 105 100 103 C108 102 113 98 116 90 C118 84 118 76 116 70 L130 64 C129 72 129 84 127 96 C126 106 124 116 120 126 C118 131 115 134 110 135 L44 136 C40 135 38 132 37 128 Z';
+  const HULL_SHADE = 'M40 124 C60 126 86 126 110 125 C116 124 120 120 122 114 C121 122 119 130 112 134 L44 135 C40 134 39 131 39 128 Z';
+  const HULL_LIGHT = 'M40 109.5 C58 107.6 80 106.6 99 104.8 C107 104 111 100.6 114 93';
+  const SEAMS = 'M46 112 L52 118 L50 124 L56 130 M70 108 L66 114 L72 120 L69 127 M92 106 L96 113 L92 119 L98 126 M112 98 L108 106 L114 112 L110 120';
+  const RIVETS: [number, number][] = [[43, 113], [43, 130], [60, 111], [80, 109.5], [100, 107.5], [60, 131.5], [80, 131.5], [100, 131.5], [118, 104], [117, 122]];
+  // The upper rail: bone ribs from the hull up to a top rail at the rider's knee, horn spikes along it.
+  const NEAR_RIBS = [44, 56, 68, 80, 92].map((x) => rib([[x, 108], [x + 2, 98], [x + 1, 88]], 2));
+  const FAR_RIBS = [48, 60, 72, 84, 96].map((x) => rib([[x, 106], [x + 2, 96], [x + 1, 86.5]], 1.7));
+  const SPIKES = [42, 54, 66, 78, 90, 102].map((x) => `M${x - 2} 86.6 C${x - 2.4} 82 ${x - 4.4} 78 ${x - 6} 75.4 C${x - 2} 77 ${x + 0.6} 81 ${x + 2} 86 Z`).join(' ');
+  const BANNER_POLE = rib([[38, 132], [37.4, 92], [36, 46]], 2.2);
+  // Yoke pole: a column of vertebrae from under the prow out to the steed's collar.
+  const VERTEBRAE = Array.from({ length: 6 }, (_, i) => {
+    const t = i / 5;
+    return { x: 124 + t * 26, y: 132 - t * 12 - Math.sin(t * Math.PI) * 2, r: 3.6 - t * 0.7 };
+  });
+  // The nightmare: a mane of hellfire streaming back from the skull over the pole (three tongues, outer to inner).
+  const MANE = [
+    { d: 'M150 104 C142 98 132 98 122 92 C128 100 124 104 116 104 C126 110 132 108 138 114 C130 116 126 120 120 120 C132 126 144 122 152 118 Z', fill: 'fire', o: 0.9 },
+    { d: 'M150 106 C143 102 136 103 128 99 C132 105 128 108 124 108.4 C132 112 138 111 142 115 C138 118 134 119 130 120 C138 122 146 120 151 117 Z', fill: 'core', o: 0.85 },
+    { d: 'M150 108 C146 106 141 106.6 136 105 C138 108.6 136 110.6 134 111 C139 113 143 113 146 115.4 C148 114 150 112 151 111 Z', fill: 'white', o: 0.9 },
   ];
-  const BANNER_POLE = rib([[40, 128], [39, 92], [36, 50]], 2);
-  const POLE = rib([[110, 132], [132, 128], [148, 121], [154, 116]], 2.4);
-  const CHAIN = (x1: number, x2: number, sag: number) => {
+  const CHAIN = (x1: number, y1: number, x2: number, y2: number, sag: number) => {
     const n = 7;
     return Array.from({ length: n }, (_, i) => {
       const t = (i + 0.5) / n;
       const x = x1 + (x2 - x1) * t;
-      const y = 101 + 4 * sag * t * (1 - t);
-      return { x, y, a: (Math.atan2(4 * sag * (1 - 2 * t), x2 - x1) * 180) / Math.PI, v: i % 2 === 1 };
+      const y = y1 + (y2 - y1) * t + 4 * sag * t * (1 - t);
+      return { x, y, a: (Math.atan2(y2 - y1 + 4 * sag * (1 - 2 * t), x2 - x1) * 180) / Math.PI, v: i % 2 === 1 };
     });
   };
-  const CHAINS = [CHAIN(47, 71, 6), CHAIN(71, 95, 5)];
-  const SPIKES = [44, 56, 68, 80, 92, 102].map((x) => `M${x - 1.6} 99 L${x - 3} 91 L${x + 1.6} 98.4 Z`).join(' ');
+  // Harness chains from the prow to the steed's collar.
+  const TRACES = [CHAIN(124, 100, 148, 116, 3)];
 
   // Hell: cracks across the ground (outer glow and hot core), flames that leap from them when hot.
   const CRACKS = [
@@ -137,6 +158,21 @@
         <stop offset="0.6" stop-color="#6e1a14" />
         <stop offset="1" stop-color="#e0452a" />
       </linearGradient>
+      <linearGradient id="{uid}-hull" x1="0" y1="0" x2="0.3" y2="1">
+        <stop offset="0" stop-color="#4a3a3e" />
+        <stop offset="0.25" stop-color="#241a1d" />
+        <stop offset="1" stop-color="#0b0708" />
+      </linearGradient>
+      <linearGradient id="{uid}-fire" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" stop-color="#ff8a2a" />
+        <stop offset="0.55" stop-color="#e2321a" stop-opacity="0.9" />
+        <stop offset="1" stop-color="#8e0f12" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="{uid}-core" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" stop-color="#ffe9a0" />
+        <stop offset="0.6" stop-color="#ffa03a" stop-opacity="0.8" />
+        <stop offset="1" stop-color="#ff6a1f" stop-opacity="0" />
+      </linearGradient>
       <linearGradient id="{uid}-blade" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#f2f5f8" />
         <stop offset="1" stop-color="#6b7480" />
@@ -146,13 +182,14 @@
 
 {#snippet wheelArt(W: ReturnType<typeof wheel>, r: number, far: boolean)}
   <g class="spin" class:on={hot}>
-    <path d={W.spokes} fill={far ? '#8f8166' : u('bone')} stroke={LINE} stroke-width="0.5" />
-    <path d={W.studs} fill={far ? '#7c6f56' : u('bone')} stroke={LINE} stroke-width="0.5" stroke-linejoin="round" />
-    <path d={W.rim} fill={far ? '#8f8166' : u('bone')} fill-rule="evenodd" stroke={LINE} stroke-width="0.8" />
-    <path d={W.joints} fill={LINE} opacity="0.55" />
-    <circle r={r - 2} fill="none" stroke={far ? '#5e5442' : '#fff8e6'} stroke-width="0.5" stroke-dasharray="3 2" opacity="0.6" />
-    <circle r="5" fill={u('iron')} stroke={LINE} stroke-width="0.7" />
-    <circle r="1.8" fill={far ? '#7a2a10' : EMBER} />
+    <path d={W.spokes} fill={far ? '#7f735b' : u('bone')} stroke={LINE} stroke-width="0.6" />
+    <path d={W.spikes} fill={far ? '#2a2226' : u('iron')} stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
+    <path d={W.rim} fill={far ? '#1c1618' : u('iron')} fill-rule="evenodd" stroke={LINE} stroke-width="1" />
+    {#if !far}<path d="M{-(r - 1.6)} -6 A{r - 1.6} {r - 1.6} 0 0 1 -6 {-(r - 1.6)}" fill="none" stroke="#8a7f92" stroke-width="0.8" stroke-linecap="round" opacity="0.8" />{/if}
+    <path d={W.rivets} fill={far ? '#5a3a20' : '#c98a3a'} />
+    <circle r="7" fill={u('iron')} stroke={LINE} stroke-width="0.9" />
+    <circle r="4.2" fill="none" stroke={far ? '#5a1a0c' : EMBER} stroke-width="0.9" opacity="0.9" />
+    <circle r="2" fill={far ? '#7a2a10' : HOT} />
   </g>
 {/snippet}
 
@@ -205,39 +242,27 @@
 
     <!-- ragged banner on a bone pole at the back of the car -->
     {@render bones([BANNER_POLE], false)}
-    <path class="banner" d="M37 54 C28 52 18 56 6 52 L9 60 L2 64 L10 70 L4 78 C16 78 26 74 36 78 Z" fill={u('banner')} stroke="#2a0306" stroke-width="0.7" stroke-linejoin="round" />
-    <path d="M22 60 C19 62 19 67 22 68 C25 69 27 66 25 64" fill="none" stroke="#ffb347" stroke-width="0.9" stroke-linecap="round" opacity="0.85" />
-    <path d="M33 50 C31 46 33 43 36 42 C39 43 40 46 38 50 Z" fill={u('bone')} stroke={LINE} stroke-width="0.6" />
+    <path class="banner" d="M37 50 C28 48 18 52 4 48 L8 57 L0 62 L9 68 L2 77 C15 77 26 73 36 77 Z" fill={u('banner')} stroke="#2a0306" stroke-width="0.8" stroke-linejoin="round" />
+    <path d="M22 57 C18.6 59.4 18.6 65 22 66 C25.4 67 27.6 63.6 25.4 61.4" fill="none" stroke="#ffb347" stroke-width="1" stroke-linecap="round" opacity="0.9" />
+    <path d="M33 46 C31 42 33 39 36 38 C39 39 40 42 38 46 Z" fill={u('bone')} stroke={LINE} stroke-width="0.6" />
 
-    <!-- far wheel and far rail, in shade -->
+    <!-- yoke pole of vertebrae (the steed itself is in the front layer) -->
+    {#each VERTEBRAE as v, i (i)}
+      <path d="M{fmt(v.x - v.r * 1.3, v.y - v.r * 0.2)} L{fmt(v.x, v.y - v.r * 1.6)} L{fmt(v.x + v.r * 1.3, v.y - v.r * 0.2)} Z" fill={u('bone')} stroke={LINE} stroke-width="0.5" stroke-linejoin="round" />
+      <ellipse cx={v.x} cy={v.y} rx={v.r * 1.05} ry={v.r * 0.8} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
+    {/each}
+    <!-- far wheel, then the car's inside: the far wall (in shade) and the far rail, behind Shadow -->
     <g transform="translate({FAR.x} {FAR.y})">{@render wheelArt(farWheel, FAR.r, true)}</g>
+    <path d="M40 106 C60 104 84 103 104 101 C112 100 118 94 120 86 L122 126 L40 128 Z" fill="#140c0d" stroke={LINE} stroke-width="0.6" />
+    <path d="M42 112 L104 108 M42 120 L110 117" stroke="#ff5a1f" stroke-width="0.6" opacity="0.35" />
     {@render bones(FAR_RIBS, true)}
-    <path d={femur(46, 100, 104, 98, 2)} fill="#7f735b" stroke={LINE} stroke-width="0.5" />
+    <path d={femur(44, 86, 106, 84, 2.1)} fill="#7f735b" stroke={LINE} stroke-width="0.5" />
 
-    <!-- yoke pole, spectral flame reins, horned skull with burning eyes -->
-    {@render bones([POLE], false)}
-    <path class="reins" d="M114 94 C124 86 134 96 142 92 C148 90 152 96 156 102" fill="none" stroke="#ff6a2a" stroke-width="2.2" stroke-linecap="round" opacity="0.45" />
-    <path class="reins" d="M114 94 C124 86 134 96 142 92 C148 90 152 96 156 102" fill="none" stroke={HOT} stroke-width="0.8" stroke-linecap="round" stroke-dasharray="3 2" />
-    <g transform="translate(155 113)">
-      <path d="M0 -7 C-4 -13 -4 -20 1 -25 C0.4 -19 2 -14 5 -10 Z" fill="#8a7d62" stroke={LINE} stroke-width="0.5" stroke-linejoin="round" />
-      <!-- beast skull: domed cranium, long muzzle, nasal pit, teeth, a hanging jaw -->
-      <path d="M-3 6 L8 6.4 L13 8 L5 10.6 L-2 9.6 Z" fill="#c9b892" stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
-      <path d="M-8 -1 C-8 -9 -1 -11.4 5 -9.6 C9 -8.4 12 -6 15 -4.4 C17 -3.2 17.6 -1 16.4 1 L14 3.4 L11 3.4 L9.6 5.4 L3 6.4 L1 9 L-4 9 L-5 5 C-7 4 -8 2 -8 -1 Z" fill={u('bone')} stroke={LINE} stroke-width="0.7" stroke-linejoin="round" />
-      <path d="M-5 -6 C-1 -9.6 6 -9.4 11 -6" fill="none" stroke="#fffaee" stroke-width="0.7" opacity="0.8" />
-      <circle cx="1.6" cy="-3.6" r="5" fill={u('eye')} opacity={dim ? 0.4 : 1} />
-      <path d="M-1 -4.6 C0.6 -6 3.6 -5.8 4.4 -3.6 C3 -2 0.4 -2 -1 -4.6 Z" fill={GAP} />
-      <circle cx="1.8" cy="-4" r="1" fill={dim ? '#a8401a' : HOT} />
-      <path d="M12.6 -2.4 C13.6 -3 14.8 -2.4 14.6 -1.2 C13.8 -0.8 13 -1.2 12.6 -2.4 Z" fill={GAP} />
-      <path d="M10 3.4 L10.4 5.4 M12 3.4 L12.2 5 M8 4.6 L8.2 6.4 M5 5.4 L5.2 7" stroke={GAP} stroke-width="0.5" />
-      <path d="M-2 -7.4 C-10 -9 -16 -15 -14 -24 C-13 -27 -10 -28 -8 -26 C-11 -24 -11 -19 -8 -15 C-6 -12 -3 -11 1 -10.4 Z" fill={u('horn')} stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
-      <path d="M-4 -9.6 L-6 -11 M-7 -12.6 L-9.4 -13.6 M-9.6 -16.4 L-12 -16.8" stroke={LINE} stroke-width="0.4" opacity="0.7" />
-    </g>
-
-    <!-- footboard: three bones lashed side by side -->
-    <path d={femur(38, 126.5, 114, 126.5, 2.2)} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
-    <path d={femur(40, 130.6, 112, 130.6, 2)} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
-    <path d="M52 124 L52 133 M76 124 L76 133 M100 124 L100 133" stroke="#5a2a14" stroke-width="2" />
-    <path d="M52 124 L52 133 M76 124 L76 133 M100 124 L100 133" stroke="#9a5a2a" stroke-width="0.8" stroke-dasharray="1 1" />
+    <!-- axle and floor: an iron beam under three lashed bones -->
+    <path d="M40 133 L122 133" stroke={LINE} stroke-width="5" stroke-linecap="round" />
+    <path d="M40 133 L122 133" stroke="#3a3036" stroke-width="3" stroke-linecap="round" />
+    <path d={femur(38, 126.5, 118, 126.5, 2.2)} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
+    <path d={femur(40, 130.4, 116, 130.4, 2)} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
 
     {#if pose === 'sleeping'}
       <!-- a bone seat in the car for the lounging Shadow -->
@@ -254,28 +279,65 @@
 {:else}
   {@render materials()}
   <g class="chariot front" class:hot>
-    <!-- near rail: ribs, top femur with spikes, hanging chains -->
-    {@render bones(NEAR_RIBS, false)}
-    <path d={SPIKES} fill={u('horn')} stroke={LINE} stroke-width="0.5" stroke-linejoin="round" />
-    <path d={femur(42, 101, 104, 99, 2.4)} fill={u('bone')} stroke={LINE} stroke-width="0.6" />
-    {#each CHAINS as C}
+    <!-- harness chains from the prow to the collar -->
+    {#each TRACES as C}
       {#each C as l}
-        <ellipse cx={l.x} cy={l.y} rx={l.v ? 0.9 : 2} ry={l.v ? 1.5 : 1.1} transform="rotate({l.a.toFixed(1)} {l.x.toFixed(1)} {l.y.toFixed(1)})" fill="none" stroke="#4a4552" stroke-width="0.9" />
+        <ellipse cx={l.x} cy={l.y} rx={l.v ? 1 : 2.2} ry={l.v ? 1.6 : 1.2} transform="rotate({l.a.toFixed(1)} {l.x.toFixed(1)} {l.y.toFixed(1)})" fill="none" stroke="#5a5462" stroke-width="1" />
       {/each}
     {/each}
-    <!-- front guard with a horned skull boss -->
-    {@render bones(GUARD, false)}
-    <g transform="translate(113 108)">
-      <path d="M-3 -5 C-8 -9 -9 -15 -5 -19 C-5 -14 -3 -10 0 -8 Z M4 -5 C9 -8 12 -13 10 -18 C9 -14 7 -10 4 -8 Z" fill={u('horn')} stroke={LINE} stroke-width="0.5" />
-      <path d="M-5 -1 C-5 -8 6 -8 6 -1 C6 2 5 4 3.6 4.6 L3.6 7.6 L-2.6 7.6 L-2.6 4.6 C-4 4 -5 2 -5 -1 Z" fill={u('bone')} stroke={LINE} stroke-width="0.7" />
-      <circle cx="-1.4" cy="-1" r="1.5" fill={GAP} /><circle cx="2.6" cy="-1" r="1.5" fill={GAP} />
-      <circle cx="-1.4" cy="-1" r="0.7" fill={EMBER} /><circle cx="2.6" cy="-1" r="0.7" fill={EMBER} />
-      <path d="M-1 7.6 L-1 5.6 M0.6 7.6 L0.6 5.6 M2.2 7.6 L2.2 5.6" stroke={GAP} stroke-width="0.5" />
+    <!-- upper rail: bone ribs, a top rail at the rider's knee, horn spikes -->
+    {@render bones(NEAR_RIBS, false)}
+    <path d={SPIKES} fill={u('horn')} stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
+    <path d={femur(40, 87.6, 106, 85.6, 2.6)} fill={u('bone')} stroke={LINE} stroke-width="0.7" />
+    <!-- the hull: iron plate, shade, molten seams, rivets, a bone trim along the top -->
+    <path d={HULL} fill={u('hull')} stroke={LINE} stroke-width="1.2" stroke-linejoin="round" />
+    <path d={HULL_SHADE} fill="#050304" opacity="0.6" />
+    <g class="seams" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d={SEAMS} stroke="#ff3a1a" stroke-width="2.4" opacity={dim ? 0.15 : 0.35} />
+      <path d={SEAMS} stroke={hot ? HOT : '#ff8a3a'} stroke-width="0.9" opacity={dim ? 0.5 : 0.95} />
     </g>
-    <!-- near wheel, bladed hub -->
+    {#each RIVETS as [x, y] (`${x} ${y}`)}<circle cx={x} cy={y} r="1.3" fill="#6a5a62" stroke={LINE} stroke-width="0.5" />{/each}
+    <path d={HULL_LIGHT} fill="none" stroke="#9a8a96" stroke-width="0.9" stroke-linecap="round" opacity="0.75" />
+    <path d={femur(38, 107.6, 104, 103.4, 2.3)} fill={u('bone')} stroke={LINE} stroke-width="0.7" />
+    <!-- the prow: a great horned demon skull with burning eyes -->
+    <g transform="translate(123 76)">
+      <path d="M-6 -6 C-14 -10 -18 -20 -14 -30 C-12 -24 -8 -18 -2 -14 Z" fill={u('horn')} stroke={LINE} stroke-width="0.8" stroke-linejoin="round" />
+      <path d="M5 -7 C14 -12 19 -22 16 -33 C13 -26 9 -19 3 -15 Z" fill={u('horn')} stroke={LINE} stroke-width="0.8" stroke-linejoin="round" />
+      <path d="M-10 -2 C-10 -15 11 -16 12 -2 C12 4 9.6 8 7 9 L7 14 L-5 14 L-5 9 C-8 8 -10 4 -10 -2 Z" fill={u('bone')} stroke={LINE} stroke-width="1" stroke-linejoin="round" />
+      <path d="M-7 -8 C-3 -12.6 4 -12.6 8 -9" fill="none" stroke="#fffaee" stroke-width="0.8" opacity="0.8" />
+      <path d="M-8 -4 L-1 -1.4 L-2 2 C-5 3 -7.6 1.6 -8 -4 Z M10 -4 L3 -1.4 L4 2 C7 3 9.6 1.6 10 -4 Z" fill={GAP} />
+      <circle class="eye" cx="-3.6" cy="0" r="3.4" fill={u('eye')} opacity={dim ? 0.4 : 1} />
+      <circle class="eye" cx="5.6" cy="0" r="3.4" fill={u('eye')} opacity={dim ? 0.4 : 1} />
+      <circle cx="-3.6" cy="0.2" r="0.9" fill={dim ? '#a8401a' : HOT} /><circle cx="5.6" cy="0.2" r="0.9" fill={dim ? '#a8401a' : HOT} />
+      <path d="M0 4 L1 6.6 L2 4 Z" fill={GAP} />
+      <path d="M-3.4 14 L-3.4 10.4 M-0.6 14 L-0.6 10 M2.2 14 L2.2 10 M5 14 L5 10.4" stroke={GAP} stroke-width="0.7" />
+    </g>
+    <!-- the nightmare in front of the prow: its fire mane streams back over the yoke -->
+    <g class="mane" transform="translate(-3 2)">
+      {#each MANE as f, i (i)}<path d={f.d} fill={f.fill === 'white' ? HOT : u(f.fill)} opacity={f.o} style="animation-delay: {-i * 0.21}s" />{/each}
+    </g>
+    <g transform="translate(151 113) scale(1.2)">
+      <!-- collar: an iron ring round the neck, spiked -->
+      <path d="M-9 6 C-10 0 -9 -5 -6 -8 L-3 -6 C-5 -2 -5 2 -4 6 Z" fill={u('iron')} stroke={LINE} stroke-width="0.6" />
+      <path d="M-8 -6 L-12 -9 L-7.4 -3.4 Z M-9.4 1 L-14 1 L-9.2 3.4 Z" fill={u('horn')} stroke={LINE} stroke-width="0.4" />
+      <!-- beast skull: domed cranium, long muzzle, nasal pit, teeth, a hanging jaw; a long swept horn -->
+      <path d="M-3 6 L8 6.4 L13 8 L5 10.6 L-2 9.6 Z" fill="#c9b892" stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
+      <path d="M-8 -1 C-8 -9 -1 -11.4 5 -9.6 C9 -8.4 12 -6 15 -4.4 C17 -3.2 17.6 -1 16.4 1 L14 3.4 L11 3.4 L9.6 5.4 L3 6.4 L1 9 L-4 9 L-5 5 C-7 4 -8 2 -8 -1 Z" fill={u('bone')} stroke={LINE} stroke-width="0.7" stroke-linejoin="round" />
+      <path d="M-5 -6 C-1 -9.6 6 -9.4 11 -6" fill="none" stroke="#fffaee" stroke-width="0.7" opacity="0.8" />
+      <circle class="eye" cx="1.6" cy="-3.6" r="5.4" fill={u('eye')} opacity={dim ? 0.4 : 1} />
+      <path d="M-1 -4.6 C0.6 -6 3.6 -5.8 4.4 -3.6 C3 -2 0.4 -2 -1 -4.6 Z" fill={GAP} />
+      <circle cx="1.8" cy="-4" r="1" fill={dim ? '#a8401a' : HOT} />
+      <path d="M12.6 -2.4 C13.6 -3 14.8 -2.4 14.6 -1.2 C13.8 -0.8 13 -1.2 12.6 -2.4 Z" fill={GAP} />
+      <path d="M14.8 -0.4 C17 0.4 18 2 17.4 3.6" fill="none" stroke="#ff8a3a" stroke-width="0.6" opacity={dim ? 0.3 : 0.8} />
+      <path d="M10 3.4 L10.4 5.4 M12 3.4 L12.2 5 M8 4.6 L8.2 6.4 M5 5.4 L5.2 7" stroke={GAP} stroke-width="0.5" />
+      <path d="M-2 -7.4 C-10 -9 -16 -15 -14 -24 C-13 -27 -10 -28 -8 -26 C-11 -24 -11 -19 -8 -15 C-6 -12 -3 -11 1 -10.4 Z" fill={u('horn')} stroke={LINE} stroke-width="0.6" stroke-linejoin="round" />
+      <path d="M-4 -9.6 L-6 -11 M-7 -12.6 L-9.4 -13.6 M-9.6 -16.4 L-12 -16.8" stroke={LINE} stroke-width="0.4" opacity="0.7" />
+    </g>
+
+    <!-- near wheel on the axle end, bladed hub -->
     <g transform="translate({NEAR.x} {NEAR.y})">
       {@render wheelArt(nearWheel, NEAR.r, false)}
-      <path d="M4 -1.6 L18 -3 C22 -2 24 0 25 2 C20 1 14 1.6 4 1.6 Z" fill={u('blade')} stroke={LINE} stroke-width="0.5" />
+      <path d="M6 -2 L22 -3.6 C27 -2.6 30 0 31 2.6 C25 1.4 17 2 6 2 Z" fill={u('blade')} stroke={LINE} stroke-width="0.6" />
     </g>
     <!-- foreground rock lip with cracks -->
     <path d="M-30 176 C10 172 40 178 80 176 C120 174 150 178 192 172 L192 190 L-30 190 Z" fill="#070404" />
@@ -300,8 +362,13 @@
     transform-origin: 100% 0;
     animation: wave 1.8s ease-in-out infinite alternate;
   }
-  .reins {
-    animation: flicker 0.8s ease-in-out infinite alternate;
+  .mane path {
+    transform-box: fill-box;
+    transform-origin: 100% 50%;
+    animation: blaze 0.9s ease-in-out infinite alternate;
+  }
+  .eye {
+    animation: flicker 1.3s ease-in-out infinite alternate;
   }
   @keyframes spin {
     to {
@@ -330,7 +397,13 @@
   }
   @keyframes flicker {
     to {
-      opacity: 0.35;
+      opacity: 0.55;
+    }
+  }
+  @keyframes blaze {
+    to {
+      transform: scale(1.08, 0.9);
+      opacity: 0.7;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -338,7 +411,8 @@
     .embers circle,
     .flames path,
     .banner,
-    .reins {
+    .mane path,
+    .eye {
       animation: none;
     }
   }
