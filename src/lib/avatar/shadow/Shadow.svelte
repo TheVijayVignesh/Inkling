@@ -129,6 +129,8 @@
   <g transform="translate(80 171) scale({k}) translate(-80 -171)">
   {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined} data-tint={tint ? shadowItem(outfit.mount)?.id : undefined}><Mount pose={ride.pose} layer="back" {flare} /></g></g>{/if}
   <g transform={ride ? `translate(0 ${ride.lift.toFixed(2)})` : undefined}>
+  <!-- Astride (the fox): the rider rocks gently about the seat in time with the fox's tail sway. -->
+  <g class:rock={ride?.astride} style={ride?.astride ? `transform-origin: ${P.pelvis[0]}px ${P.pelvis[1] + 7}px` : undefined}>
   {#if aura}<Aura color={aura} {box} {flare} {uid} />{/if}
   {#if prop === 'throne'}<BoneThrone />{/if}
 
@@ -168,6 +170,7 @@
   {@render leg('near')}
   {@render arm('near', Weapon && P.weapon !== null ? Weapon : null, 'main')}
   </g>
+  </g>
   {#if Mount && ride}<g clip-path="url(#{uid}-frame)"><g filter={tint ? `url(#${uid}-tint)` : undefined}><Mount pose={ride.pose} layer="front" {flare} /></g></g>{/if}
   </g>
 </svg>
@@ -181,6 +184,23 @@
   /* Dark mode: no backdrop shape; a faint cool rim glow keeps the dark figure readable in any scene. */
   :global(:root[data-mode='dark']) .shadow {
     filter: drop-shadow(0 0 1.5px rgb(190 215 255 / 0.55)) drop-shadow(0 0 6px rgb(150 185 255 / 0.18));
+  }
+  .rock {
+    transform-box: view-box;
+    animation: rock 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes rock {
+    from {
+      transform: rotate(-1.6deg);
+    }
+    to {
+      transform: rotate(1.6deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rock {
+      animation: none;
+    }
   }
   /* Limbs on the far side sit in shade. */
   .far {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../../src/lib/avatar/catalog';
 import { SHADOW_CATALOG, SHADOW_SETS } from '../../src/lib/avatar/shadow/catalog';
-import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, contactY, fullSet, mountSet, onCloud, resolvePose } from '../../src/lib/avatar/shadow/poses';
+import { ATTACKS, BASE, REST, RIDE, VICTORY, attackFrames, attackPoseAt, fullSet, mountSet, onCloud, resolvePose, restY } from '../../src/lib/avatar/shadow/poses';
 import { reach, skeleton, LEN } from '../../src/lib/avatar/shadow/rig';
 import { SHADOW_FRAMES, SHADOW_SCENES } from '../../src/lib/avatar/art/portrait';
 import { BODY_TILT, HOLDS, RIGS, heldAnchor, heldMotion, type Hold } from '../../src/lib/avatar/art/rig';
@@ -174,8 +174,8 @@ describe('Shadow mounts', () => {
         for (const pose of POSES) {
           const p = resolvePose(pose, riding(s, w));
           expect(p.ride).toMatchObject({ set: s, pose, scale: RIDE[s].scale });
-          // The lowest contact (soles, a kneeling knee or the seat) sits exactly on the deck.
-          expect(contactY(p) + p.ride!.lift).toBeCloseTo(RIDE[s].deck[pose], 5);
+          // The lowest contact (soles, a kneeling knee or the seat), or the seat when astride, sits exactly on the deck.
+          expect(restY(p) + p.ride!.lift).toBeCloseTo(RIDE[s].deck[pose], 5);
           // The head stays in the 160 × 180 frame after the scene scale (ground point 80, 171).
           const k = 1.04 * p.ride!.scale;
           const headY = 171 + (skeleton(p).head.y + p.ride!.lift - 171) * k;
