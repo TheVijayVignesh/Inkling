@@ -3,6 +3,7 @@
   import type { QuestionAttempt } from '../grading/attempt.svelte';
   import { hintCap } from '../progress/engine';
   import AskClarify from './AskClarify.svelte';
+  import { PROXY } from '../hosting';
 
   let { attempt }: { attempt: QuestionAttempt } = $props();
   $effect(() => void attempt.loadClarifications());
@@ -13,4 +14,5 @@
   };
 </script>
 
-<AskClarify target={{ kind: 'question', id: attempt.question.id }} history={attempt.clarifications} {costEffect} ondelivered={(c) => attempt.addClarification(c)} />
+<!-- The tutor needs the grading proxy; a build without one (src/lib/hosting.ts) leaves it out. -->
+{#if PROXY}<AskClarify target={{ kind: 'question', id: attempt.question.id }} history={attempt.clarifications} {costEffect} ondelivered={(c) => attempt.addClarification(c)} />{/if}

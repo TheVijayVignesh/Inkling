@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
+    "build:subpath": "VITE_BASE=/inkling/ VITE_INKLING_PROXY=off INKLING_RUNTIMES=cdn INKLING_OUT_DIR=dist/inkling vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.proxy.json",
     "test": "vitest run",

@@ -3,6 +3,7 @@
 // carries everything. An empty snapshot is never sent by itself, so a fresh browser cannot overwrite a good backup.
 import { exportSnapshot, importSnapshot, isEmptySnapshot, backupEnabled, ago, rememberRestore } from './backup';
 import { onDataChange } from './db';
+import { PROXY } from '../hosting';
 import { validateSnapshot, type Snapshot, type SnapshotCounts } from './snapshot';
 
 export const DEBOUNCE_MS = 3000;
@@ -95,6 +96,8 @@ export class BackupState {
   }
 
   private async request(path: string, init?: RequestInit): Promise<Response> {
+    // A build without the proxy (src/lib/hosting.ts) never calls it.
+    if (!PROXY) throw new Unreachable('No backup server in this hosted version');
     let res: Response;
     try {
       res = await this.deps.fetch(path, { ...init, signal: AbortSignal.timeout(REQUEST_MS) });
@@ -136,7 +139,7 @@ export class BackupState {
   async restore(snap: Snapshot) {
     clearTimeout(this.timer);
     const current = await this.deps.snapshot();
-    if (!isEmptySnapshot(current) && !(await this.run())) throw new Error(`${this.lastError ?? 'Could not back up the current progress first'}. Nothing was changed`);
+    if (PROXY && !isEmptySnapshot(current) && !(await this.run())) throw new Error(`${this.lastError ?? 'Could not back up the current progress first'}. Nothing was changed`);
     await this.deps.replace(validateSnapshot(snap));
     rememberRestore(snap);
   }

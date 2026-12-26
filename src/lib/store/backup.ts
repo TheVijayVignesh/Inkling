@@ -2,6 +2,7 @@
 // localStorage keys, replacing local data with a snapshot, and restoring on a browser that has nothing. Sending
 // snapshots to the backup server and the status shown in Settings are in backup.svelte.ts.
 import { emptyWardrobe } from '../avatar/wardrobe';
+import { PROXY } from '../hosting';
 import { ID_STORES, LOCAL_KEYS, SNAPSHOT_SCHEMA, canonicalJson, snapshotCounts, validateSnapshot, type Snapshot } from './snapshot';
 import { notifyProgressChange, openProgressDB, type ProgressDB } from './db';
 
@@ -22,9 +23,10 @@ const storage = (): Storage | null => {
 
 /**
  * Automated browsers (Playwright) neither back up nor restore, so tests that expect an empty start keep it; the backup
- * test opts in by setting this key.
+ * test opts in by setting this key. A build without the proxy (src/lib/hosting.ts) has no backup server at all.
  */
 export function backupEnabled(): boolean {
+  if (!PROXY) return false;
   return !(globalThis.navigator?.webdriver && storage()?.getItem(E2E_OPT_IN) !== '1');
 }
 
