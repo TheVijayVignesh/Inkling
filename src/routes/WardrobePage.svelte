@@ -5,6 +5,7 @@
   // any track; nothing here changes XP, levels, grading or unlocks. State is said in words, never colour alone.
   import { InkButton, Mascot, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { wardrobe } from '../lib/avatar/wardrobe.svelte';
@@ -402,11 +403,12 @@
 <TopBar><HeaderProgress /></TopBar>
 <main data-testid="wardrobe">
   <h1 class="display">Wardrobe</h1>
+  <TourButton />
   <p class="lead">Dress up your character, save outfits, and shop in the Market. Earn 1 Ink Drop for every 10 XP, in any track. Looks only: XP, levels, unlocks and grading never change.</p>
 
   <div class="layout">
     <div class="aside">
-      <div class="switch" role="radiogroup" aria-label="Character">
+      <div class="switch" role="radiogroup" aria-label="Character" data-tour="wardrobe-characters">
         {#each CHARACTERS as c (c)}
           <label class="choice" class:selected={active === c}>
             <input type="radio" name="wardrobe-character" value={c} checked={active === c} data-testid="char-{c}" onchange={() => choose(c)} />
@@ -416,7 +418,7 @@
         {/each}
       </div>
       <section class="center" aria-label="Preview" bind:this={stage}>
-        <div class="stage" class:scened={!!shown.scene} data-testid="wardrobe-preview">
+        <div class="stage" class:scened={!!shown.scene} data-testid="wardrobe-preview" data-tour="wardrobe-preview">
           {#if wardrobe.loaded}
             {#key shownKey}
               <div class="figure">
@@ -495,12 +497,12 @@
       <p class="sr" role="status" aria-live="polite" data-testid="wardrobe-status">{status}</p>
     </div>
 
-    <div class="shop" bind:this={market} id="market">
+    <div class="shop" bind:this={market} id="market" data-tour="market">
       {#if wardrobe.error || !wardrobe.loaded}
         <PaperPanel title="Market" level={2}><p class="loading">{wardrobe.error ? 'Items are unavailable.' : 'Loading items…'}</p></PaperPanel>
       {:else}
         <PaperPanel title="Market" level={2}>
-          <div class="wallet">
+          <div class="wallet" data-tour="market-balance">
             <p class="balance" data-testid="wardrobe-balance"><strong>{balance}</strong> Ink Drops to spend</p>
             <p class="owned-count" data-testid="owned-count">{ownedCount} of {forChar(active).length} {CHARACTER_NAMES[active]} items owned</p>
           </div>

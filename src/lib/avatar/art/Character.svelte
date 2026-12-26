@@ -3,13 +3,20 @@
   // big shoes, kerchief, curled tip), redrawn with a gloss, a ground shadow, a knotted kerchief and thumbed gloves,
   // and built from slots so wardrobe items can be worn (rig.ts, art/items). Deliberately distinct from existing
   // characters: no horns, no bow tie, no white face mask, no ink drips, no sepia. Static and decorative (aria-hidden).
+  // The tour's guide moves it: `motion` (gesture.ts) replaces the pose's rig and limb curves for one moment of a
+  // walk or a gesture (with its face: where the eyes look, the mouth, a blink), `effects` false leaves out the
+  // pose's corner marks and `spotlight` false the dark-mode disc behind it; `pose` then only picks the face.
+  // `view` "back" is the same drop seen from behind (the tour's guide turning to a door): no face, the kerchief's
+  // knot at the nape, the backs of the gloves, the heels of the shoes, and the curl and gloss on the other side.
   import type { Snippet } from 'svelte';
   import type { MascotPose } from '../../home/model';
   import { itemById, type Outfit } from '../catalog';
   import { INK, MOUTH, TONGUE, W } from './colors';
   import { RIGS, anchorTransform, heldAnchor, heldMotion, type Anchor } from './rig';
+  import type { BodyMotion } from './gesture';
   import { ITEM_ART } from './items';
   import Glove from './base/Glove.svelte';
+  import PointGlove from './base/PointGlove.svelte';
   import Shoe from './base/Shoe.svelte';
   import Kerchief from './base/Kerchief.svelte';
   import Nightcap from './base/Nightcap.svelte';
@@ -18,10 +25,26 @@
   import { BODY_COLOURS } from './looks';
   import { RED, REWARD } from './colors';
 
-  let { pose = 'idle', size = 96, outfit = {} }: { pose?: MascotPose; size?: number; outfit?: Outfit } = $props();
+  let {
+    pose = 'idle',
+    size = 96,
+    outfit = {},
+    motion: moving,
+    effects: marksShown = true,
+    spotlight = true,
+    view = 'front',
+  }: { pose?: MascotPose; size?: number; outfit?: Outfit; motion?: BodyMotion; effects?: boolean; spotlight?: boolean; view?: 'front' | 'back' } = $props();
+  const back = $derived(view === 'back');
+  /** From behind, what leans one way leans the other (the curl, the gloss), and a glove shows its other side. */
+  const mirror = $derived(back ? 'translate(160 0) scale(-1 1)' : undefined);
+  const turned = (a: Anchor): Anchor => (back ? { ...a, flip: !a.flip } : a);
+  /** The moving face (the tour's guide); undefined for the still poses, which draw their own. */
+  const live = $derived(moving?.face);
+  /** The eyes, and a little of the whole face, shift the way the guide is looking. */
+  const gaze = $derived((live?.look ?? 0) * 3);
 
   const BODY = 'M80 20 C80 20 38 64 38 98 A42 42 0 0 0 122 98 C122 64 80 20 80 20 Z';
-  const rig = $derived(RIGS[pose]);
+  const rig = $derived(moving?.rig ?? RIGS[pose]);
   // Unique per instance: many mascots share a page, and gradient/clip ids must not collide.
   const uid = $props.id();
 
@@ -135,6 +158,25 @@
 {#snippet glove()}
   {#if Gloves}<Gloves />{:else}<Glove />{/if}
 {/snippet}
+{#snippet heel()}
+  <!-- a shoe from behind: the round back of it and the heel block -->
+  <ellipse cx="0" cy="-1" rx="10.5" ry="7.5" fill={INK} />
+  <rect x="-8" y="1" width="16" height="6.5" rx="2" fill={INK} />
+  <path d="M-6 -4 Q0 -7 6 -4" fill="none" stroke={W} stroke-width="1.2" stroke-linecap="round" opacity="0.55" />
+{/snippet}
+{#snippet knot()}
+  <!-- the kerchief from behind: its band round the neck and the knot with two short ends -->
+  <path d="M-21 -1 Q0 7 21 -1" fill="none" stroke={INK} stroke-width="9" stroke-linecap="round" />
+  <path d="M-21 -1 Q0 7 21 -1" fill="none" stroke={REWARD} stroke-width="5" stroke-linecap="round" />
+  <g fill={REWARD} stroke={INK} stroke-width="2" stroke-linejoin="round">
+    <path d="M-2 5 L-9 18 L-1 14 Z" />
+    <path d="M2 5 L9 17 L1 13 Z" />
+    <circle cx="0" cy="4" r="4.5" />
+  </g>
+{/snippet}
+{#snippet pointer()}
+  {#if moving?.point}<PointGlove />{:else}{@render glove()}{/if}
+{/snippet}
 {#snippet neck()}
   {#if Neck}<Neck />{:else}<Kerchief />{/if}
 {/snippet}
@@ -146,7 +188,32 @@
 {/snippet}
 
 {#snippet face()}
-  {#if pose === 'idle'}
+  {#if pose === 'idle' && live}
+    <!-- the guide's face: the idle one, with eyes that look and blink and a mouth that opens and shuts -->
+    {#if live.blink}
+      <path d="M55 82 Q66 91 77 82" fill="none" stroke={lineW} stroke-width="4.5" stroke-linecap="round" />
+      <path d="M83 82 Q94 91 105 82" fill="none" stroke={lineW} stroke-width="4.5" stroke-linecap="round" />
+    {:else if live.oh}
+      <!-- falling: the eyes wide, the pupils small in the middle of them -->
+      {@render white(65, 81, 13.5, 18)}
+      {@render white(95, 81, 13.5, 18)}
+      <circle cx="66" cy="83" r="4.6" fill={INK} />
+      <circle cx="96" cy="83" r="4.6" fill={INK} />
+      <circle cx="67.6" cy="81.4" r="1.6" fill={W} />
+      <circle cx="97.6" cy="81.4" r="1.6" fill={W} />
+    {:else}
+      {@render white(66, 82, 12, 16)}
+      {@render white(94, 82, 12, 16)}
+      {@render pupil(68 + gaze, 85)}
+      {@render pupil(96 + gaze, 85)}
+    {/if}
+    {#if live.oh}
+      <ellipse cx="80" cy="108" rx="5" ry="6.5" fill={MOUTH} stroke={lineW} stroke-width="2.5" />
+    {:else}
+      <path d="M62 102 Q80 {110 + 16 * live.mouth} 98 102 Q80 {105 + 4 * live.mouth} 62 102 Z" fill={MOUTH} stroke={lineW} stroke-width="2.5" stroke-linejoin="round" />
+      {#if live.mouth > 0.3}<ellipse cx="80" cy={106 + 7 * live.mouth} rx={6.5 * live.mouth} ry={3.5 * live.mouth} fill={TONGUE} />{/if}
+    {/if}
+  {:else if pose === 'idle'}
     {@render white(66, 82, 12, 16)}
     {@render white(94, 82, 12, 16)}
     {@render pupil(68, 85)}
@@ -206,6 +273,7 @@
 
 <svg
   class="mascot"
+  class:bare={!spotlight}
   viewBox="0 0 160 180"
   width={size}
   height={(size * 180) / 160}
@@ -235,16 +303,20 @@
       <ellipse class="glow" cx="80" cy="92" rx="60" ry="72" fill="url(#{uid}-glow)" style="animation-delay: {glintDelay}ms" data-metal-glow />
     {/if}
     <!-- legs, shoes, arms -->
-    {#if pose === 'cheering'}
+    {#if moving}
+      {@render limbs(moving.legs)}
+    {:else if pose === 'cheering'}
       {@render limbs('M72 136 C64 148 54 150 46 146 M88 136 C96 148 106 150 114 146')}
     {:else if pose === 'fighting'}
       {@render limbs('M70 136 C64 150 54 158 46 164 M90 136 C96 150 106 158 114 164')}
     {:else}
       {@render limbs('M72 136 C71 150 68 157 65 162 M88 136 C90 150 94 157 97 162')}
     {/if}
-    {@render at(rig.footL, shoe)}
-    {@render at(rig.footR, shoe)}
-    {#if pose === 'idle'}
+    {@render at(rig.footL, back ? heel : shoe)}
+    {@render at(rig.footR, back ? heel : shoe)}
+    {#if moving}
+      {@render limbs(moving.arms)}
+    {:else if pose === 'idle'}
       {@render limbs('M42 104 C24 104 22 120 38 124 M118 102 C134 96 138 78 134 64')}
     {:else if pose === 'cheering'}
       {@render limbs('M42 100 C28 86 22 66 28 48 M118 100 C132 86 138 66 132 48')}
@@ -258,8 +330,10 @@
 
     <!-- curl (hidden under any hat, and the nightcap), body, gloss, face -->
     {#if !Hat && pose !== 'sleeping'}
-      <path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={INK} stroke-width={colour ? 7.5 : 5} stroke-linecap="round" />
-      {#if colour}<path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={bodyFill} stroke-width="3.5" stroke-linecap="round" />{/if}
+      <g transform={mirror}>
+        <path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={INK} stroke-width={colour ? 7.5 : 5} stroke-linecap="round" />
+        {#if colour}<path d="M80 24 C82 10 98 6 100 16 C101 24 91 26 91 19" fill="none" stroke={bodyFill} stroke-width="3.5" stroke-linecap="round" />{/if}
+      </g>
     {/if}
     {#if metal}
       <defs>
@@ -297,14 +371,22 @@
       <!-- the outline again on top, so the glint never softens the comic edge -->
       <path d={BODY} fill="none" stroke={INK} stroke-width="3" />
     {/if}
-    <path d="M44 104 C42 90 46 76 53 66" fill="none" stroke={W} stroke-width="3" stroke-linecap="round" opacity="0.35" />
-    <circle cx="45" cy="113" r="1.8" fill={W} opacity="0.35" />
-    {@render face()}
-    {@render marks()}
+    <g transform={mirror}>
+      <path d="M44 104 C42 90 46 76 53 66" fill="none" stroke={W} stroke-width="3" stroke-linecap="round" opacity="0.35" />
+      <circle cx="45" cy="113" r="1.8" fill={W} opacity="0.35" />
+    </g>
+    {#if back}
+      <!-- nothing on the back of the head -->
+    {:else if live}
+      <g transform="translate({gaze * 0.8} 0)">{@render face()}{@render marks()}</g>
+    {:else}
+      {@render face()}
+      {@render marks()}
+    {/if}
 
     <!-- slots -->
-    {@render at(rig.eyes, eyewear)}
-    {@render at(rig.neck, neck)}
+    {#if !back}{@render at(rig.eyes, eyewear)}{/if}
+    {@render at(rig.neck, back ? knot : neck)}
     {@render at(rig.head, hat)}
     {#if heldAt && Held}
       <g transform={anchorTransform(heldAt)} data-held={hold}>
@@ -315,8 +397,8 @@
         {/key}
       </g>
     {/if}
-    {@render at(rig.handL, glove)}
-    {@render at(rig.handR, glove)}
+    {@render at(turned(rig.handL), glove)}
+    {@render at(turned(rig.handR), pointer)}
     {#if metal && sparkles}
       <g data-metal-sparkles>
         {#each SPARKS as [x, y, k, ms], i (i)}
@@ -338,8 +420,10 @@
   </g>
 
   <!-- effects: a light halo first (dark mode only) so they stay visible outside the spotlight -->
-  <g class="halo">{@render effects()}</g>
-  {@render effects()}
+  {#if marksShown}
+    <g class="halo">{@render effects()}</g>
+    {@render effects()}
+  {/if}
 </svg>
 
 <style>
@@ -355,6 +439,10 @@
       radial-gradient(rgb(0 0 0 / 0.18) 20%, transparent 22%) 0 0 / 8px 8px,
       radial-gradient(ellipse 50% 46% at 50% 54%, var(--reward) 98%, transparent 100%);
     border-radius: 50%;
+  }
+  /* Where the page is the backdrop (the tour's guide), no disc. */
+  :global(:root[data-mode='dark']) .mascot.bare {
+    background: none;
   }
   .halo {
     display: none;

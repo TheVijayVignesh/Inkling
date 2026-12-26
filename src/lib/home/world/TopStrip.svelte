@@ -32,7 +32,7 @@
   {/if}
 {/snippet}
 
-<section class="strip" data-state={state} data-testid="continue-strip" aria-label="Continue and today">
+<section class="strip" data-state={state} data-testid="continue-strip" data-tour="strip" aria-label="Continue and today">
   {#if state === 'fresh'}
     <div class="hello">
       <span class="who" aria-hidden="true"><Mascot pose="idle" size={40} scenery={false} /></span>

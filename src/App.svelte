@@ -21,6 +21,8 @@
   import DoorTransition from './lib/home/world/DoorTransition.svelte';
   import { doorway } from './lib/home/world/doorway.svelte';
   import { pendingGrades } from './lib/grading/llm/pending.svelte';
+  import TourLayer from './lib/tour/TourLayer.svelte';
+  import { tour } from './lib/tour/tour.svelte';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
   // Answers saved as "pending grading" are graded in the background once a provider is available.
@@ -248,6 +250,8 @@
 {#if doorway.current}
   {#key doorway.current.n}<DoorTransition visit={doorway.current} />{/key}
 {/if}
+<!-- Inky's tour: also above the router, so it stays up while it takes the learner from page to page. -->
+{#if tour.active}<TourLayer />{/if}
 
 <style>
   .route-state {

@@ -76,7 +76,7 @@
     <a
       class="plate-link"
       href="#/track?track={t.id}"
-      data-testid="island-{t.id}"
+      data-testid="island-{t.id}" data-tour="plate-{t.id}"
       aria-current={here ? 'location' : undefined}
       onclick={(e) => onchoose?.(e)}
       onpointerenter={() => onhot?.(true)}
@@ -85,6 +85,6 @@
       onblur={() => onhot?.(false)}>{@render body()}</a
     >
   {:else}
-    <span class="plate-link" data-testid="island-{t.id}">{@render body()}</span>
+    <span class="plate-link" data-testid="island-{t.id}" data-tour="plate-{t.id}">{@render body()}</span>
   {/if}
 </li>

@@ -4,6 +4,7 @@
   import { track } from '../lib/track.svelte';
   import { InkButton, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import QuestionBody from '../lib/lesson/QuestionBody.svelte';
   import SnippetView from '../lib/lesson/SnippetView.svelte';
@@ -121,7 +122,8 @@
 
 <TopBar><HeaderProgress /></TopBar>
 <main>
-  <h1 class="display">Review</h1>
+  <h1 class="display" data-tour="review-head">Review</h1>
+  <TourButton />
   {#if error && !current}
     {@render failed('start the review')}
   {:else if !session}

@@ -145,3 +145,40 @@ export function trailOrder<T extends { id: string }>(tracks: readonly T[]): T[] 
   };
   return [...tracks].sort((a, b) => rank(a.id) - rank(b.id));
 }
+
+/** The islands suggested to a newcomer, best first (the strip offers the same two). */
+export const FIRST_ISLANDS: readonly string[] = ['py', 'js'];
+
+export interface NextStep {
+  /** True for a learner with nothing started: "Get started" rather than "Get back into it". */
+  fresh: boolean;
+  href: string;
+  /** What the link leads to, in a few words. */
+  note: string;
+}
+
+/**
+ * Where the learner goes next, by the same rule as the strip's main link in each of its states: a newcomer to the
+ * first suggested island in this build, mid-track to Continue, after a cleared track to its reviews or the next
+ * island, and with everything cleared to whatever is due.
+ */
+export function nextStep(tracks: readonly MapTrack[], currentId: string | null, s: LearnerSummary): NextStep {
+  const state = stripState(tracks, currentId, s);
+  const cur = tracks.find((t) => t.id === currentId);
+  const due = tracks.filter((t) => t.reviewsDue > 0);
+  const plural = (n: number) => `${n} ${n === 1 ? 'review' : 'reviews'} due`;
+  if (state === 'mid' && cur && s.continueTo) return { fresh: false, href: s.continueTo.href, note: `${cur.name} · Stage ${s.continueTo.stage} · ${s.continueTo.title}` };
+  if (state === 'review' && cur) {
+    if (cur.reviewsDue > 0) return { fresh: false, href: `#/review?track=${cur.id}`, note: `${cur.name} · ${plural(cur.reviewsDue)}` };
+    const next = nextIsland(tracks, cur.id)?.track;
+    return { fresh: false, href: `#/track?track=${next?.id ?? cur.id}`, note: next ? `On to ${next.name}` : `${cur.name}, cleared` };
+  }
+  if (state === 'all') {
+    if (due.length) return { fresh: false, href: `#/review?track=${due[0].id}`, note: `${due[0].name} · ${plural(due[0].reviewsDue)}` };
+    if (s.daily && !s.daily.done) return { fresh: false, href: s.daily.href, note: 'The daily challenge' };
+    return { fresh: false, href: '#/gallery/bosses', note: 'The boss gallery, for a rematch' };
+  }
+  const live = tracks.filter((t) => t.available);
+  const first = FIRST_ISLANDS.map((id) => live.find((t) => t.id === id)).find((t) => !!t) ?? live[0];
+  return { fresh: true, href: first ? `#/track?track=${first.id}` : '#/', note: first ? `${first.name}: ${first.id === 'py' ? 'the gentlest start' : 'a good place to start'}` : 'Pick any island' };
+}

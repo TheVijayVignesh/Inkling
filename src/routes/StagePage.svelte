@@ -4,6 +4,7 @@
   import { ComicBadge, InkButton, LockNote, PaperPanel } from '../lib/ui';
   import InlineText from '../lib/lesson/InlineText.svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { questionAccess, stageOverview, stageRequirement, type StageConcept, type StageOverview } from '../lib/progress/engine';
@@ -120,9 +121,10 @@
     <p class="box" role="status">Loading…</p>
   {:else}
     {@const st = ov.stage}
-    <header class="head">
+    <header class="head" data-tour="stage-head">
       <p class="kicker">Stage {n} of 4</p>
       <h1 class="display">{STAGE_TITLES[n]}</h1>
+      <TourButton />
     </header>
 
     <PaperPanel title="Status" level={2} locked={!st.unlocked} data-testid="stage-status">

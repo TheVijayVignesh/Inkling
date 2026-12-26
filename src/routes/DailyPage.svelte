@@ -3,6 +3,7 @@
   // It counts like any other answer for mastery and XP, and never blocks progression.
   import { InkButton, PaperPanel, ComicBadge } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import QuestionBody from '../lib/lesson/QuestionBody.svelte';
   import { progress } from '../lib/progress/progress.svelte';
@@ -53,6 +54,7 @@
 <TopBar><HeaderProgress /></TopBar>
 <main>
   <h1 class="display">Daily challenge</h1>
+  <TourButton />
   {#if error}
     <p role="alert" class="box">Could not load today's challenge: {error}</p>
   {:else if !ready}

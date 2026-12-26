@@ -13,7 +13,7 @@
   import { landmarkRect, type Camera } from './layout';
   import { DOOR_MS } from './doors';
   import { makeTravel, travelAt, type Travel } from './travel';
-  import { sharpener } from './sharpen';
+  import { travelSharpener } from './sharpen';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, poseAt, stillTime, type Pose } from './motion';
   import { P_BADGE_FLIP, P_PLATE_SCALE, P_RIVER_D, P_SPOTS, P_WORLD, PHONE_DOLPHINS, PHONE_TIMELINES, phoneGround, phonePieces } from './phone';
@@ -139,7 +139,7 @@
     const tr = makeTravel(id, P_SPOTS[id], { s, x: 0, y: 0 }, { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
     arriveMs = ms;
     // What the camera flies into is laid out at the size it has on screen, so it stays sharp (sharpen.ts).
-    const sharp = sharpener(box.querySelector<HTMLElement>('.world')!, id, tr.focus, tr.from.s);
+    const sharp = travelSharpener(box.querySelector<HTMLElement>('.world')!, tr, tr.from);
     // The door layer mounts now (hidden); the move starts on the frame after.
     onselect?.(id, { skipped: false, travel: tr });
     const t0 = await frame();
@@ -148,7 +148,7 @@
       if (!going) return;
       const at = travelAt(tr, now);
       live = at.cam;
-      sharp.to(at.cam.s, { x: at.cam.x, y: at.cam.y, w: vw / at.cam.s, h: innerHeight / at.cam.s });
+      sharp.at(at.cam);
       labelsAlpha = at.labels;
       castAlpha = at.cast;
       if (at.t < 1) requestAnimationFrame(step);

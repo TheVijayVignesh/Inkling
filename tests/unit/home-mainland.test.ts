@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DOLPHIN_SPOTS, FISH_SPOTS, RESIDENTS, SHOAL_SPOTS } from '../../src/lib/home/world/cast';
 import { inRect, inside, nearest, pointAt, samples, type Pt, type Rect } from '../../src/lib/home/world/geometry';
 import { badgeRects, CORE, fitCamera, focusRect, keepOut, landmarkRect, plateRect, SAFE, shapeOf, SPOTS, visibleRect, WORLD, zoomCamera } from '../../src/lib/home/world/layout';
@@ -778,5 +778,166 @@ describe('mainland map: staying sharp on the way in', async () => {
         expect(sizes.size, `${id} ${w}x${h}`).toBeLessThan(25);
       }
     }
+  });
+});
+
+describe('mainland map: the sharpener on the map\'s pieces', async () => {
+  const { sharpener, stepFor, travelSharpener } = await import('../../src/lib/home/world/sharpen');
+  type Travel = import('../../src/lib/home/world/travel').Travel;
+
+  // A stand-in for the map's elements (these tests run without a browser): inline styles, parents and the few
+  // lookups the sharpener makes, answered by selector. Whether zoom really leaves a box in place is the browser's
+  // to say; `zoomWorks` false stands for an engine where it does not.
+  class Style {
+    left = '';
+    top = '';
+    transform = '';
+    transformOrigin = '';
+    willChange = '';
+    zoom = '';
+    constructor(left = '', top = '') {
+      this.left = left;
+      this.top = top;
+    }
+    setProperty(k: 'zoom', v: string) {
+      this[k] = v;
+    }
+    removeProperty(k: 'zoom') {
+      this[k] = '';
+    }
+  }
+  class El {
+    style: Style;
+    one: Record<string, El> = {};
+    all: Record<string, El[]> = {};
+    constructor(public parentElement: El | null, left = '', top = '') {
+      this.style = new Style(left, top);
+    }
+    querySelector(sel: string) {
+      return this.one[sel] ?? null;
+    }
+    querySelectorAll(sel: string) {
+      return this.all[sel] ?? [];
+    }
+    getAnimations() {
+      return [];
+    }
+  }
+  class Svg extends El {
+    width = { baseVal: { value: 160 } };
+    zoomWorks = true;
+    getBoundingClientRect() {
+      return { left: 100 + (!this.zoomWorks && this.style.zoom ? 40 : 0), top: 50, width: 160, height: 122 };
+    }
+  }
+  const styles = () => ({ willChange: '', transform: 'none' });
+  beforeAll(() => {
+    vi.stubGlobal('SVGSVGElement', Svg);
+    vi.stubGlobal('getComputedStyle', styles);
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  const FOCUS = { x: 500, y: 300 };
+  const EVERYWHERE = { x: -1e6, y: -1e6, w: 2e6, h: 2e6 };
+  /** A landmark at the focus, one world layer, the mascot, and a looping piece at each of `at`. */
+  const map = (at: [number, number][] = [[520, 310]]) => {
+    const world = new El(null);
+    const lm = new El(world, '500px', '300px');
+    const body = new Svg(new El(lm), '-80px', '-90px');
+    const layer = new Svg(world, '-460px', '-190px');
+    const mascot = new El(world, '456px', '206.5px');
+    const pcs = at.map(([x, y]) => new El(world, `${x}px`, `${y}px`));
+    const trees = pcs.map((pc) => (pc.one[':scope > svg'] = new Svg(pc, '-6px', '-20px')));
+    world.one = { '[data-landmark="py"]': lm, ':scope > .mascot': mascot };
+    world.all = { ':scope > svg.layer': [layer], '.pieces > .pc:not(.drift)': pcs };
+    lm.one = { '.lm-body > svg': body };
+    const all = [body, layer, mascot, ...trees];
+    const was = all.map((el) => ({ ...el.style }));
+    return { world: world as unknown as HTMLElement, body, layer, mascot, trees, untouched: () => expect(all.map((el) => ({ ...el.style }))).toEqual(was) };
+  };
+  const placed = (z: number, x: number, y: number) => ({ left: '0', top: '0', zoom: String(z), transform: `scale(${1 / z}) translate(${x}px, ${y}px)` });
+
+  it('lays each piece out larger at the place it had, steps it with the camera, and puts every style back', () => {
+    const m = map();
+    const sharp = sharpener(m.world, 'py', FOCUS, 0.9);
+    const z = stepFor(0.9);
+    expect(m.body.style).toMatchObject(placed(z, -80, -90));
+    expect(m.layer.style).toMatchObject(placed(z, -460, -190));
+    expect(m.mascot.style).toMatchObject(placed(z, 456, 206.5));
+    expect(m.trees[0].style).toMatchObject(placed(z, -6, -20));
+    sharp.to(8, EVERYWHERE);
+    expect(m.body.style).toMatchObject(placed(stepFor(8), -80, -90));
+    sharp.off();
+    m.untouched();
+  });
+
+  it('leaves a piece outside the view at the size it had', () => {
+    const m = map([[520, 310], [700, 310]]);
+    const sharp = sharpener(m.world, 'py', FOCUS, 1);
+    sharp.to(8, { x: 400, y: 200, w: 200, h: 200 });
+    expect(m.trees.map((t) => t.style.zoom)).toEqual([String(stepFor(8)), String(stepFor(1))]);
+    sharp.off();
+    m.untouched();
+  });
+
+  it('does nothing where zoom moves the box', () => {
+    const m = map();
+    m.body.zoomWorks = false;
+    const sharp = sharpener(m.world, 'py', FOCUS, 1);
+    m.untouched();
+    sharp.to(8, EVERYWHERE);
+    sharp.off();
+    m.untouched();
+  });
+
+  it('does nothing, and leaves the map as it was, if setting up fails', () => {
+    const m = map();
+    vi.stubGlobal('getComputedStyle', () => {
+      throw new Error('not here');
+    });
+    try {
+      const sharp = sharpener(m.world, 'py', FOCUS, 1);
+      m.untouched();
+      sharp.to(8, EVERYWHERE);
+      sharp.off();
+      m.untouched();
+    } finally {
+      vi.stubGlobal('getComputedStyle', styles);
+    }
+  });
+
+  it('a second one on the same map takes the pieces over from the first, which is then a no-op', () => {
+    const m = map();
+    const first = sharpener(m.world, 'py', FOCUS, 4);
+    const second = sharpener(m.world, 'py', FOCUS, 1);
+    expect(m.body.style).toMatchObject(placed(stepFor(1), -80, -90));
+    expect(m.layer.style).toMatchObject(placed(stepFor(1), -460, -190));
+    first.to(8, EVERYWHERE);
+    first.off();
+    expect(m.body.style).toMatchObject(placed(stepFor(1), -80, -90));
+    second.off();
+    m.untouched();
+  });
+
+  it('takes a piece over afresh when the map has written its style again, and puts back what the map wrote', () => {
+    const m = map();
+    const sharp = sharpener(m.world, 'py', FOCUS, 1);
+    m.mascot.style = new Style('470px', '200px');
+    sharp.to(8, EVERYWHERE);
+    expect(m.mascot.style).toMatchObject(placed(stepFor(8), 470, 200));
+    m.mascot.style = new Style('480px', '210px');
+    sharp.off();
+    expect({ ...m.mascot.style }).toEqual({ ...new Style('480px', '210px') });
+  });
+
+  it('for a travel, the view is what the window shows, wherever the page is scrolled to', () => {
+    // A phone map scrolled 400 px up the window: the piece is on screen, but past a window's height from the map's top.
+    const m = map([[200, 950]]);
+    const tr = { id: 'py', focus: { x: 200, y: 1000 }, box: { x: 0, y: -400 }, W: 390, H: 800 } as Travel;
+    const sharp = travelSharpener(m.world, tr, { s: 1, x: 0, y: 0 });
+    sharp.at({ s: 2, x: 0, y: 300 });
+    expect(m.trees[0].style.zoom).toBe(String(stepFor(2)));
+    sharp.off();
+    m.untouched();
   });
 });

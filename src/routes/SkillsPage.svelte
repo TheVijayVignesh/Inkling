@@ -2,6 +2,7 @@
   // Skill map page: the metro map (also on the home page) and the achievements.
   import { PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import MetroMap from '../lib/skills/MetroMap.svelte';
   import { progress } from '../lib/progress/progress.svelte';
@@ -14,12 +15,13 @@
 <TopBar><HeaderProgress /></TopBar>
 <main>
   <h1 class="display">Skill map</h1>
+  <TourButton />
   {#if progress.error && !snap}
     <p role="alert" class="box">Could not load progress: {progress.error}</p>
   {:else if !snap}
     <p class="box" role="status">Loading…</p>
   {:else}
-    <PaperPanel title="Concepts" level={2}>
+    <PaperPanel title="Concepts" level={2} data-tour="skills-concepts">
       <MetroMap />
     </PaperPanel>
 

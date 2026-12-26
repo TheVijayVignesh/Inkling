@@ -4,6 +4,7 @@
   // the screen: one column, then two, then a side column beside a main one. Quotas and dev links live in Settings.
   import { InkButton, PaperPanel, ComicBadge, Mascot } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import BossList from '../lib/boss/BossList.svelte';
@@ -104,10 +105,11 @@
 </TopBar>
 
 <main>
-  <div class="track-head">
+  <div class="track-head" data-tour="track-head">
     <a class="back" href="#/" data-testid="back-to-map"><span aria-hidden="true">←</span> World map</a>
     <h1 class="display" data-testid="track-title">{TRACK_LABELS[track.current]}</h1>
     <p class="blurb">{TRACK_BLURBS[track.current]}</p>
+    <TourButton />
   </div>
 
   {#if error}
@@ -118,7 +120,7 @@
   <div class="hgrid">
     <div class="hside">
       <div class="h-cont">
-        <PaperPanel title="Continue" class="hero" data-testid="continue">
+        <PaperPanel title="Continue" class="hero" data-testid="continue" data-tour="track-continue">
           <div class="hero-body">
             <div class="mascot-col">
               <Mascot {pose} size={104} portrait />
@@ -166,7 +168,7 @@
         </PaperPanel>
       </div>
       <div class="h-today">
-        <PaperPanel title="Today" class="today">
+        <PaperPanel title="Today" class="today" data-tour="track-today">
           <ul class="checklist">
             <li>
               <span class="box" class:done={lessonToday} aria-hidden="true">{lessonToday ? '✓' : ''}</span>
@@ -225,7 +227,7 @@
         </PaperPanel>
       </div>
       <div class="h-boss">
-        <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} compact data-testid="boss-gallery">
+        <PaperPanel title="Boss gallery" level={2} locked={!bossUnlocked} compact data-testid="boss-gallery" data-tour="track-bosses">
           {#if pack?.issues.length}
             <BossList issues={pack.issues} unlocked={bossUnlocked} />
           {:else}
@@ -236,7 +238,7 @@
     </div>
     <div class="hmain">
       <div class="h-path">
-        <PaperPanel title="Your path" level={2} data-testid="your-path">
+        <PaperPanel title="Your path" level={2} data-testid="your-path" data-tour="track-path">
           {#if pack}<PathTrack {pack} {snap} {target} primer={primerFirst} />{:else}<p class="prose" role="status">Loading…</p>{/if}
         </PaperPanel>
       </div>

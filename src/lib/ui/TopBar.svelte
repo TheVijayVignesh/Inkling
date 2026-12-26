@@ -36,7 +36,7 @@
   {#if devTools.unlockAll}<span class="dev-flag" data-testid="dev-unlock-flag">Dev: all unlocked</span>{/if}
   {#if children}<div class="slot">{@render children()}</div>{/if}
   {#if ready}
-    <a class="drops" href="#/wardrobe" data-testid="ink-drops" title="Ink Drops: 1 for every 10 XP. Spend them in the Market." aria-label="Ink Drops: {wardrobe.balance}. Open the wardrobe">
+    <a class="drops" href="#/wardrobe" data-testid="ink-drops" data-tour="drops" title="Ink Drops: 1 for every 10 XP. Spend them in the Market." aria-label="Ink Drops: {wardrobe.balance}. Open the wardrobe">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={drop} fill="currentColor" /></svg>
       <span>{wardrobe.balance}</span>
     </a>
@@ -47,7 +47,7 @@
       <span>0</span>
     </span>
   {/if}
-  <button type="button" class="gear" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
+  <button type="button" class="gear" data-tour="settings" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <path
         fill="currentColor"

@@ -10,7 +10,9 @@
 // The size goes up in steps of STEP, to the first step at or above what the camera needs, not on every frame: a
 // redraw of a large screen is the costly part, and this asks for about twenty over the whole way in rather than one
 // per frame (two hundred at 120 Hz).
-import type { Rect } from './geometry';
+import { inRect, type Rect } from './geometry';
+import { visibleRect, type Camera } from './layout';
+import type { Travel } from './travel';
 
 export interface Sharpener {
   /** Draw the pieces for a camera of scale `s` (CSS pixels per world unit) showing the world rect `view`. */
@@ -102,7 +104,42 @@ function apply(p: Piece, z: number) {
   p.el.style.transform = `scale(${1 / z}) translate(${p.tx}px, ${p.ty}px)`;
 }
 
+/**
+ * Read where `p` sits, and what to put back. Reads only: every piece is read before any is changed, so the browser
+ * works its styles out once, not once per piece.
+ */
+function read(p: Piece, world: HTMLElement) {
+  p.left = p.el.style.left;
+  p.top = p.el.style.top;
+  p.tx = px(p.left);
+  p.ty = px(p.top);
+  if (p.el instanceof SVGSVGElement) {
+    const [cx, cy] = carried(p.el, world);
+    p.tx = snapped(cx, p.tx);
+    p.ty = snapped(cy, p.ty);
+  }
+}
+
+/** Take `p` over: its own left and top are zeroed (`apply` makes them a translation). */
+function hold(p: Piece) {
+  const { style } = p.el;
+  style.left = '0';
+  style.top = '0';
+  style.transformOrigin = '0 0';
+  // Its own picture, rasterised at its laid-out size (not at whatever scale the world was last drawn at).
+  style.willChange = 'transform';
+  p.z = 0;
+}
+
+/**
+ * Whether `p` still carries what `hold` wrote. The map may write an element's whole style again while the camera
+ * moves (the mascot's place follows the current track), and then nothing of this file's is left on it.
+ */
+const held = (p: Piece) => p.el.style.willChange !== '';
+
 function clear(p: Piece) {
+  // Not held (never taken over, or written again by the map since): it is already as the map wants it.
+  if (!held(p)) return;
   p.el.style.removeProperty('zoom');
   p.el.style.transform = '';
   p.el.style.transformOrigin = '';
@@ -113,76 +150,108 @@ function clear(p: Piece) {
 
 const NONE: Sharpener = { to() {}, off() {} };
 
+/** The sharpener at work on each map: one at a time (see `sharpener`). */
+const active = new WeakMap<HTMLElement, Sharpener>();
+
 /**
  * A sharpener for the way into (or back from) the landmark `id`, whose door is centred on `focus` (world units),
  * starting from a camera of scale `s`. `world` is the map's `.world` element. Takes in the still layers (ground,
  * river, front scenery), the landmark with its moving parts, the mascot and the looping pieces near the door.
- * Returns a no-op where CSS zoom does not behave as above (checked once, on the landmark).
+ * A sharpener still at work on the same map (the way back, when the way in starts during it) is put back first, and
+ * is a no-op from then on. Returns a no-op where CSS zoom does not behave as above (checked once, on the landmark),
+ * or if anything goes wrong here: staying sharp is a nicety, and the way in must go on without it.
  */
 export function sharpener(world: HTMLElement, id: string, focus: { x: number; y: number }, s: number): Sharpener {
+  active.get(world)?.off();
   const pieces: Piece[] = [];
-  const add = (el: El | null, at: Piece['at'] = null): Piece | null => {
-    if (!el) return null;
-    const p: Piece = { el, at, left: el.style.left, top: el.style.top, tx: px(el.style.left), ty: px(el.style.top), z: 0 };
-    if (el instanceof SVGSVGElement) {
-      const [cx, cy] = carried(el, world);
-      p.tx = snapped(cx, p.tx);
-      p.ty = snapped(cy, p.ty);
-    }
-    el.style.left = '0';
-    el.style.top = '0';
-    el.style.transformOrigin = '0 0';
-    // Its own picture, rasterised at its laid-out size (not at whatever scale the world was last drawn at).
-    el.style.willChange = 'transform';
-    pieces.push(p);
-    return p;
+  const add = (el: El | null, at: Piece['at'] = null) => {
+    if (el) pieces.push({ el, at, left: '', top: '', tx: 0, ty: 0, z: 0 });
   };
-  const lm = world.querySelector<HTMLElement>(`[data-landmark="${id}"]`);
-  const body = lm?.querySelector<SVGSVGElement>('.lm-body > svg') ?? null;
-  if (!body) return NONE;
-  const z0 = stepFor(s);
+  const near = (x: number, y: number) => Math.abs(x - focus.x) < REACH && Math.abs(y - focus.y) < REACH;
+  try {
+    const lm = world.querySelector<HTMLElement>(`[data-landmark="${id}"]`);
+    const body = lm?.querySelector<SVGSVGElement>('.lm-body > svg') ?? null;
+    if (!body) return NONE;
+    add(body);
+    for (const el of lm!.querySelectorAll<SVGElement>('.lm-body > .part > svg')) add(el);
+    for (const el of world.querySelectorAll<SVGElement>(':scope > svg.layer')) add(el);
+    for (const pc of world.querySelectorAll<HTMLElement>('.pieces > .pc:not(.drift)')) {
+      const x = px(pc.style.left);
+      const y = px(pc.style.top);
+      if (near(x, y)) add(pc.querySelector<SVGElement>(':scope > svg'), [x, y]);
+    }
+    const mascot = world.querySelector<HTMLElement>(':scope > .mascot');
+    if (mascot) {
+      const x = px(mascot.style.left);
+      const y = px(mascot.style.top);
+      if (near(x, y)) add(mascot, [x, y]);
+    }
+    // Every read first (see `read`), then the changes.
+    const before = body.getBoundingClientRect();
+    for (const p of pieces) read(p, world);
+    const z0 = stepFor(s);
 
-  // Does zoom plus the scale back leave a box where it was? (Not in every engine; if not, leave the map as it is.)
-  const before = body.getBoundingClientRect();
-  const first = add(body)!;
-  apply(first, z0 * 2);
-  const after = body.getBoundingClientRect();
-  const moved = Math.max(Math.abs(after.left - before.left), Math.abs(after.top - before.top), Math.abs(after.width - before.width), Math.abs(after.height - before.height));
-  // Allow for the rounding above (under a world pixel and a half, at the scale the map is shown at now).
-  const unit = before.width / (body.width.baseVal.value || 1);
-  if (!(moved < 1.5 * unit + 0.5)) {
-    clear(first);
+    // Does zoom plus the scale back leave a box where it was? (Not in every engine; if not, leave the map as it is.)
+    const first = pieces[0];
+    hold(first);
+    apply(first, z0 * 2);
+    const after = body.getBoundingClientRect();
+    const moved = Math.max(Math.abs(after.left - before.left), Math.abs(after.top - before.top), Math.abs(after.width - before.width), Math.abs(after.height - before.height));
+    // Allow for the rounding above (under a world pixel and a half, at the scale the map is shown at now).
+    const unit = before.width / (body.width.baseVal.value || 1);
+    if (!(moved < 1.5 * unit + 0.5)) {
+      clear(first);
+      return NONE;
+    }
+    for (const p of pieces) {
+      if (p !== first) hold(p);
+      apply(p, z0);
+    }
+  } catch {
+    for (const p of pieces) clear(p);
     return NONE;
   }
 
-  for (const el of lm!.querySelectorAll<SVGElement>('.lm-body > .part > svg')) add(el);
-  for (const el of world.querySelectorAll<SVGElement>(':scope > svg.layer')) add(el);
-  for (const pc of world.querySelectorAll<HTMLElement>('.pieces > .pc:not(.drift)')) {
-    const x = px(pc.style.left);
-    const y = px(pc.style.top);
-    if (Math.abs(x - focus.x) < REACH && Math.abs(y - focus.y) < REACH) add(pc.querySelector<SVGElement>(':scope > svg'), [x, y]);
-  }
-  const mascot = world.querySelector<HTMLElement>(':scope > .mascot');
-  if (mascot) {
-    const x = px(mascot.style.left);
-    const y = px(mascot.style.top);
-    if (Math.abs(x - focus.x) < REACH && Math.abs(y - focus.y) < REACH) add(mascot, [x, y]);
-  }
-  for (const p of pieces) apply(p, z0);
-
-  return {
+  let on = true;
+  const sharp: Sharpener = {
     to(scale, view) {
+      if (!on) return;
       const z = stepFor(scale);
       for (const p of pieces) {
-        if (p.at) {
-          const [x, y] = p.at;
-          if (x < view.x - MARGIN || x > view.x + view.w + MARGIN || y < view.y - MARGIN || y > view.y + view.h + MARGIN) continue;
+        if (p.at && !inRect(view, p.at[0], p.at[1], MARGIN)) continue;
+        // Written again by the map since: taken over afresh, from where it has been put now.
+        if (!held(p)) {
+          read(p, world);
+          hold(p);
         }
         apply(p, z);
       }
     },
     off() {
+      if (!on) return;
+      on = false;
       for (const p of pieces) clear(p);
     },
+  };
+  active.set(world, sharp);
+  return sharp;
+}
+
+export interface TravelSharpener {
+  /** Draw the pieces for the camera `c` (every frame while it moves). */
+  at(c: Camera): void;
+  /** Put everything back as it was (once the camera rests). */
+  off(): void;
+}
+
+/**
+ * The sharpener for the travel `tr`, from the camera `c` on: the one way both maps start, step and stop it. The view
+ * is what the window shows: the camera's origin is the map's top-left (`tr.box`), wherever the page is scrolled to.
+ */
+export function travelSharpener(world: HTMLElement, tr: Travel, c: Camera): TravelSharpener {
+  const sharp = sharpener(world, tr.id, tr.focus, c.s);
+  return {
+    at: (c) => sharp.to(c.s, visibleRect({ s: c.s, x: c.x - tr.box.x / c.s, y: c.y - tr.box.y / c.s }, tr.W, tr.H)),
+    off: () => sharp.off(),
   };
 }

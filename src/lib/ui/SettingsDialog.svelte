@@ -13,6 +13,7 @@
   import { CHARACTERS, CHARACTER_NAMES } from '../avatar/wardrobe';
   import { backup } from '../store/backup.svelte';
   import { validateSnapshot, type Snapshot } from '../store/snapshot';
+  import { clearRuntimeCaches, formatBytes, listRuntimeCaches, type RuntimeCacheReport } from '../runner/runtimeCache';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
   let confirming = $state(false);
@@ -106,6 +107,31 @@
     void backup.refreshPoints();
     const t = setInterval(() => tick++, 30_000);
     return () => clearInterval(t);
+  });
+
+  // Downloaded runtimes: read again each time the dialog opens; clearing needs no confirm (it only costs a re-download).
+  let runtimeCache = $state<RuntimeCacheReport | null>(null);
+  let clearingCache = $state(false);
+  let cacheMessage = $state('');
+  const anyCached = $derived(runtimeCache?.runtimes.some((r) => r.stored) ?? false);
+
+  async function refreshRuntimeCache() {
+    runtimeCache = await listRuntimeCaches();
+  }
+
+  async function clearCache() {
+    clearingCache = true;
+    cacheMessage = '';
+    const removed = await clearRuntimeCaches();
+    await refreshRuntimeCache();
+    clearingCache = false;
+    cacheMessage = removed > 0 && !anyCached ? 'Cleared. They download again the next time you run code.' : 'Could not clear everything: this browser refused. Try again, or clear site data in the browser.';
+  }
+
+  $effect(() => {
+    if (!open) return;
+    cacheMessage = '';
+    void refreshRuntimeCache();
   });
 
   async function resetWardrobe() {
@@ -267,6 +293,28 @@
     {:else}
       <p class="hint">No restore points yet.</p>
     {/if}
+  </fieldset>
+
+  <fieldset data-tour="clear-cache">
+    <legend>Downloaded runtimes</legend>
+    <p class="hint first">The Python runtime and the C and C++ compiler are downloaded the first time you run code and kept in this browser, so the next run starts at once.</p>
+    <ul class="runtimes" data-testid="runtime-cache" aria-label="Stored runtimes">
+      {#each runtimeCache?.runtimes ?? [] as r (r.id)}
+        <li data-runtime={r.id} data-stored={r.stored}>{r.label}: {r.stored ? formatBytes(r.bytes) : 'not downloaded'}</li>
+      {/each}
+    </ul>
+    <div class="row">
+      <InkButton variant="secondary" data-testid="clear-cache" disabled={clearingCache || !anyCached} aria-describedby="clear-cache-why" onclick={clearCache}>
+        {clearingCache ? 'Clearing…' : 'Clear cache'}
+      </InkButton>
+    </div>
+    {#if runtimeCache && !runtimeCache.available}
+      <p class="hint" id="clear-cache-why">This browser does not let the page keep downloads (a private window, or storage is blocked), so there is nothing to clear.</p>
+    {:else if runtimeCache && !anyCached && !clearingCache}
+      <p class="hint" id="clear-cache-why">Nothing is stored right now.</p>
+    {/if}
+    <p class="hint" role="status" aria-live="polite" data-testid="clear-cache-status">{cacheMessage}</p>
+    <p class="hint">Your progress, wardrobe and settings are not touched.</p>
   </fieldset>
 
   <p class="prose more">Motion follows your device's reduced-motion setting.</p>
@@ -488,6 +536,19 @@
     padding: 6px 0;
     border-top: var(--border-thin) solid var(--line);
     font-size: 14px;
+  }
+  .runtimes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+  }
+  .runtimes li {
+    padding: 4px 0;
+    border-top: var(--border-thin) solid var(--line);
+  }
+  .runtimes li:last-child {
+    border-bottom: var(--border-thin) solid var(--line);
   }
   .error {
     margin: 8px 0 0;

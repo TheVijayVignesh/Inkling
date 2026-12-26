@@ -5,6 +5,7 @@
   import { track, trackOf, TRACK_LABELS } from '../lib/track.svelte';
   import { InkButton, PaperPanel, ComicBadge, LockNote } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { questionAccess, type Access } from '../lib/progress/engine';
@@ -132,7 +133,7 @@
 {/snippet}
 
 {#snippet checksSection()}
-    <section class="checks" aria-labelledby="checks-h">
+    <section class="checks" aria-labelledby="checks-h" data-tour="lesson-checks">
       <svelte:element this={stepped ? 'h3' : 'h2'} id="checks-h" class="display section-title">Checks</svelte:element>
       {#each checks as q, j (q.id)}
         {@const i = j + firstCheck - 1}
@@ -175,11 +176,12 @@
     </PaperPanel>
   {:else}
     {#if chapter}<ChapterStrip {pack} {concept} lessonId={lesson.id} chapterTitle="Ch {chapter.n} · {chapter.title}" />{/if}
-    <header class="lesson-head">
+    <header class="lesson-head" data-tour="lesson-head">
       <p class="kicker">
         {TRACK_LABELS[lang]} · Stage {concept.stage} · {STAGE_TITLES[concept.stage]}{#if chapter} · Chapter {chapter.n}: {chapter.title}{/if} · Lesson
       </p>
       <h1 class="display">{concept.title}</h1>
+      <TourButton />
     </header>
 
     {#if stepped}
@@ -227,7 +229,7 @@
     {@render checksSection()}
     {/if}
 
-    <PaperPanel title="Progress" level={2} compact>
+    <PaperPanel title="Progress" level={2} compact data-tour="lesson-progress">
       <p class="progress" aria-live="polite" data-testid="lesson-progress">
         <ComicBadge tone={solvedCount === questions.length ? 'reward' : 'plain'}>{solvedCount} of {questions.length} solved</ComicBadge>
         {#if nextLesson}<a href="#/lesson?id={nextLesson.id}" data-testid="next-lesson">Next lesson: {nextLesson.title} →</a>{/if}

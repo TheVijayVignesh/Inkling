@@ -14,7 +14,7 @@
   const trackless = $derived(ALL_TRACKS.has(router.path));
 </script>
 
-<div class="stats" data-testid="header-stats">
+<div class="stats" data-testid="header-stats" data-tour="stats">
   {#if s}
     {#if !trackless}
       {#if progress.tracks.length > 1}<a class="track" href="#/track?track={track.current}" data-testid="header-track">{TRACK_LABELS[track.current]}</a>{/if}

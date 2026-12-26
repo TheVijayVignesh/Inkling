@@ -13,6 +13,7 @@
   import PhoneMap from '../lib/home/world/PhoneMap.svelte';
   import TopStrip from '../lib/home/world/TopStrip.svelte';
   import NavStreak from '../lib/home/world/NavStreak.svelte';
+  import AboutSection from '../lib/home/about/AboutSection.svelte';
   import { doorway } from '../lib/home/world/doorway.svelte';
   import { DOOR_MS } from '../lib/home/world/doors';
   import { continueToFrom, currentTrackId, mapTrackFrom, summaryFrom } from '../lib/home/world/adapter';
@@ -142,6 +143,9 @@
   const phone = $derived(width < PHONE_BELOW);
 
   // The map starts its travel into the island's door and the door layer follows it (or goes straight in when skipped).
+  const toAbout = () =>
+    document.getElementById('about')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
   const select = (id: string, how: { skipped: boolean; travel?: Travel }) => {
     try {
       sessionStorage.setItem(KEYS, viaKeys ? '1' : '0');
@@ -182,24 +186,32 @@
 <main class="home" class:phone>
   <h1 class="visually-hidden">Your map</h1>
   {#if ready}
-    <TopStrip {tracks} {currentId} {summary} />
-    <div class="frame" data-testid="world-map">
-      {#if phone}
-        <PhoneMap {tracks} {currentId} {pose} onselect={select} />
-      {:else}
-        <MainlandMap {tracks} {currentId} {pose} onselect={select} />
-      {/if}
+    <!-- The map's screen: strip and map fill the window, as before. What the place is follows below it. -->
+    <div class="screen">
+      <TopStrip {tracks} {currentId} {summary} />
+      <div class="frame" data-testid="world-map" data-tour="map">
+        {#if phone}
+          <PhoneMap {tracks} {currentId} {pose} onselect={select} />
+        {:else}
+          <MainlandMap {tracks} {currentId} {pose} onselect={select} />
+        {/if}
+      </div>
+      <button type="button" class="what display" data-testid="about-hint" onclick={toAbout}>What is this place? <span aria-hidden="true">↓</span></button>
     </div>
+    <AboutSection {tracks} {currentId} {summary} />
   {:else if progress.error && !loaded}
     <p class="load-error" role="alert">Your map could not be loaded: {progress.error}. Reload the page to try again.</p>
   {:else}
-    <div class="strip-wait" aria-hidden="true"></div>
-    <div class="frame wait" data-testid="map-loading"><p role="status" class="visually-hidden">Loading your map…</p></div>
+    <div class="screen">
+      <div class="strip-wait" aria-hidden="true"></div>
+      <div class="frame wait" data-testid="map-loading"><p role="status" class="visually-hidden">Loading your map…</p></div>
+    </div>
   {/if}
 </main>
 
 <style>
-  .home {
+  .screen {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: calc(100dvh - 60px);
@@ -207,9 +219,36 @@
     box-sizing: border-box;
     padding: 0 18px 18px 12px;
   }
-  .home.phone {
+  .home.phone .screen {
     height: auto;
     padding: 0;
+  }
+  /* The tab at the map's foot that leads down to the description. */
+  .what {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    z-index: 2;
+    translate: -50% 0;
+    padding: 7px 16px 4px;
+    font-size: 21px;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--panel);
+    border: var(--border) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    cursor: pointer;
+  }
+  .what:hover {
+    translate: -50% 2px;
+  }
+  .home.phone .what {
+    position: static;
+    display: block;
+    margin: 14px auto 0;
+    translate: none;
   }
   .home.phone .frame {
     border-width: 4px 0 0;

@@ -4,6 +4,8 @@
   import { track, trackOf } from '../lib/track.svelte';
   import { InkButton, LockNote, PaperPanel } from '../lib/ui';
   import TopBar from '../lib/ui/TopBar.svelte';
+  import TourButton from '../lib/tour/TourButton.svelte';
+  import { tour } from '../lib/tour/tour.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import Workspace from '../lib/ide/Workspace.svelte';
   import BossArena from '../lib/boss/BossArena.svelte';
@@ -72,7 +74,8 @@
         repo = await loader.loadRepo(track.current, issue.repoId);
         runs = await store.bossRuns(issue.id);
         const active = [...runs].reverse().find((r) => r.endedAt === null);
-        if (active && runId === null && unlocked) openFight(active, false);
+        // Not during the tour: it only shows the page, and resuming a fight would record in its run.
+        if (active && runId === null && unlocked && !tour.active) openFight(active, false);
       }
       ready = true;
     } catch (e) {
@@ -194,14 +197,15 @@
           </PaperPanel>
         {/if}
       {:else}
-        <div class="hero">
+        <div class="hero" data-tour="boss-hero">
           <header class="head">
             <p class="kicker">Boss · Stage 4</p>
             <h1 class="display">{issue.title}</h1>
+            <TourButton />
           </header>
           <BossSprite art={artFor(issue.art)} size={170} loopIdle />
         </div>
-        <PaperPanel title="The fight" level={2} locked={!unlocked} data-testid="boss-intro">
+        <PaperPanel title="The fight" level={2} locked={!unlocked} data-testid="boss-intro" data-tour="boss-intro">
           <p class="prose">
             A bug report about a codebase you haven't seen. Investigate it in The Study: find where it goes wrong, trace how the bad value
             flows, then explain the root cause, plan the fix and describe a test that would catch it.

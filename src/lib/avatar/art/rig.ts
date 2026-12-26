@@ -23,6 +23,8 @@ export interface Anchor {
   rot?: number;
   s?: number;
   flip?: boolean;
+  /** A horizontal scale on top of `s` and `flip` (a shoe turning from outward to the way it walks: gesture.ts). */
+  sx?: number;
 }
 
 export interface PoseRig {
@@ -60,7 +62,7 @@ export const LAYERS = [
 ] as const;
 
 export function anchorTransform(a: Anchor): string {
-  return `translate(${a.x} ${a.y}) rotate(${a.rot ?? 0}) scale(${(a.flip ? -1 : 1) * (a.s ?? 1)} ${a.s ?? 1})`;
+  return `translate(${a.x} ${a.y}) rotate(${a.rot ?? 0}) scale(${(a.flip ? -1 : 1) * (a.s ?? 1) * (a.sx ?? 1)} ${a.s ?? 1})`;
 }
 
 const STANDING = { footL: { x: 60, y: 165, rot: 4, flip: true }, footR: { x: 101, y: 165, rot: 4 } };

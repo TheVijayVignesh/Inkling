@@ -8,6 +8,7 @@
   // side, read left to right, three to five at a time as the room grows, with numbered markers above as the outline.
   import { onMount, tick, type Snippet } from 'svelte';
   import { loadStepProgress, saveStepProgress } from './stepProgress';
+  import { tour } from '../tour/tour.svelte';
   import { PaperPanel, InkButton } from '../ui';
   import InlineText from './InlineText.svelte';
   import GuessStep from './GuessStep.svelte';
@@ -210,6 +211,8 @@
   const nodes = new Set<HTMLElement>();
   let io: IntersectionObserver | undefined;
   function onSeen(entries: IntersectionObserverEntry[]) {
+    // The tour only shows the lesson: a part lit by its spotlight is not a part read.
+    if (tour.active) return;
     for (const e of entries) {
       const i = Number((e.target as HTMLElement).dataset.part);
       const s = steps[i];
@@ -384,7 +387,7 @@
   {/each}
 {/snippet}
 
-<div class="steps" class:strip data-testid="lesson-steps">
+<div class="steps" class:strip data-testid="lesson-steps" data-tour="lesson-steps">
   {#if strip}
   <div class="stoolbar">
     <nav class="snav" aria-label="Lesson outline">
@@ -419,7 +422,7 @@
       {#each g.parts as i (i)}
         {@const s = steps[i]}
         {#if s.kind === 'watch' && predict && !gated(i)}<div class="spanel extra" id={partId('predict')}>{@render predict()}</div>{/if}
-        <div class="spanel part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} style:--pc={PHASES[g.p].color} use:readable={i}>
+        <div class="spanel part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} data-tour={i === firstAt ? 'lesson-guess' : undefined} style:--pc={PHASES[g.p].color} use:readable={i}>
           <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
             {@render partContent(s, i)}
             {#if i === firstAt && !gateOpen}{@render gateBar()}{/if}
@@ -464,7 +467,7 @@
           {#each g.parts as i (i)}
             {@const s = steps[i]}
             {#if s.kind === 'watch' && predict && !gated(i)}{@render predict()}{/if}
-            <div class="part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} use:readable={i}>
+            <div class="part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} data-tour={i === firstAt ? 'lesson-guess' : undefined} use:readable={i}>
               <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
                 {@render partContent(s, i)}
               </PaperPanel>
