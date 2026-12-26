@@ -3,8 +3,8 @@
 // package is a normal dependency installed by pnpm). A build without the package, or with INKLING_NO_PYODIDE=1, defines
 // __INKLING_PYODIDE__ as null and the app keeps the "runtime not installed" stub runner.
 //   __INKLING_PYODIDE__ = { version, base: '/pyodide/<version>/' } | null     (read by src/main.ts)
-// A hosted static build (INKLING_RUNTIMES=cdn, see `pnpm build:subpath`) points `base` at the official Pyodide CDN for the
-// same version (https://cdn.jsdelivr.net/pyodide/v<version>/full/) instead of copying the runtime into dist/.
+// A hosted static build (`pnpm build:subpath`, `emit: true`) copies the same five files into the build output instead, at
+// <vite base>pyodide/<version>/, so Python loads from the app's own origin (the largest file is 9.6 MB).
 // Files: what loadPyodide({ indexURL }) asks for. pyodide.mjs (the loader) and pyodide.asm.mjs (the emscripten glue) are imported,
 // pyodide.asm.wasm, python_stdlib.zip and pyodide-lock.json are fetched.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -18,7 +18,7 @@ const FILES = {
   'pyodide-lock.json': 'application/json',
 };
 
-export function pyodideAssets({ root = process.cwd(), cdn = false } = {}) {
+export function pyodideAssets({ root = process.cwd(), emit = false } = {}) {
   const pkgDir = join(root, 'node_modules', 'pyodide');
   let version = null;
   try {
@@ -28,7 +28,7 @@ export function pyodideAssets({ root = process.cwd(), cdn = false } = {}) {
   } catch {
     version = null;
   }
-  const base = version ? (cdn ? `https://cdn.jsdelivr.net/pyodide/v${version}/full/` : `/pyodide/${version}/`) : null;
+  let base = version ? `/pyodide/${version}/` : null;
   const middleware = (req, res, next) => {
     const url = (req.url ?? '').split('?')[0];
     if (!base || !url.startsWith(base)) return next();
@@ -47,7 +47,14 @@ export function pyodideAssets({ root = process.cwd(), cdn = false } = {}) {
   };
   return {
     name: 'inkling-pyodide-assets',
-    config: () => ({ define: { __INKLING_PYODIDE__: JSON.stringify(version ? { version, base } : null) } }),
+    config: (userConfig) => {
+      if (version && emit) base = `${(userConfig.base ?? '/').replace(/\/?$/, '/')}pyodide/${version}/`;
+      return { define: { __INKLING_PYODIDE__: JSON.stringify(version ? { version, base } : null) } };
+    },
+    generateBundle() {
+      if (!version || !emit) return;
+      for (const name of Object.keys(FILES)) this.emitFile({ type: 'asset', fileName: `pyodide/${version}/${name}`, source: readFileSync(join(pkgDir, name)) });
+    },
     configureServer: (server) => void server.middlewares.use(middleware),
     configurePreviewServer: (server) => void server.middlewares.use(middleware),
   };
