@@ -8,6 +8,7 @@
   import { MAX_ANSWER_CHARS, wordCount } from '../grading/llm/client';
   import GradeDetail from '../lesson/GradeDetail.svelte';
   import AskClarify from '../lesson/AskClarify.svelte';
+  import { PROXY } from '../hosting';
   import { clarifyUnits } from './engine';
   import { enclosingSymbols } from '../ide/symbols';
   import { RULES } from '../progress/rules';
@@ -59,13 +60,14 @@
 
 {#snippet ask(objective: ObjectiveId)}
   <!-- Each objective has its own tutor box: scoped to that objective, with its own history and costs. -->
-  <AskClarify
+  <!-- The tutor needs the grading proxy; a build without one (src/lib/hosting.ts) leaves it out. -->
+  {#if PROXY}<AskClarify
     target={{ kind: 'boss', issueId: fight.issue.id, objective }}
     history={(fight.run.clarifications ?? []).filter((c) => c.objective === objective)}
     disabled={st.over}
     costEffect={(u) => `−${fmtPoints(u * B.rankHintPenalty)} rank points (clarifications so far: −${fmtPoints(clarifyUnits(fight.run) * B.rankHintPenalty)})`}
     ondelivered={(c) => fight.addClarification({ ...c, objective })}
-  />
+  />{/if}
 {/snippet}
 
 <div class="boss-panel">

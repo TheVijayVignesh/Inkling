@@ -1,6 +1,7 @@
 // Talks to the local grading proxy through Vite's /api path. The browser sends only ids and the answer; the proxy
 // holds the keys, builds the prompts and returns a checked grade. If the proxy can't be reached the answer is kept as
 // "pending grading" rather than lost.
+import { NO_PROXY_REASON, PROXY } from '../../hosting';
 import type { BossTask, ClarifyRequest, ClarifyResponse, GradeRequest, GradingTask, LlmGrading, QuotaReport, WrittenObjective } from './types';
 
 export const BOSS_TASK: Record<WrittenObjective, BossTask> = { rootCause: 'boss-root-cause', fix: 'boss-fix-plan', regressionTest: 'boss-regression-test' };
@@ -26,6 +27,7 @@ export const pendingGrade = (task: GradingTask, reason: string): LlmGrading => (
 
 /** Bad requests (our bug, not an outage) throw; everything else that isn't a grade becomes pending. */
 export async function requestGrade(req: GradeRequest, task: GradingTask, fetchImpl: typeof fetch = fetch): Promise<LlmGrading> {
+  if (!PROXY) return pendingGrade(task, NO_PROXY_REASON);
   let res: Response;
   try {
     res = await fetchImpl('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) });
@@ -46,6 +48,7 @@ export async function requestGrade(req: GradeRequest, task: GradingTask, fetchIm
 
 /** Usage per provider, or null when the proxy isn't running. */
 export async function fetchQuota(fetchImpl: typeof fetch = fetch): Promise<QuotaReport | null> {
+  if (!PROXY) return null;
   try {
     const res = await fetchImpl('/api/quota');
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
@@ -65,6 +68,7 @@ const post = (path: string, body: unknown, fetchImpl: typeof fetch) =>
 
 /** Asks the tutor. Never throws for outages: an unreachable proxy is "unavailable" (and costs nothing). */
 export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
+  if (!PROXY) return { status: 'unavailable', reason: 'The AI tutor is not part of this hosted version, so nothing was charged.' };
   try {
     const res = await post('/api/clarify', req, fetchImpl);
     if (res.ok) return (await res.json()) as ClarifyResponse;
@@ -79,6 +83,7 @@ export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetc
 }
 
 export async function confirmClarify(id: string, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
+  if (!PROXY) return { status: 'unavailable', reason: 'The AI tutor is not part of this hosted version, so nothing was charged.' };
   try {
     const res = await post('/api/clarify/confirm', { id }, fetchImpl);
     if (res.ok) return (await res.json()) as ClarifyResponse;
@@ -89,6 +94,7 @@ export async function confirmClarify(id: string, fetchImpl: typeof fetch = fetch
 }
 
 export function declineClarify(id: string, fetchImpl: typeof fetch = fetch) {
+  if (!PROXY) return;
   void post('/api/clarify/decline', { id }, fetchImpl).catch(() => {});
 }
 

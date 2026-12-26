@@ -12,6 +12,7 @@
   import { wardrobe } from '../avatar/wardrobe.svelte';
   import { CHARACTERS, CHARACTER_NAMES } from '../avatar/wardrobe';
   import { backup } from '../store/backup.svelte';
+  import { PROXY } from '../hosting';
   import { validateSnapshot, type Snapshot } from '../store/snapshot';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
@@ -102,7 +103,7 @@
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open || !PROXY) return;
     void backup.refreshPoints();
     const t = setInterval(() => tick++, 30_000);
     return () => clearInterval(t);
@@ -215,10 +216,12 @@
     </fieldset>
   {/if}
 
-  <fieldset>
-    <legend>Grading providers</legend>
-    {#if open}<QuotaPanel />{/if}
-  </fieldset>
+  {#if PROXY}
+    <fieldset>
+      <legend>Grading providers</legend>
+      {#if open}<QuotaPanel />{/if}
+    </fieldset>
+  {/if}
 
   <fieldset>
     <legend>Character</legend>
@@ -243,19 +246,25 @@
 
   <fieldset>
     <legend>Backups</legend>
-    <p class="hint first" role="status" data-testid="backup-status" data-state={backup.state}>
-      {#key tick}{backup.line}{/key}
-    </p>
-    <p class="hint">Your progress is copied to a file on this computer (outside the project) a few seconds after it changes, and restored by itself in a browser that has none. It needs <code>pnpm dev</code> running.</p>
+    {#if PROXY}
+      <p class="hint first" role="status" data-testid="backup-status" data-state={backup.state}>
+        {#key tick}{backup.line}{/key}
+      </p>
+      <p class="hint">Your progress is copied to a file on this computer (outside the project) a few seconds after it changes, and restored by itself in a browser that has none. It needs <code>pnpm dev</code> running.</p>
+    {:else}
+      <p class="hint first">Your progress is saved in this browser only. Download a copy to keep it or move it to another browser.</p>
+    {/if}
     <div class="row">
-      <InkButton variant="secondary" data-testid="backup-now" disabled={backingUp} onclick={backUpNow}>{backingUp ? 'Backing up…' : 'Back up now'}</InkButton>
+      {#if PROXY}<InkButton variant="secondary" data-testid="backup-now" disabled={backingUp} onclick={backUpNow}>{backingUp ? 'Backing up…' : 'Back up now'}</InkButton>{/if}
       <InkButton variant="secondary" data-testid="backup-download" onclick={downloadCopy}>Download a copy</InkButton>
       <InkButton variant="secondary" data-testid="backup-file" onclick={() => fileInput.click()}>Restore from a file…</InkButton>
       <input bind:this={fileInput} type="file" accept="application/json,.json" hidden aria-label="Progress backup file" onchange={chooseFile} />
     </div>
     {#if fileError}<p class="error" role="alert">{fileError}</p>{/if}
-    <h3 id="restore-points">Restore points</h3>
-    {#if backup.points.length}
+    {#if !PROXY}
+      <!-- No backup server, so no restore points. -->
+    {:else if backup.points.length}
+      <h3 id="restore-points">Restore points</h3>
       <ul class="points" aria-labelledby="restore-points" data-testid="restore-points">
         {#each backup.points as p (p.id)}
           <li data-testid="restore-point">
@@ -265,6 +274,7 @@
         {/each}
       </ul>
     {:else}
+      <h3 id="restore-points">Restore points</h3>
       <p class="hint">No restore points yet.</p>
     {/if}
   </fieldset>
@@ -288,7 +298,7 @@
 <ConfirmDialog
   bind:open={confirmingRestore}
   title="Restore this backup?"
-  message="This replaces the progress in this browser with the backup of {pending ? when(pending.when) : ''} ({pending?.answers ?? 0} answers). Your current progress is backed up first, so you can come back to it from the restore points."
+  message="This replaces the progress in this browser with the backup of {pending ? when(pending.when) : ''} ({pending?.answers ?? 0} answers). {PROXY ? 'Your current progress is backed up first, so you can come back to it from the restore points.' : 'Download a copy of your current progress first if you want to keep it.'}"
   confirmLabel="Yes, restore"
   busy={restoring}
   error={restoreError}

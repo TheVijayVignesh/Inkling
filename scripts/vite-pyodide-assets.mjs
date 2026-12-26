@@ -3,6 +3,8 @@
 // package is a normal dependency installed by pnpm). A build without the package, or with INKLING_NO_PYODIDE=1, defines
 // __INKLING_PYODIDE__ as null and the app keeps the "runtime not installed" stub runner.
 //   __INKLING_PYODIDE__ = { version, base: '/pyodide/<version>/' } | null     (read by src/main.ts)
+// A hosted static build (INKLING_RUNTIMES=cdn, see `pnpm build:subpath`) points `base` at the official Pyodide CDN for the
+// same version (https://cdn.jsdelivr.net/pyodide/v<version>/full/) instead of copying the runtime into dist/.
 // Files: what loadPyodide({ indexURL }) asks for. pyodide.mjs (the loader) and pyodide.asm.mjs (the emscripten glue) are imported,
 // pyodide.asm.wasm, python_stdlib.zip and pyodide-lock.json are fetched.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -16,7 +18,7 @@ const FILES = {
   'pyodide-lock.json': 'application/json',
 };
 
-export function pyodideAssets({ root = process.cwd() } = {}) {
+export function pyodideAssets({ root = process.cwd(), cdn = false } = {}) {
   const pkgDir = join(root, 'node_modules', 'pyodide');
   let version = null;
   try {
@@ -26,7 +28,7 @@ export function pyodideAssets({ root = process.cwd() } = {}) {
   } catch {
     version = null;
   }
-  const base = version ? `/pyodide/${version}/` : null;
+  const base = version ? (cdn ? `https://cdn.jsdelivr.net/pyodide/v${version}/full/` : `/pyodide/${version}/`) : null;
   const middleware = (req, res, next) => {
     const url = (req.url ?? '').split('?')[0];
     if (!base || !url.startsWith(base)) return next();

@@ -3,6 +3,9 @@
 // committed (the package is a normal dependency installed by pnpm). A build without the package, or with
 // INKLING_NO_CLANG=1, defines __INKLING_CLANG__ as null and the app keeps the "tools not installed" stub runner.
 //   __INKLING_CLANG__ = { version, base: '/clang/<version>/' } | null     (read by src/main.ts)
+// A hosted static build (INKLING_RUNTIMES=cdn, see `pnpm build:subpath`) points `base` at the same files of the same npm
+// package on jsDelivr instead: llvm.core.wasm alone is 75 MB, and the CDN serves it with CORS and
+// Cross-Origin-Resource-Policy: cross-origin, so the page needs no copy of it in dist/.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,7 +18,7 @@ const FILES = {
   'llvm-resources.tar': 'application/x-tar',
 };
 
-export function clangAssets({ root = process.cwd() } = {}) {
+export function clangAssets({ root = process.cwd(), cdn = false } = {}) {
   const pkgDir = join(root, 'node_modules', '@yowasp', 'clang');
   let version = null;
   try {
@@ -25,7 +28,7 @@ export function clangAssets({ root = process.cwd() } = {}) {
   } catch {
     version = null;
   }
-  const base = version ? `/clang/${version}/` : null;
+  const base = version ? (cdn ? `https://cdn.jsdelivr.net/npm/@yowasp/clang@${version}/gen/` : `/clang/${version}/`) : null;
   const middleware = (req, res, next) => {
     const url = (req.url ?? '').split('?')[0];
     if (!base || !url.startsWith(base)) return next();

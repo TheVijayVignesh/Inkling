@@ -21,10 +21,12 @@
   import DoorTransition from './lib/home/world/DoorTransition.svelte';
   import { doorway } from './lib/home/world/doorway.svelte';
   import { pendingGrades } from './lib/grading/llm/pending.svelte';
+  import { PROXY } from './lib/hosting';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
   // Answers saved as "pending grading" are graded in the background once a provider is available.
-  pendingGrades.start();
+  // A build without the grading proxy (src/lib/hosting.ts) has nothing to retry against.
+  if (PROXY) pendingGrades.start();
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
   const loadPrimer = () => import('./routes/PrimerPage.svelte');
