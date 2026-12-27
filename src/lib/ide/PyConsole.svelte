@@ -4,6 +4,7 @@
   // whose `File "pkg/mod.py", line n` lines jump to that file and line in the editor), the exit code and the timing. The learner
   // can edit a copy of any file: edits live in this panel only and never change the repo. In a lesson there is no repo: the
   // snippet is the one file, `main.py`.
+  import { runtimeStored } from '../runner/runtimeStored.svelte';
   import { onDestroy } from 'svelte';
   import type { Repo } from '../types';
   import { runnerFor } from '../runner/registry';
@@ -52,7 +53,8 @@
     void epoch;
     return runnerFor('py')?.status() ?? 'unavailable';
   });
-  const note = $derived(runtimeNote(status));
+  const stored = $derived(runtimeStored.has('python'));
+  const note = $derived(runtimeNote(status, stored));
   const pct = $derived(progress && progress.total ? Math.min(100, Math.round((100 * progress.done) / progress.total)) : null);
 
   // A new result is shown from its top, even when the panel is short (scrolling the panel too if it must).
@@ -143,7 +145,7 @@
     </div>
     <div class="row actions">
       <InkButton size="sm" variant="primary" onclick={go} disabled={busy || !!plan.problem || status === 'unavailable'} data-testid="pyc-run">
-        {busy ? (status === 'downloading' ? 'Downloading…' : 'Running…') : status === 'cold' ? 'Download Python and run' : 'Run'}
+        {busy ? (status === 'downloading' ? (stored ? 'Starting…' : 'Downloading…') : 'Running…') : status === 'cold' && !stored ? 'Download Python and run' : 'Run'}
       </InkButton>
       <InkButton size="sm" onclick={reset} disabled={!edited.length}>Reset my copy</InkButton>
     </div>

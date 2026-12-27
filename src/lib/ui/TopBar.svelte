@@ -5,6 +5,7 @@
   import { progress } from '../progress/progress.svelte';
   import { wardrobe } from '../avatar/wardrobe.svelte';
   import { router, focusPageStart } from '../router.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     /** Extra content between the nav and the gear (e.g. XP, task title). */
@@ -16,7 +17,6 @@
   // The Ink Drop count, on every screen: opens the Wardrobe.
   progress.ensure();
   const ready = $derived(progress.tracks.length > 0 && wardrobe.loaded);
-  const drop = 'M12 2 C12 2 5 10 5 15 a7 7 0 0 0 14 0 C19 10 12 2 12 2 Z';
 
   // The router is hash-based, so a plain #main link would navigate: the skip link moves focus instead.
   function skip(e: MouseEvent) {
@@ -37,24 +37,18 @@
   {#if children}<div class="slot">{@render children()}</div>{/if}
   {#if ready}
     <a class="drops" href="#/wardrobe" data-testid="ink-drops" data-tour="drops" title="Ink Drops: 1 for every 10 XP. Spend them in the Market." aria-label="Ink Drops: {wardrobe.balance}. Open the wardrobe">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={drop} fill="currentColor" /></svg>
+      <Icon name="drop" size={22} />
       <span>{wardrobe.balance}</span>
     </a>
   {:else}
     <!-- Same size as the real pill, so the header doesn't shift when the balance arrives. -->
     <span class="drops ghost" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16"><path d={drop} fill="currentColor" /></svg>
+      <Icon name="drop" size={22} />
       <span>0</span>
     </span>
   {/if}
   <button type="button" class="gear" data-tour="settings" aria-label="Settings" onclick={() => (settingsDialog.open = true)}>
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
-        transform="translate(-1 0)"
-      />
-    </svg>
+    <Icon name="gear" size={26} />
   </button>
 </header>
 

@@ -104,6 +104,9 @@ test('in a fight the boss attacks when you lose stamina, reels when hit, and glo
   await badTrace();
   await expect(sprite).toHaveAttribute('data-boss-state', 'victory');
   await page.screenshot({ path: shot('boss-victory.png') });
+  const card = page.getByTestId('fight-result');
+  await expect(card).toContainText('Out of lives');
+  await card.getByRole('button', { name: 'See the debrief' }).click();
   await expect(page).toHaveURL(/run=\d+/);
   const debriefSprite = page.getByTestId('boss-sprite');
   await expect(debriefSprite).toHaveAttribute('data-frame', 'victory', { timeout: 3000 });
@@ -111,7 +114,7 @@ test('in a fight the boss attacks when you lose stamina, reels when hit, and glo
 
 test('developer unlock: lifts every gate for testing, shows it, and switches off cleanly', async ({ page }) => {
   await page.goto('/#/track');
-  await expect(page.getByTestId('stage-4')).toContainText('Locked');
+  await expect(page.getByTestId('lock-4')).toContainText('Locked');
   // Production build: no Developer section until the switch is on.
   await page.getByRole('banner').getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('group', { name: 'Developer' })).toHaveCount(0);
@@ -120,8 +123,8 @@ test('developer unlock: lifts every gate for testing, shows it, and switches off
   await page.evaluate(() => localStorage.setItem('inkling.dev.unlockAll.v1', 'on'));
   await page.reload();
   await expect(page.getByTestId('dev-unlock-flag')).toHaveText('Dev: all unlocked');
-  for (const n of [2, 3, 4]) await expect(page.getByTestId(`stage-${n}`)).not.toContainText('Locked');
-  await expect(page.getByTestId('boss-gallery').getByRole('button', { name: 'Fight' })).toBeVisible();
+  for (const n of [2, 3, 4]) await expect(page.getByTestId(`lock-${n}`)).toHaveCount(0);
+  await expect(page.getByTestId('boss-gallery').getByRole('link', { name: 'Fight' })).toBeVisible();
   await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1'); // progress itself is untouched
   await page.goto('/#/ide?repo=sample-shop&q=q-shop-trace-total');
   await expect(page.locator('#ide-right').getByRole('button', { name: /^Add step/ })).toBeVisible();
@@ -136,9 +139,9 @@ test('developer unlock: lifts every gate for testing, shows it, and switches off
   await expect(dev.getByLabel('Unlock all stages and bosses (testing)')).not.toBeChecked();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('dev-unlock-flag')).toHaveCount(0);
-  await expect(page.getByTestId('stage-4')).toContainText('Locked');
+  await expect(page.getByTestId('lock-4')).toContainText('Locked');
   await page.reload();
-  await expect(page.getByTestId('stage-2')).toContainText('Locked: Master Stage 1 at 80%');
+  await expect(page.getByTestId('lock-2')).toContainText('Locked: Master Stage 1 at 80%');
 });
 
 test('arena: lives sit with Inkling, BOSS HP with the boss; hearts fully visible and wobble before emptying; collapse persists', async ({ page }) => {

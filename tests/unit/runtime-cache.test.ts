@@ -1,7 +1,7 @@
 // The downloaded-runtime caches Settings lists and clears: sizes per runtime, clearing only the two runtime prefixes,
 // and Cache Storage that is missing or throws. Cache Storage is a small in-memory fake (the node environment has none).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearRuntimeCaches, formatBytes, listRuntimeCaches, type CacheStorageLike } from '../../src/lib/runner/runtimeCache';
+import { clearRuntimeCaches, formatBytes, isRuntimeStored, listRuntimeCaches, type CacheStorageLike } from '../../src/lib/runner/runtimeCache';
 
 type Entries = Record<string, Record<string, Response>>;
 
@@ -113,5 +113,19 @@ describe('formatBytes', () => {
     expect(formatBytes(12_000_000)).toBe('11 MB');
     expect(formatBytes(98 * 1024 * 1024)).toBe('98 MB');
     expect(formatBytes(3 * 1024 ** 3)).toBe('3 GB');
+  });
+});
+
+describe('isRuntimeStored', () => {
+  it('is true only for a runtime with something in its cache', async () => {
+    const storage = fakeCaches({ [PY]: py, [CC]: {} });
+    expect(await isRuntimeStored('python', storage)).toBe(true);
+    expect(await isRuntimeStored('clang', storage)).toBe(false);
+  });
+
+  it('is false with no Cache Storage or when it throws', async () => {
+    expect(await isRuntimeStored('python', null)).toBe(false);
+    const broken = { keys: async () => { throw new Error('blocked'); } } as unknown as CacheStorageLike;
+    expect(await isRuntimeStored('python', broken)).toBe(false);
   });
 });

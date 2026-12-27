@@ -291,6 +291,11 @@ for (const issue of issues) {
     if (!safePath(step.file) || typeof files[step.file] !== 'string') fail(at, `missing trace file ${step.file}`);
     else if (step.name && !hasSymbol(step)) fail(at, `trace step is not indexed: ${step.file}:${step.name}`);
   }
+  // (+) The file the fight opens on, when the language's entry rule (src/lib/ide/entry.ts) would pick a poor one. Never a gold file.
+  if (issue.entry !== undefined) {
+    if (!safePath(issue.entry) || typeof files[issue.entry] !== 'string') fail(at, `entry is not a repo file: ${issue.entry}`);
+    else if ((issue.goldFiles ?? []).includes(issue.entry)) fail(at, `entry must not be a gold file: ${issue.entry}`);
+  }
   for (const [phase, spans] of Object.entries(issue.graderContext ?? {})) {
     if (!['rootCause', 'fix', 'regressionTest'].includes(phase) || !Array.isArray(spans)) { fail(at, `invalid graderContext phase ${phase}`); continue; }
     for (const span of spans) {

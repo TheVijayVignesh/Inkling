@@ -25,7 +25,7 @@ test('React is on the world map with its counts and opens its page: its three bo
   expect(pack.issues).toHaveLength(3);
   for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);
   await page.goto('/#/stage?track=react&n=4');
-  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
+  for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);
   await page.goto('/#/skills?track=react');
   await expect(page.getByRole('heading', { name: 'Skill map' })).toBeVisible();
 });
@@ -101,10 +101,10 @@ async function seedUpTo(page: Page, stage: number) {
 test('answering every auto-graded question opens each stage in turn (a concept a stage asks little about needs all of it), and Stage 4 opens onto its bosses', async ({ page }) => {
   await seedUpTo(page, 3);
   await page.goto('/#/stage?track=react&n=3');
-  await expect(page.getByTestId('stage-status')).toContainText(/Cleared/i);
+  await expect(page.getByTestId('stage-3')).toContainText(/Cleared/i);
   await page.goto('/#/stage?track=react&n=4');
-  await expect(page.getByTestId('stage-status')).not.toContainText(/LOCKED/);
-  for (const i of pack.issues) await expect(page.getByTestId('stage-bosses')).toContainText(i.title);
+  await expect(page.getByTestId('lock-4')).toHaveCount(0);
+  for (const i of pack.issues) await expect(page.getByTestId('boss-gallery')).toContainText(i.title);
 });
 
 for (const issue of pack.issues)

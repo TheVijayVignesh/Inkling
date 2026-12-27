@@ -10646,6 +10646,7 @@
     {
       "id": "svelte-boss-bits-2141",
       "repoId": "svelte-boss-bits-2141",
+      "entry": "packages/bits-ui/src/lib/bits/menu/components/menu-trigger.svelte",
       "title": "The Missed Outside Click",
       "art": "late-latch",
       "text": "A menu appears after a trigger click. If the user clicks outside immediately as it opens, the menu stays open; the same outside-pointer sequence a moment later closes it. Fast interactions therefore leave the layer visible when the user has already clicked away.",

@@ -4,6 +4,7 @@
   // counts as read (`onran`). With a runtime that is not downloaded yet, the first Run downloads it once (progress shown).
   // `stdin` (declared by the step) gives an input box that starts with that text. `online` is called with the line a clicked
   // traceback frame in `main.py` points to.
+  import { runtimeStored } from '../runner/runtimeStored.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { InkButton } from '../ui';
   import { runnerFor } from '../runner/registry';
@@ -68,7 +69,8 @@
     }
   }
 
-  const note = $derived(runtimeNote(status));
+  const stored = $derived(runtimeStored.has('python'));
+  const note = $derived(runtimeNote(status, stored));
   const pct = $derived(progress && progress.total ? Math.min(100, Math.round((100 * progress.done) / progress.total)) : null);
 </script>
 
@@ -85,7 +87,7 @@
     {/if}
     <div class="row">
       <InkButton onclick={run} disabled={busy} data-testid="py-run-button">
-        {busy ? (status === 'downloading' ? 'Downloading…' : 'Running…') : status === 'cold' ? 'Download Python and run' : view ? 'Run again' : 'Run the snippet'}
+        {busy ? (status === 'downloading' ? (stored ? 'Starting…' : 'Downloading…') : 'Running…') : status === 'cold' && !stored ? 'Download Python and run' : view ? 'Run again' : 'Run the snippet'}
       </InkButton>
     </div>
     {#if note && !view}<p class="prose note" data-testid="py-note">{note}</p>{/if}

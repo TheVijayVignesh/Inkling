@@ -15,7 +15,6 @@
   import DevM1 from './routes/DevM1.svelte';
   import NotFound from './routes/NotFound.svelte';
   import SkillsPage from './routes/SkillsPage.svelte';
-  import StagePage from './routes/StagePage.svelte';
   import WardrobePage from './routes/WardrobePage.svelte';
   import Toasts from './lib/progress/Toasts.svelte';
   import DoorTransition from './lib/home/world/DoorTransition.svelte';
@@ -60,7 +59,7 @@
     '/daily': 'Daily challenge',
     '/checkpoint': 'Checkpoint',
     '/boss': 'Boss fight',
-    '/stage': 'Stage',
+    '/stage': 'Today',
     '/wardrobe': 'Wardrobe',
     '/market': 'Market',
     '/skills': 'Skill map',
@@ -146,8 +145,9 @@
 
 {#if router.path === '/'}
   <WorldMapPage />
-{:else if router.path === '/track'}
-  <HomePage />
+{:else if router.path === '/track' || router.path === '/stage'}
+  <!-- The track page; /stage?n=&ch= is the same page, scrolled to that stage (or chapter). One branch, so moving between them keeps the page. -->
+  {#key track.current}<HomePage />{/key}
 {:else if router.path === '/ide'}
   {#key attempt}
     {#await load(loadStudy, 'The Study')}
@@ -218,8 +218,6 @@
       {@render failed('the boss')}
     {/await}
   {/key}
-{:else if router.path === '/stage'}
-  {#key router.query.n}<StagePage />{/key}
 {:else if router.path === '/wardrobe' || router.path === '/market'}
   <WardrobePage />
 {:else if router.path === '/skills'}

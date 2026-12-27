@@ -39,6 +39,13 @@
   let error = $state<string | null>(null);
   let ready = $state(false);
   let starting = $state(false);
+  let startError = $state<string | null>(null);
+  // A fight that ended by itself (boss defeated, out of lives, every objective answered) waits on its result card until
+  // the learner opens the debrief; ending it with "End fight…" was already confirmed, so that goes straight there.
+  let ended = $state<BossFight | null>(null);
+  let focusDebrief = false;
+  let debriefHeading = $state<HTMLElement | null>(null);
+  let endCard = $state<HTMLElement | null>(null);
 
   const runId = $derived(router.query.run ? Number(router.query.run) : null);
   const stored = $derived(runId !== null ? (runs.find((r) => r.id === runId) ?? null) : null);
@@ -93,8 +100,10 @@
     const saved = fresh ? null : loadSession(repo!.id, repo!.files);
     if (saved) s.restore(saved);
     else {
-      // The language's entry (the Inkling driver of C, C++, Python and Rust; index/main of JS), else the first source file: never LICENSE.
-      const entry = bossEntry(Object.keys(repo!.files), repo!.build);
+      // The boss's own starting file when it names one, else the language's entry (the Inkling driver of C, C++, Python and
+      // Rust; index/main of JS), else the first source file: never LICENSE.
+      const named = issue!.entry && repo!.files[issue!.entry] !== undefined ? issue!.entry : undefined;
+      const entry = named ?? bossEntry(Object.keys(repo!.files), repo!.build);
       if (entry) s.goTo({ file: entry, line: 1 }, false);
     }
     // After a reload, count the file in front only if it isn't already the last recorded visit.
@@ -108,30 +117,59 @@
   async function start() {
     if (!issue || !repo) return;
     starting = true;
-    // A new fight starts clean: no suspects pinned, no tabs from an earlier fight.
-    await store.clearPins(repo.id);
-    saveSession(repo.id, { tabs: [], active: null, cursors: {} });
-    const run = await store.saveBossRun(newRun(issue.id, Date.now()));
-    runs = [...runs, run];
-    if (runId !== null) location.hash = `#/boss?id=${issue.id}`;
-    openFight(run, true);
-    starting = false;
+    startError = null;
+    try {
+      // A new fight starts clean: no suspects pinned, no tabs from an earlier fight.
+      await store.clearPins(repo.id);
+      saveSession(repo.id, { tabs: [], active: null, cursors: {} });
+      const run = await store.saveBossRun(newRun(issue.id, Date.now()));
+      runs = [...runs, run];
+      if (runId !== null) location.hash = `#/boss?id=${issue.id}`;
+      openFight(run, true);
+    } catch (e) {
+      startError = `Couldn't start the fight: ${e instanceof Error ? e.message : String(e)}. Try again.`;
+    } finally {
+      starting = false;
+    }
   }
 
-  // When the fight ends, show its debrief.
+  async function openDebrief(f: BossFight) {
+    runs = await store.bossRuns(f.issue.id);
+    ended = null;
+    fight = null;
+    study = null;
+    focusDebrief = true;
+    location.hash = `#/boss?id=${f.issue.id}&run=${f.run.id}`;
+  }
+
+  // When the fight ends, let the last blows land, then show the result card (or the debrief, after "End fight…").
   $effect(() => {
     const f = fight;
-    if (!f || !f.state.over) return;
+    if (!f || !f.state.over || ended === f) return;
     f.saveNow().then(async () => {
-      // Let the last blows land and the boss's final pose show before the debrief.
       for (let i = 0; f.animating && i < 100; i++) await new Promise((r) => setTimeout(r, 100));
+      if (fight !== f) return;
+      if (f.run.endReason === 'ended') return void openDebrief(f);
       await new Promise((r) => setTimeout(r, END_PAUSE_MS));
-      runs = await store.bossRuns(f.issue.id);
-      fight = null;
-      study = null;
-      location.hash = `#/boss?id=${f.issue.id}&run=${f.run.id}`;
+      if (fight === f) ended = f;
     });
   });
+  $effect(() => {
+    if (ended && endCard) endCard.querySelector('button')?.focus();
+  });
+  $effect(() => {
+    if (focusDebrief && debriefHeading) {
+      focusDebrief = false;
+      debriefHeading.focus();
+    }
+  });
+
+  const ending = (r: BossRun) =>
+    runState(r).hp <= 0
+      ? { title: 'Boss defeated!', line: 'Every objective fully cleared.', pose: 'defeated' as const }
+      : r.endReason === 'stamina'
+        ? { title: 'Out of lives', line: 'The boss wins this round. The debrief shows where the fight went wrong.', pose: 'victory' as const }
+        : { title: 'Fight over', line: `Every objective answered, with the boss at ${runState(r).hp} HP.`, pose: 'idle' as const };
 
   const outcome = (r: BossRun) =>
     r.endedAt === null
@@ -163,6 +201,17 @@
         {#snippet right()}<BossPanel fight={f} study={s} />{/snippet}
       </Workspace>
     </main>
+    {#if ended === f}
+      {@const e = ending(f.run)}
+      <div class="ending-backdrop">
+        <div class="ending" role="dialog" aria-modal="true" aria-labelledby="ending-title" aria-describedby="ending-line" data-testid="fight-result" bind:this={endCard}>
+          <BossSprite art={artFor(f.issue.art)} pose={e.pose} size={140} />
+          <h2 id="ending-title" class="display">{e.title}</h2>
+          <p id="ending-line">{e.line}</p>
+          <InkButton onclick={() => openDebrief(f)}>See the debrief</InkButton>
+        </div>
+      </div>
+    {/if}
   {:else}
     <main class="content">
       {#if error}
@@ -177,7 +226,7 @@
         <div class="hero">
           <header class="head">
             <p class="kicker">Debrief{viewed ? ` · ${when(viewed.startedAt)}` : ''}</p>
-            <h1 class="display">{issue.title}</h1>
+            <h1 class="display" tabindex="-1" bind:this={debriefHeading}>{issue.title}</h1>
           </header>
           {#if viewed}
             {@const end = runState(viewed).hp <= 0 ? 'defeated' : viewed.endReason === 'stamina' ? 'victory' : 'idle'}
@@ -222,6 +271,7 @@
           </p>
           {#if unlocked}
             <div><InkButton onclick={start} disabled={starting}>Start the fight</InkButton></div>
+            {#if startError}<p role="alert" class="start-error">{startError}</p>{/if}
           {:else}
             <LockNote requirement={stageRequirement(4)} />
             <p><a href="#/stage?n=4">How to unlock Stage 4</a></p>
@@ -330,6 +380,39 @@
     padding: 6px 8px;
     border: var(--border-thin) solid var(--ink);
     border-radius: var(--radius);
+  }
+  .start-error {
+    background: var(--error-fill);
+    border: var(--border-thin) solid var(--ink);
+    padding: 6px 10px;
+    margin-top: 8px;
+  }
+  .ending-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: var(--backdrop);
+    padding: 16px;
+  }
+  .ending {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    max-width: 420px;
+    background: var(--panel);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 28px 24px;
+  }
+  .ending h2 {
+    margin: 0;
+    font-size: 40px;
+    line-height: 1.05;
   }
   .actions {
     display: flex;

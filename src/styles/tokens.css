@@ -1,6 +1,6 @@
 /* Aesthetic C: Sunday Comics. --bg, --halftone, --reward and --info are overridden by the active color theme (src/lib/theme). Values from artboard C; see docs/DESIGN.md for contrast checks. */
 :root {
-  --bg: #ffd84a; /* page; halftone dots only on the page background */
+  --bg: #ffd84a; /* page colour: the background gradient is built from it */
   --halftone: #f2b705;
   --panel: #ffffff;
   --ink: #111111; /* text on panels and the page */
@@ -35,6 +35,12 @@
   --xp-ms: 500ms;
   --damage-ms: 240ms;
 
+  /* Page background: a soft vertical gradient from the palette's --bg (no dots), and two tints the track page uses. */
+  --pg-a: color-mix(in srgb, var(--bg) 78%, #fff);
+  --pg-b: color-mix(in srgb, var(--bg) 88%, #000);
+  --hair: color-mix(in srgb, var(--ink) 15%, var(--panel)); /* hairlines inside panels */
+  --inset: color-mix(in srgb, var(--reward) 16%, var(--panel)); /* a recessed area inside a panel */
+
   color-scheme: light;
 }
 
@@ -55,6 +61,9 @@
   --muted: #bab19f;
   --keyword: #8fb8f0;
   --highlight: rgba(230, 57, 70, 0.3);
+  --pg-a: color-mix(in srgb, var(--bg) 100%, #fff 6%);
+  --pg-b: color-mix(in srgb, var(--bg) 62%, #000);
+  --inset: color-mix(in srgb, #000 22%, var(--panel));
   color-scheme: dark;
 }
 
@@ -71,9 +80,8 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(var(--halftone) 20%, transparent 21%) 0 0 / 14px 14px,
-    var(--bg);
+  background: linear-gradient(180deg, var(--pg-a), var(--pg-b)) fixed;
+  background-color: var(--bg); /* behind the gradient: what shows if it can't paint */
   color: var(--ink);
   font-family: var(--font-ui);
   font-weight: 700;

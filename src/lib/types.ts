@@ -399,6 +399,8 @@ export interface Issue {
   regressionRubric: Rubric;
   /** (+) Boss artwork id (src/lib/boss/art); generic art when missing. */
   art?: string;
+  /** (+) The file the fight opens on; without it, the language's entry rule picks (src/lib/ide/entry.ts). Never a gold file. */
+  entry?: string;
   /** (+) Extra code each written objective's grader sees, beyond the gold location (M7). */
   graderContext?: { rootCause?: CodeSpan[]; fix?: CodeSpan[]; regressionTest?: CodeSpan[] };
 }

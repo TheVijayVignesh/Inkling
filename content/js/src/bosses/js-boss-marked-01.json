@@ -1,6 +1,7 @@
 {
   "id": "js-boss-marked-01",
   "repoId": "js-boss-marked",
+  "entry": "src/marked.js",
   "title": "The Missing Footnote",
   "art": "unbound-folio",
   "text": "A guide uses reference links inside the header row and a body row of its Markdown tables (rows separated by pipes, with a dashed line under the header), and writes each definition at the end of the document. For example, the label “release notes” points to a URL given below those tables. Both links show as plain text, although the same reference resolves in an ordinary paragraph.",

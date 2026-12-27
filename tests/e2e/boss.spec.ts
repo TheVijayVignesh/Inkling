@@ -56,7 +56,7 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await page.getByLabel('Sound effects (answers, level-ups, boss hits)').check();
   await page.keyboard.press('Escape');
 
-  await page.getByTestId('boss-gallery').getByRole('button', { name: 'Fight' }).click();
+  await page.getByTestId('boss-gallery').getByRole('link', { name: 'Fight' }).click();
   await expect(page).toHaveURL(/#\/boss\?id=boss-phantom-fine$/);
   await page.getByRole('button', { name: 'Start the fight' }).click();
 
@@ -128,7 +128,11 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   }
   await expect(bar(page).getByTestId('boss-sprite')).toHaveAttribute('data-frame', 'defeated'); // reachable since M7
 
-  // Every objective cleared at 0 HP: the boss is defeated and the debrief opens.
+  // Every objective cleared at 0 HP: the result card says the boss is defeated, and its button opens the debrief.
+  const card = page.getByTestId('fight-result');
+  await expect(card).toContainText('Boss defeated!');
+  await expect(card.getByRole('button', { name: 'See the debrief' })).toBeFocused();
+  await card.getByRole('button', { name: 'See the debrief' }).click();
   await expect(page).toHaveURL(/run=\d+/);
   const result = page.getByTestId('debrief-result');
   await expect(result).toContainText('You defeated the boss: every objective fully cleared.');
@@ -159,9 +163,10 @@ test('a full fight: wrong pin costs stamina, hints, damage with POW, trace, debr
   await expect(page.getByTestId('rank')).toHaveText('Rank S');
   await page.goto('/#/track');
   await expect(page.getByTestId('boss-gallery')).toContainText('Best rank S');
-  await expect(page.getByTestId('boss-gallery').getByRole('button', { name: 'Fight again' })).toBeVisible();
+  await expect(page.getByTestId('boss-gallery').getByRole('link', { name: 'Fight again' })).toBeVisible();
   await page.goto('/#/stage?n=4');
-  await expect(page.getByTestId('stage-bosses')).toContainText('Best rank S');
+  await expect(page.getByTestId('boss-gallery')).toBeInViewport();
+  await expect(page.getByTestId('boss-gallery')).toContainText('Best rank S');
 });
 
 test('running out of stamina ends the fight with the debrief and no rank; a new fight starts clean', async ({ page }) => {
@@ -177,6 +182,8 @@ test('running out of stamina ends the fight with the debrief and no rank; a new 
     await pinLine(page, file, line);
     await panel(page).getByRole('button', { name: 'Submit location' }).click();
   }
+  await expect(page.getByTestId('fight-result')).toContainText('Out of lives');
+  await page.getByTestId('fight-result').getByRole('button', { name: 'See the debrief' }).click();
   await expect(page).toHaveURL(/run=\d+/);
   await expect(page.getByTestId('debrief-result')).toContainText('Out of lives');
   await expect(page.getByTestId('rank')).toHaveText('No rank: the fight ended when you ran out of lives.');

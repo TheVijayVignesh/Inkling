@@ -14,6 +14,7 @@
   import { backup } from '../store/backup.svelte';
   import { PROXY } from '../hosting';
   import { validateSnapshot, type Snapshot } from '../store/snapshot';
+  import { runtimeStored } from '../runner/runtimeStored.svelte';
   import { clearRuntimeCaches, formatBytes, listRuntimeCaches, type RuntimeCacheReport } from '../runner/runtimeCache';
 
   const MODE_LABEL: Record<ModePref, string> = { light: 'Light', dark: 'Dark', system: 'System' };
@@ -124,6 +125,8 @@
     clearingCache = true;
     cacheMessage = '';
     const removed = await clearRuntimeCaches();
+    runtimeStored.set('python', false);
+    runtimeStored.set('clang', false);
     await refreshRuntimeCache();
     clearingCache = false;
     cacheMessage = removed > 0 && !anyCached ? 'Cleared. They download again the next time you run code.' : 'Could not clear everything: this browser refused. Try again, or clear site data in the browser.';

@@ -7,3 +7,4 @@ export { default as Splitter } from './Splitter.svelte';
 export { default as Mascot } from './Mascot.svelte';
 export { default as LockNote } from './LockNote.svelte';
 export { default as LockIcon } from './LockIcon.svelte';
+export { default as Icon } from './Icon.svelte';

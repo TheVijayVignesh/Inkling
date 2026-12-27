@@ -76,11 +76,11 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await page.reload();
   await expect(page.getByTestId('header-stats')).toContainText('XP 247 · LV 2');
   await expect(page.getByTestId('streak')).toHaveText('Streak 1 day');
-  await expect(page.getByTestId('stage-1')).toContainText('Mastery 84%');
+  await expect(page.getByTestId('stage-1')).toContainText('1/1 mastered');
   await expect(page.getByTestId('stage-1')).toContainText('Cleared');
   await expect(page.getByTestId('stage-2')).toContainText('Open');
-  await expect(page.getByTestId('stage-2')).toContainText('Mastery —');
-  await expect(page.getByTestId('stage-3')).toContainText('Locked: Master Stage 2 at 80%');
+  await expect(page.getByTestId('lock-2')).toHaveCount(0);
+  await expect(page.getByTestId('lock-3')).toContainText('Locked: Master Stage 2 at 80%');
   await expect(page.getByTestId('continue').locator('svg[data-pose="cheering"]')).toHaveCount(1);
   await expect(page.getByTestId('reviews')).toContainText('Nothing due. Next review');
   await expect(toasts(page).getByRole('button')).toHaveCount(0); // no toasts for old milestones
@@ -88,7 +88,7 @@ test('XP, hint and Show-answer rules, toasts, mastery unlocking Stage 2, skill m
   await page.screenshot({ path: shot('home.png'), fullPage: true });
 
   // ---- Skill map.
-  await page.getByRole('button', { name: 'Open skill map' }).click();
+  await page.goto('/#/skills');
   await expect(page).toHaveURL(/#\/skills$/);
   const closures = page.getByTestId('node-js-closures');
   await expect(closures).toContainText('Mastery 84%');
@@ -162,7 +162,7 @@ test('a missed concept comes back the next day as a review with a fresh question
   await page.reload();
   await expect(page.getByTestId('reviews-due')).toHaveText('1');
   await expect(page.getByTestId('continue').locator('svg[data-pose="thinking"]')).toHaveCount(1);
-  await page.getByTestId('reviews').getByRole('link', { name: '1 review due' }).click();
+  await page.getByTestId('reviews').getByRole('link', { name: 'Review now' }).click();
   await expect(page.getByTestId('review-position')).toHaveText('Review 1 of 1 · Closures');
   // Unsolved and never seen first: the easiest such question (the MCQ), with a blank form and the snippet above.
   const q = page.getByTestId('review-question');

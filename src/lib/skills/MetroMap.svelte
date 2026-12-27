@@ -450,6 +450,7 @@
   .flag,
   .reltag {
     font-family: var(--font-display);
+    font-weight: 400; /* Bangers has one weight: inheriting 700 makes the browser fake a smeared bold */
     font-size: 13px;
     letter-spacing: 0.6px;
     white-space: nowrap;

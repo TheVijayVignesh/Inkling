@@ -25,6 +25,7 @@
   import { STAGE_TITLES } from '../lib/home/model';
   import { hasRuntime, type Chapter, type Concept, type ContentPack, type Lesson, type LessonStep, type Question } from '../lib/types';
   import { QuestionAttempt } from '../lib/grading/attempt.svelte';
+  import { focusLayout } from '../lib/lesson/focusLayout.svelte';
 
   // Types answered on this page; repo-navigation types are answered in The Study.
   const LESSON_TYPES = new Set(['mcq', 'multi_select', 'short_answer', 'fill_blank', 'spot_error', 'predict_output', 'free_text']);
@@ -52,8 +53,24 @@
     const at = pack.lessons.findIndex((l) => l.id === lesson.id);
     const n = pack.lessons[at + 1];
     const c = n && pack.concepts.find((x) => x.id === n.conceptId);
-    return n && c ? { id: n.id, title: c.title } : null;
+    if (!n || !c) return null;
+    // Where it sits ("Chapter 0, lesson 3") and what it is, for the next-lesson card on wide screens.
+    const inChapter = pack.lessons.filter((l) => {
+      const k = pack!.concepts.find((x) => x.id === l.conceptId);
+      return k?.stage === c.stage && k.chapter === c.chapter;
+    });
+    const ch = pack.chapters?.find((h) => h.stage === c.stage && h.n === c.chapter);
+    const newChapter = !concept || c.stage !== concept.stage || c.chapter !== concept.chapter;
+    const parts = n.steps?.length;
+    return {
+      id: n.id,
+      title: c.title,
+      where: ch ? `Chapter ${ch.n}, lesson ${inChapter.findIndex((l) => l.id === n.id) + 1}` : `Stage ${c.stage}`,
+      about: [newChapter && ch ? `New chapter: ${ch.title}.` : '', parts ? `${parts} parts.` : ''].filter(Boolean).join(' '),
+    };
   });
+  /** Wide screens read a step lesson one part at a time: its title, chapter and next lesson move into the lesson's rails. */
+  const focusMode = $derived(!!stepped && focusLayout.on);
   const questions = $derived<Question[]>(
     lesson && pack ? lesson.questionIds.map((id) => pack!.questions.find((q) => q.id === id)).filter((q): q is Question => !!q) : [],
   );
@@ -175,6 +192,7 @@
       <p class="prose">There is no lesson with this id. <a href="#/">Back to the start page</a>.</p>
     </PaperPanel>
   {:else}
+    {#if !focusMode}
     {#if chapter}<ChapterStrip {pack} {concept} lessonId={lesson.id} chapterTitle="Ch {chapter.n} · {chapter.title}" />{/if}
     <header class="lesson-head" data-tour="lesson-head">
       <p class="kicker">
@@ -183,9 +201,23 @@
       <h1 class="display">{concept.title}</h1>
       <TourButton />
     </header>
+    {/if}
 
     {#if stepped}
+      {#snippet railTop()}
+        <div class="rail-head" data-tour="lesson-head">
+          <p class="kicker">{TRACK_LABELS[lang]} · Stage {concept!.stage}{#if chapter} · Ch {chapter.n}: {chapter.title}{/if}</p>
+          <h1 class="display">{concept!.title}</h1>
+          <TourButton />
+        </div>
+      {/snippet}
+      {#snippet railLessons()}
+        {#if chapter}<ChapterStrip pack={pack!} concept={concept!} lessonId={lesson!.id} chapterTitle="Chapter {chapter.n} lessons" list />{/if}
+      {/snippet}
       <StepLesson
+        rail={railTop}
+        lessons={railLessons}
+        next={nextLesson ? { href: `#/lesson?id=${nextLesson.id}`, title: nextLesson.title, where: nextLesson.where, about: nextLesson.about } : undefined}
         lesson={stepped}
         {lang}
         experiment={experimentPanel}
@@ -229,14 +261,16 @@
     {@render checksSection()}
     {/if}
 
+    {#if !focusMode}
     <PaperPanel title="Progress" level={2} compact data-tour="lesson-progress">
       <p class="progress" aria-live="polite" data-testid="lesson-progress">
         <ComicBadge tone={solvedCount === questions.length ? 'reward' : 'plain'}>{solvedCount} of {questions.length} solved</ComicBadge>
         {#if nextLesson}<a href="#/lesson?id={nextLesson.id}" data-testid="next-lesson">Next lesson: {nextLesson.title} →</a>{/if}
-        <a href="#/stage?n={concept.stage}">Stage overview</a>
+        <a href="#/stage?n={concept.stage}{chapter ? `&ch=${chapter.n}` : ''}" data-testid="lesson-to-chapter">{chapter ? `Chapter ${chapter.n} list` : 'Stage overview'}</a>
         <a href="#/track?track={lang}">{TRACK_LABELS[lang]} home</a>
       </p>
     </PaperPanel>
+    {/if}
   {/if}
 </main>
 
@@ -270,6 +304,13 @@
     align-items: center;
     gap: 6px 16px;
     margin-top: 8px;
+  }
+  .rail-head h1 {
+    font-size: 30px;
+    margin: 2px 0 8px;
+  }
+  .rail-head .kicker {
+    font-size: 12px;
   }
   .lesson-head {
     background: var(--panel);

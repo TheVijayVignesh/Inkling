@@ -11,8 +11,10 @@
     lessonId: string;
     /** e.g. "Ch 0 · First steps". */
     chapterTitle: string;
+    /** The lessons as a list with their names (the lesson rail on wide screens) instead of a strip of numbers. */
+    list?: boolean;
   }
-  let { pack, concept, lessonId, chapterTitle }: Props = $props();
+  let { pack, concept, lessonId, chapterTitle, list = false }: Props = $props();
 
   const stops = $derived.by(() => {
     const titleOf = (cid: string) => pack.concepts.find((c) => c.id === cid);
@@ -34,6 +36,23 @@
   const plain = (t: string) => t.replace(/`/g, '');
 </script>
 
+{#if list}
+<nav class="list" aria-label="Lessons in {chapterTitle}" data-testid="chapter-lessons">
+  <h2 class="display">{chapterTitle}</h2>
+  <ol>
+    {#each stops as s, i (s.id)}
+      <li>
+        <a class:read={s.read} class:cur={s.id === lessonId} class:nextup={i === at + 1} href="#/lesson?id={s.id}" aria-current={s.id === lessonId ? 'page' : undefined}>
+          <span class="n" aria-hidden="true">{s.mastered ? '★' : s.read ? '✓' : i + 1}</span>
+          <span class="t">{plain(s.title)}<span class="visually-hidden">{s.read ? ', read' : ''}{s.mastered ? ', mastered' : ''}</span></span>
+          {#if i === at + 1}<span class="tag">next</span>{/if}
+        </a>
+      </li>
+    {/each}
+  </ol>
+  <a class="map" href="#/skills">Skill map</a>
+</nav>
+{:else}
 <nav class="strip" aria-label="Lessons in {chapterTitle}" data-testid="chapter-strip">
   <span class="name display">{chapterTitle}</span>
   <ol>
@@ -58,6 +77,7 @@
     {#if next}<a href="#/lesson?id={next.id}" title={plain(next.title)}>Next ▶<span class="visually-hidden"> lesson: {plain(next.title)}</span></a>{/if}
   </span>
 </nav>
+{/if}
 
 <style>
   .strip {
@@ -112,6 +132,56 @@
     font-size: 14px;
   }
   .nav a {
+    color: var(--ink);
+  }
+  .list h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  .list ol {
+    display: block;
+  }
+  .list li a {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 6px;
+    font-size: 14px;
+    color: var(--ink);
+    text-decoration: none;
+    border-left: 4px solid transparent;
+  }
+  .list li a:hover {
+    background: var(--inset);
+  }
+  .list li a.cur {
+    background: var(--inset);
+    border-left-color: var(--boss);
+  }
+  .list li a.nextup {
+    border-left-color: var(--reward);
+  }
+  .list .n {
+    flex: none;
+    width: 16px;
+    color: var(--muted);
+  }
+  .list .read .n {
+    color: var(--ink);
+  }
+  .list .tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--on-fill);
+    background: var(--reward);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+  .list .map {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 14px;
     color: var(--ink);
   }
 </style>

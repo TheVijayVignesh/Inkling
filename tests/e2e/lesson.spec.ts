@@ -7,7 +7,7 @@ const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 
 test('a lesson: predict then run, harder checks, retry/answer, and everything restores after reload', async ({ page }) => {
   await page.goto('/#/track');
-  await page.getByRole('button', { name: 'Start lesson' }).click();
+  await page.getByRole('link', { name: 'Start lesson' }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
   await expect(page.getByTestId('lesson-progress')).toContainText('0 of 9 solved');
   await expect(page.getByText('Run the snippet first; the gotcha appears after you see the real output.')).toBeVisible();
@@ -115,6 +115,6 @@ test('a lesson: predict then run, harder checks, retry/answer, and everything re
   // Navigating away and back keeps it too.
   await page.goto('/#/track');
   await expect(page.getByTestId('continue-title')).toHaveText('Closures');
-  await page.getByRole('button', { name: 'Continue lesson' }).click();
+  await page.getByRole('link', { name: 'Continue lesson' }).click();
   await expect(page.getByTestId('lesson-progress')).toContainText('7 of 9 solved');
 });

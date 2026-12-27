@@ -4,8 +4,8 @@
   // (a dropdown on narrow screens) lists every part and jumps to it. A part counts as read once it has filled a good
   // share of the screen for a moment; guesses and self-checks count once answered. The warm-up guess is the one gate:
   // the parts after it stay dimmed until it is answered or skipped. Progress is remembered per lesson in this browser.
-  // On wide screens (1600px of room and up) the lesson reads as a comic strip instead: the parts are panels side by
-  // side, read left to right, three to five at a time as the room grows, with numbered markers above as the outline.
+  // On wide screens (see focusLayout) the lesson reads one part at a time instead: the outline in a rail on the left,
+  // the part in the middle with Back and Next, the parts coming up and the next lesson on the right.
   import { onMount, tick, type Snippet } from 'svelte';
   import { loadStepProgress, saveStepProgress } from './stepProgress';
   import { tour } from '../tour/tour.svelte';
@@ -18,6 +18,7 @@
   import SnippetView from './SnippetView.svelte';
   import SnippetRun from './SnippetRun.svelte';
   import { hasRuntime, type Language, type Lesson, type LessonStep } from '../types';
+  import { focusLayout } from './focusLayout.svelte';
 
   interface Props {
     /** A lesson with steps, or a primer (no snippet; its self-checks are answered like guesses). */
@@ -36,6 +37,12 @@
     checksLabel?: string;
     /** The last part has been read (or the reading finished). */
     oncomplete?: () => void;
+    /** One part at a time: the top of the rail (where the lesson sits, its title). */
+    rail?: Snippet;
+    /** One part at a time: the foot of the rail (the chapter's lessons). */
+    lessons?: Snippet;
+    /** One part at a time: the next lesson, always one click away on the right. */
+    next?: { href: string; title: string; where: string; about: string };
   }
   let {
     lesson,
@@ -47,6 +54,9 @@
     oncomplete,
     doneNote = "That's the lesson. The checks below are where your answers count.",
     finishLabel,
+    rail,
+    lessons,
+    next,
   }: Props = $props();
 
   type Phase = 'learn' | 'see' | 'check';
@@ -104,6 +114,8 @@
   let done = $state(new Set<number>(saved.done));
   /** C and C++ watch parts: the line a clicked compiler message points to, by part index. */
   let marks = $state<Record<number, number[]>>({});
+  /** The learner's edits to a "Watch it run" snippet, by part; that code is what Run runs. */
+  let edited = $state<Record<number, string>>({});
   const doneCount = $derived([...done].filter((i) => i <= last).length);
   const save = () => saveStepProgress(lesson.id, { reached, guess: firstGuess(), guesses, done: [...done] });
 
@@ -120,7 +132,8 @@
   function skipGate() {
     reached = Math.max(reached, firstAt + 1);
     save();
-    focusPart(firstAt + 1);
+    if (focus) goTo(String(firstAt + 1));
+    else focusPart(firstAt + 1);
   }
   function finishReading() {
     markRead(last);
@@ -147,62 +160,56 @@
   let outlineOpen = $state(false);
   function jump(i: number | 'experiment' | 'checks') {
     outlineOpen = false;
-    if (strip && stripEl) {
-      const el = document.getElementById(partId(i));
-      if (!el) return;
-      stripEl.scrollTo({ left: el.offsetLeft - 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      (el.querySelector('.step-title') as HTMLElement | null)?.focus({ preventScroll: true });
-    } else focusPart(i);
+    if (focus) goTo(String(i));
+    else focusPart(i);
   }
 
-  /** The layout is chosen by the screen alone: a comic strip on an ultra-wide viewport (at least 1600px wide and at
-   *  least 2:1: 21:9, 32:9), the one-column page everywhere else (16:9, 16:10, phones). Not by the measured width, so
-   *  the entry route, the mount timing and the scroll position cannot change it. */
-  const STRIP_QUERY = '(min-width: 1600px) and (min-aspect-ratio: 2/1)';
-  const stripMq = typeof matchMedia === 'function' ? matchMedia(STRIP_QUERY) : null;
-  let strip = $state(stripMq?.matches ?? false);
-  $effect(() => {
-    if (!stripMq) return;
-    const on = () => (strip = stripMq.matches);
-    on();
-    stripMq.addEventListener('change', on);
-    return () => stripMq.removeEventListener('change', on);
+  /** One part at a time on wide screens; every part on one page elsewhere. */
+  const focus = $derived(focusLayout.on);
+  type Slot = { key: string; kind: 'part' | 'predict' | 'experiment' | 'checks'; i: number; p: Phase };
+  /** What the middle shows, in reading order: the parts, the predict card before "Watch it run", the experiment and the checks. */
+  const slots = $derived.by(() => {
+    const out: Slot[] = [];
+    for (const g of groups) {
+      for (const i of g.parts) {
+        if (steps[i].kind === 'watch' && predict && !gated(i)) out.push({ key: 'predict', kind: 'predict', i, p: g.p });
+        out.push({ key: String(i), kind: 'part', i, p: g.p });
+      }
+      if (g.p === 'see' && experiment) out.push({ key: 'experiment', kind: 'experiment', i: -1, p: 'see' });
+      if (g.p === 'check' && checks) out.push({ key: 'checks', kind: 'checks', i: -1, p: 'check' });
+    }
+    return out;
   });
-  let stripEl = $state<HTMLElement>();
-  /** The panels fully on screen (by id), and "Panels a–b of n". */
-  let inview = $state(new Set<string>());
-  let panelsText = $state('');
-  function stripSpy() {
-    if (!stripEl) return;
-    const box = stripEl.getBoundingClientRect();
-    const panels = [...stripEl.children] as HTMLElement[];
-    const vis = panels.filter((el) => {
-      const r = el.getBoundingClientRect();
-      return r.left >= box.left - 8 && r.right <= box.right + 8;
+  // svelte-ignore state_referenced_locally
+  let at = $state(resumeAt > 0 ? String(resumeAt) : '0');
+  const atIdx = $derived(Math.max(0, slots.findIndex((x) => x.key === at)));
+  const slot = $derived(slots[atIdx]);
+  const slotLocked = (x: Slot) => x.kind === 'part' && gated(x.i);
+  const slotTitle = (x: Slot) =>
+    x.kind === 'part' ? titleOf(steps[x.i]) : x.kind === 'predict' ? 'Predict, then watch' : x.kind === 'experiment' ? 'Experiment (optional)' : checksLabel;
+  const after = $derived(slots[atIdx + 1]);
+  const before = $derived(slots[atIdx - 1]);
+  /** At the last part or past it: the lesson's reading is done and the next lesson comes first. */
+  const atEnd = $derived(!!slot && (slot.kind === 'checks' || (slot.kind === 'part' && slot.i === last)));
+  let fmain = $state<HTMLElement>();
+  function goTo(key: string) {
+    const x = slots.find((y) => y.key === key);
+    if (!x || slotLocked(x)) return;
+    at = key;
+    tick().then(() => {
+      if (fmain && fmain.getBoundingClientRect().top < 0) fmain.scrollIntoView({ block: 'start' });
+      (fmain?.querySelector('.step-title, h2, h3') as HTMLElement | null)?.focus({ preventScroll: true });
     });
-    inview = new Set(vis.map((el) => el.id));
-    const first = panels.indexOf(vis[0]) + 1;
-    panelsText = vis.length ? `Panels ${first}–${first + vis.length - 1} of ${panels.length}` : '';
-    const part = vis.find((el) => el.dataset.part !== undefined);
-    if (part) current = Number(part.dataset.part);
   }
-  function turn(d: number) {
-    stripEl?.scrollBy({ left: d * stripEl.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }
-  // Arrow keys turn the strip, unless typing in a field or using a control that takes arrows.
+  // Arrow keys move between parts, unless typing in a field or using a control that takes arrows.
   function turnKey(e: KeyboardEvent) {
-    if (!strip || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    if ((e.target as HTMLElement).closest('input[type=range], [role=radiogroup], [role=tablist]')) return;
-    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable], .cm-editor')) return;
-    turn(e.key === 'ArrowRight' ? 1 : -1);
+    if (!focus || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable], .cm-editor, [role=radiogroup], [role=tablist]')) return;
+    const to = e.key === 'ArrowRight' ? after : before;
+    if (!to || slotLocked(to)) return;
+    goTo(to.key);
     e.preventDefault();
   }
-  $effect(() => {
-    if (!strip || !stripEl) return;
-    const ro = new ResizeObserver(() => stripSpy());
-    ro.observe(stripEl);
-    return () => ro.disconnect();
-  });
   const plain = (t: string) => t.replace(/`/g, '');
 
   // Reading: a part counts once it fills most of itself (or half the screen, for long parts) for 1.2 seconds.
@@ -236,6 +243,9 @@
       destroy() {
         nodes.delete(node);
         io?.unobserve(node);
+        // A part leaving the page (one at a time: Next pressed) before its dwell is up has not been read.
+        clearTimeout(timers.get(i));
+        timers.delete(i);
       },
     };
   }
@@ -248,7 +258,7 @@
   let current = $state(0);
   let frame = 0;
   function spy() {
-    if (strip) return;
+    if (focus) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       let at = 0;
@@ -258,7 +268,7 @@
   }
 
   $effect(() => {
-    void strip;
+    if (focus) return;
     if (resumeAt > 0) tick().then(() => document.getElementById(partId(resumeAt))?.scrollIntoView({ block: 'start', inline: 'start' }));
   });
 
@@ -316,12 +326,14 @@
         <WatchSql code={s.code ?? lesson.snippet ?? ''} />
       {:else if hasRuntime(lang)}
         <!-- C, C++ and Python: the code with its Run (output, diagnostics or traceback, stdin); no stepper yet. -->
-        <SnippetView code={s.code ?? lesson.snippet ?? ''} label="Lesson snippet" {lang} runLines={marks[i] ?? []} />
+        {@const original = s.code ?? lesson.snippet ?? ''}
+        {@const changed = edited[i] !== undefined && edited[i] !== original}
+        <SnippetView code={original} label="Lesson snippet (editable)" {lang} runLines={marks[i] ?? []} editable onedit={(c) => (edited[i] = c)} />
         <SnippetRun
           language={lang}
-          snippet={s.code ?? lesson.snippet ?? ''}
+          snippet={changed ? edited[i] : original}
           stdin={s.stdin ?? (s.code === undefined ? lesson.stdin : undefined)}
-          build={s.run ?? (s.code === undefined ? lesson.run : undefined)}
+          build={changed ? undefined : (s.run ?? (s.code === undefined ? lesson.run : undefined))}
           online={(l) => (marks[i] = [l])}
           onran={() => {}}
         />
@@ -346,7 +358,7 @@
           </ul>
         </div>
       {/if}
-      <p class="prose done-note">{doneNote}</p>
+      {#if !focus}<p class="prose done-note">{doneNote}</p>{/if}
     {/if}
 {/snippet}
 
@@ -367,9 +379,9 @@
             type="button"
             class="oitem"
             class:read={done.has(i)}
-            class:cur={current === i}
+            class:cur={focus ? at === String(i) : current === i}
             class:dim={gated(i)}
-            aria-current={current === i ? 'step' : undefined}
+            aria-current={(focus ? at === String(i) : current === i) ? 'step' : undefined}
             onclick={() => jump(i)}
           >
             <span class="tick" aria-hidden="true">{done.has(i) ? '✓' : ''}</span>
@@ -378,65 +390,101 @@
         </li>
       {/each}
       {#if g.p === 'see' && experiment}
-        <li><button type="button" class="oitem extra" onclick={() => jump('experiment')}><span class="tick" aria-hidden="true"></span><span>Experiment (optional)</span></button></li>
+        <li><button type="button" class="oitem extra" class:cur={focus && at === 'experiment'} onclick={() => jump('experiment')}><span class="tick" aria-hidden="true"></span><span>Experiment (optional)</span></button></li>
       {/if}
       {#if g.p === 'check' && checks}
-        <li><button type="button" class="oitem extra" onclick={() => jump('checks')}><span class="tick square" aria-hidden="true"></span><span>{checksLabel}</span></button></li>
+        <li><button type="button" class="oitem extra" class:cur={focus && at === 'checks'} data-tour={focus ? 'lesson-checks' : undefined} onclick={() => jump('checks')}><span class="tick square" aria-hidden="true"></span><span>{checksLabel}</span></button></li>
       {/if}
     </ol>
   {/each}
 {/snippet}
 
-<div class="steps" class:strip data-testid="lesson-steps" data-tour="lesson-steps">
-  {#if strip}
-  <div class="stoolbar">
-    <nav class="snav" aria-label="Lesson outline">
-      {#each groups as g (g.p)}
-        <div class="sphase" style:--pc={PHASES[g.p].color}>
-          <span class="sphname display">{PHASES[g.p].name}</span>
-          <ol>
-            {#each g.parts as i (i)}
-              <li>
-                <button type="button" class="spip" class:read={done.has(i)} class:inview={inview.has(partId(i))} class:dim={gated(i)} title={plain(titleOf(steps[i]))} onclick={() => jump(i)}>
-                  {i + 1}<span class="visually-hidden">: <InlineText text={titleOf(steps[i])} />{done.has(i) ? ' (read)' : ''}</span>
-                </button>
-              </li>
-            {/each}
-            {#if g.p === 'see' && experiment}<li><button type="button" class="spip" class:inview={inview.has(partId('experiment'))} onclick={() => jump('experiment')}>Try</button></li>{/if}
-            {#if g.p === 'check' && checks}<li><button type="button" class="spip" class:inview={inview.has(partId('checks'))} onclick={() => jump('checks')}>Checks</button></li>{/if}
-          </ol>
-        </div>
-      {/each}
+<div class="steps" class:focus data-testid="lesson-steps" data-tour="lesson-steps">
+  {#if focus}
+  <div class="fgrid">
+    <nav class="rail" aria-label="Lesson outline">
+      {#if rail}{@render rail()}{/if}
+      <p class="count" data-testid="parts-done" data-tour="lesson-progress">{doneCount} of {steps.length} parts read</p>
+      <div class="obar" aria-hidden="true"><span style:width="{(doneCount / Math.max(1, steps.length)) * 100}%"></span></div>
+      {@render outline()}
+      {#if lessons}<div class="rlessons">{@render lessons()}</div>{/if}
     </nav>
-    <div class="sturn">
-      <InkButton variant="secondary" size="sm" onclick={() => turn(-1)} aria-label="Previous panels">◀</InkButton>
-      <InkButton size="sm" onclick={() => turn(1)} aria-label="Next panels">▶</InkButton>
-      <span class="count" data-testid="parts-done">{doneCount} of {steps.length} parts read</span>
-      <span class="count" aria-live="polite">{panelsText}</span>
-    </div>
-  </div>
-  {#if resumeAt > 0}<p class="resume prose" data-testid="resume-note">Welcome back: carrying on from part {resumeAt + 1}, {titleOf(steps[resumeAt])}.</p>{/if}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="sstrip" bind:this={stripEl} onscroll={stripSpy} tabindex="0" role="region" aria-label="Lesson panels, left to right">
-    {#each groups as g (g.p)}
-      {#each g.parts as i (i)}
-        {@const s = steps[i]}
-        {#if s.kind === 'watch' && predict && !gated(i)}<div class="spanel extra" id={partId('predict')}>{@render predict()}</div>{/if}
-        <div class="spanel part" class:gated={gated(i)} inert={gated(i)} id={partId(i)} data-tour={i === firstAt ? 'lesson-guess' : undefined} style:--pc={PHASES[g.p].color} use:readable={i}>
-          <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
-            {@render partContent(s, i)}
-            {#if i === firstAt && !gateOpen}{@render gateBar()}{/if}
-          </PaperPanel>
+
+    <div class="fmain" bind:this={fmain}>
+      {#if resumeAt > 0 && at === String(resumeAt)}<p class="resume prose" data-testid="resume-note">Welcome back: carrying on from part {resumeAt + 1}, {titleOf(steps[resumeAt])}.</p>{/if}
+      {#key at}
+        <div class="fpanel" style:--pc={PHASES[slot.p].color} data-testid="focus-panel">
+          {#if slot.kind === 'part'}
+            {@const s = steps[slot.i]}
+            <div class="part" id={partId(slot.i)} data-tour={slot.i === firstAt ? 'lesson-guess' : undefined} use:readable={slot.i}>
+              <PaperPanel level={3} class="step step-{s.kind}" data-testid="step-{s.kind}">
+                {@render partContent(s, slot.i)}
+                {#if slot.i === firstAt && !gateOpen}{@render gateBar()}{/if}
+                {#if slot.i === last}
+                  <div class="endcard" data-testid="lesson-end">
+                    {#if finishLabel}
+                      {#if done.has(last) && reached >= last}<p class="done-tag">✓ Finished</p>{:else}<InkButton onclick={finishReading} disabled={!gateOpen}>{finishLabel}</InkButton>{/if}
+                    {:else}
+                      <div>
+                        <h4 class="display">End of the lesson</h4>
+                        <p class="prose">{checks ? 'The checks come next. They stay here, so you can move on now and come back to them.' : 'That is every part of this lesson.'}</p>
+                      </div>
+                      {#if checks}<InkButton variant="secondary" size="sm" onclick={() => goTo('checks')}>Do the checks</InkButton>{/if}
+                    {/if}
+                  </div>
+                {/if}
+              </PaperPanel>
+            </div>
+          {:else if slot.kind === 'predict' && predict}
+            <div class="part extra" id={partId('predict')}>{@render predict()}</div>
+          {:else if slot.kind === 'experiment' && experiment}
+            <div class="part extra" id={partId('experiment')}>{@render experiment()}</div>
+          {:else if slot.kind === 'checks' && checks}
+            <div class="part extra" id={partId('checks')}>{@render checks()}</div>
+          {/if}
+          <div class="ffoot">
+            <span class="where">
+              {slot.kind === 'part' ? `Part ${slot.i + 1} of ${steps.length}` : slotTitle(slot).replace(/`/g, '')}
+              <span class="keys" aria-hidden="true">· <kbd>←</kbd> <kbd>→</kbd> to move</span>
+            </span>
+            <span class="fnav">
+              {#if before}<InkButton variant="secondary" size="sm" onclick={() => goTo(before.key)}>◀ Back</InkButton>{/if}
+              {#if atEnd && next}
+                {#if after}<InkButton variant="secondary" size="sm" onclick={() => goTo(after.key)}>Next: <InlineText text={slotTitle(after)} /></InkButton>{/if}
+                <a class="golink" href={next.href} data-testid="next-lesson-go">Next lesson: <InlineText text={next.title} /> ▶</a>
+              {:else if after && !slotLocked(after)}
+                <InkButton size="sm" onclick={() => goTo(after.key)} data-testid="next-part">Next: <InlineText text={slotTitle(after)} /> ▶</InkButton>
+              {/if}
+            </span>
+          </div>
         </div>
-      {/each}
-      {#if g.p === 'see' && experiment}<div class="spanel extra" id={partId('experiment')}>{@render experiment()}</div>{/if}
-      {#if g.p === 'check' && checks}<div class="spanel extra" id={partId('checks')}>{@render checks()}</div>{/if}
-    {/each}
-    {#if finishLabel}
-      <div class="spanel extra finish">
-        {#if done.has(last) && reached >= last}<p class="done-tag">✓ Finished</p>{:else}<InkButton onclick={finishReading} disabled={!gateOpen}>{finishLabel}</InkButton>{/if}
-      </div>
-    {/if}
+      {/key}
+    </div>
+
+    <aside class="peek" aria-label="Coming up">
+      {#if slots.length > atIdx + 1}
+        <h2 class="display plbl">Up next in this lesson</h2>
+        <ol class="minis">
+          {#each slots.slice(atIdx + 1, atIdx + 5) as x (x.key)}
+            <li>
+              <button type="button" class="mini" class:locked={slotLocked(x)} style:--pc={PHASES[x.p].color} disabled={slotLocked(x)} onclick={() => goTo(x.key)}>
+                <span class="mk">{x.kind === 'part' ? `Part ${x.i + 1}` : PHASES[x.p].name}{slotLocked(x) ? ' · opens after the warm-up' : ''}</span>
+                <span class="mt display"><InlineText text={slotTitle(x)} /></span>
+              </button>
+            </li>
+          {/each}
+        </ol>
+      {:else}
+        <h2 class="display plbl">You've reached the end</h2>
+      {/if}
+      {#if next}
+        <a class="nextl" class:soft={!atEnd} href={next.href} data-testid="next-lesson-card">
+          <span class="nk"><span>Next lesson · {next.where}</span>{#if !atEnd}<span>skip ahead</span>{/if}</span>
+          <span class="nt display"><InlineText text={next.title} /> <span aria-hidden="true">▶</span></span>
+          <span class="na">{next.about}</span>
+        </a>
+      {/if}
+    </aside>
   </div>
   {:else}
   <div class="mobile-outline">
@@ -770,16 +818,93 @@
     padding: 4px 10px;
   }
 
-  /* Comic strip */
-  .steps.strip {
-    container: lesson / inline-size;
+  /* One part at a time */
+  .fgrid {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr) minmax(300px, 0.6fr);
+    gap: 22px;
+    align-items: start;
+    max-width: 2400px;
+    margin: 0 auto;
+    width: 100%;
   }
-  .stoolbar {
+  .rail {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    overflow-y: auto;
+    background: var(--panel);
+    color: var(--ink);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 12px 14px;
+  }
+  .rail .count {
+    margin: 8px 0 0;
+  }
+  .rlessons {
+    border-top: 2px solid var(--line);
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .fmain {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    scroll-margin-top: 14px;
+  }
+  .fpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .fpanel > .part:not(.extra) > :global(.paper-panel) {
+    border-top: 12px solid var(--pc);
+    min-height: min(560px, calc(100vh - 220px));
+  }
+  .fpanel .step-title {
+    font-size: 40px;
+  }
+  .fpanel .text,
+  .fpanel .recap {
+    font-size: 19px;
+    line-height: 1.65;
+    max-width: 70ch;
+  }
+  .fpanel .part.extra {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .endcard {
+    margin-top: 18px;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 24px;
-    align-items: flex-end;
+    gap: 10px 20px;
+    align-items: center;
     justify-content: space-between;
+    background: var(--inset);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+  }
+  .endcard h4 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 400;
+  }
+  .endcard p {
+    margin: 0;
+    font-size: 16px;
+  }
+  .ffoot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
     color: var(--ink);
     background: var(--panel);
     border: var(--border-thin) solid var(--line);
@@ -787,111 +912,134 @@
     box-shadow: var(--shadow-small);
     padding: 8px 12px;
   }
-  .snav {
+  .where {
+    font-size: 14px;
+  }
+  .keys {
+    color: var(--muted);
+  }
+  .keys kbd {
+    font: inherit;
+    border: 1px solid var(--muted);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+  .fnav {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 18px;
-    align-items: flex-end;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
   }
-  .sphase {
+  .golink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 16px;
+    font-size: 17px;
+    color: var(--on-fill);
+    background: var(--reward);
+    border: var(--border) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    text-decoration: none;
+  }
+  .golink:hover {
+    transform: translate(-1px, -1px);
+  }
+  .peek {
+    position: sticky;
+    top: 14px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 12px;
   }
-  .sphname {
-    align-self: flex-start;
-    font-size: 14px;
-    color: var(--on-fill);
-    background: var(--pc);
-    border: 2px solid var(--line);
-    padding: 0 6px;
+  .plbl {
+    margin: 0;
+    font-size: 22px;
+    color: var(--ink);
   }
-  .sphase ol {
-    display: flex;
-    gap: 4px;
+  .minis {
     list-style: none;
     margin: 0;
     padding: 0;
-  }
-  .spip {
-    min-width: 30px;
-    height: 30px;
-    padding: 0 7px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--ink);
-    background: var(--panel);
-    border: 2px solid var(--line);
-    border-radius: 15px;
-    cursor: pointer;
-  }
-  .spip.read {
-    color: var(--on-fill);
-    background: var(--read);
-  }
-  .spip.inview {
-    outline: 3px solid var(--boss);
-    outline-offset: 1px;
-  }
-  .spip.dim {
-    opacity: 0.45;
-  }
-  .sturn {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .sstrip {
-    --k: 3;
-    position: relative;
-    display: flex;
-    gap: 20px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    padding: 4px 8px 16px 2px;
-    scrollbar-width: thin;
-  }
-  .sstrip:focus-visible {
-    outline: 3px solid var(--ink);
-  }
-  @container lesson (min-width: 2200px) {
-    .sstrip {
-      --k: 4;
-    }
-  }
-  @container lesson (min-width: 2900px) {
-    .sstrip {
-      --k: 5;
-    }
-  }
-  /* Equal-height panels, like a strip; a long one scrolls inside. */
-  .spanel {
-    flex: 0 0 calc((100% - (var(--k) - 1) * 20px) / var(--k));
-    min-width: 0;
-    height: clamp(520px, calc(100vh - 220px), 1100px);
-    overflow-y: auto;
-    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 0 6px 6px 0;
+    gap: 10px;
   }
-  .spanel.part > :global(*) {
-    flex: 1;
-    border-top: 12px solid var(--pc);
-  }
-  .spanel.part.gated {
-    opacity: 0.35;
-    filter: grayscale(0.6);
-  }
-  .spanel.finish {
-    justify-content: center;
+  .mini {
+    display: flex;
+    flex-direction: column;
     align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: var(--panel);
+    border: var(--border-thin) solid var(--line);
+    border-left: 8px solid var(--pc);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-small);
+    padding: 8px 14px;
+    cursor: pointer;
   }
-  .strip .gatebar {
-    margin-top: 12px;
+  .mini:hover:not(:disabled) {
+    background: var(--inset);
+  }
+  .mini.locked {
+    cursor: default;
+    color: var(--muted);
+    background: var(--locked);
+  }
+  .mk {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .mt {
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 400;
+  }
+  .nextl {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-decoration: none;
+    color: var(--on-fill);
+    background: var(--reward);
+    border: var(--border) solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 12px 16px;
+  }
+  .nextl.soft {
+    color: var(--ink);
+    background: var(--panel);
+    border-width: var(--border-thin);
+    box-shadow: var(--shadow-small);
+  }
+  .nk {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .nt {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 30px;
+    line-height: 1.05;
+    font-weight: 400;
+  }
+  .nextl.soft .nt {
+    font-size: 24px;
+  }
+  .na {
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: 15px;
   }
 
   @media (max-width: 860px) {

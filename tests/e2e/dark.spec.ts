@@ -51,7 +51,7 @@ test('dark mode: every visible text passes contrast on every screen, in every co
   const screens: [string, string, (p: Page) => Promise<void>][] = [
     ['world-map', '/#/', async (p) => void (await p.getByTestId('continue-link').waitFor())],
     ['home', '/#/track', async (p) => void (await p.getByTestId('continue-title').waitFor())],
-    ['stage', '/#/stage?n=3', async (p) => void (await p.getByTestId('stage-status').waitFor())],
+    ['stage', '/#/stage?n=3', async (p) => void (await p.getByTestId('section-3').waitFor())],
     ['stage-1', '/#/stage?n=1', async (p) => void (await p.getByTestId('stage-lessons').waitFor())],
     ['lesson', '/#/lesson?id=lesson-js-closures', async (p) => void (await p.getByTestId('lesson-progress').waitFor())],
     [

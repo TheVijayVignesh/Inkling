@@ -87,7 +87,9 @@ export function buildView(run: BuildRun | undefined, o: ViewOptions = {}): Nativ
 }
 
 /** What to tell the learner about the toolchain before a run (null when it is ready). */
-export function toolsNote(status: CRunnerStatus): string | null {
+export function toolsNote(status: CRunnerStatus, stored = false): string | null {
+  // Already saved in this browser: nothing to say (the button reads "Run", then "Starting…").
+  if (stored && (status === 'cold' || status === 'downloading')) return null;
   switch (status) {
     case 'unavailable':
       return 'The C tools are not installed in this build, so this code cannot run here. Read it with the mental model above.';

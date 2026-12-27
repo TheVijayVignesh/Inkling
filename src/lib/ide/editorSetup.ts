@@ -10,7 +10,7 @@ import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
 import { rust } from '@codemirror/lang-rust';
 import type { Language } from '../types';
-import { standardKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, standardKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
 import { CODE_VARS as C } from './codeColors';
 
@@ -149,5 +149,17 @@ export function readOnlyCode(syntax: Extension = javascript()): Extension[] {
     syntaxHighlighting(highlight),
     editorTheme,
     keymap.of(standardKeymap),
+  ];
+}
+
+/** Editable code (the "Watch it run" snippet the lesson asks you to change): same look, with undo, Tab to indent and a blinking-free cursor. */
+export function editableCode(syntax: Extension = javascript()): Extension[] {
+  return [
+    drawSelection({ cursorBlinkRate: 0 }),
+    history(),
+    syntax,
+    syntaxHighlighting(highlight),
+    editorTheme,
+    keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];
 }

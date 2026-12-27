@@ -113,3 +113,17 @@ export function formatBytes(bytes: number | null): string {
   }
   return `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)} ${units[u]}`;
 }
+
+/** Whether a runtime has anything stored (a cheap check: no sizes). Never throws; false when storage is missing. */
+export async function isRuntimeStored(id: RuntimeId, storage: CacheStorageLike | null = defaultStorage()): Promise<boolean> {
+  const rt = RUNTIMES.find((r) => r.id === id);
+  if (!storage || !rt) return false;
+  try {
+    for (const name of (await storage.keys()).filter((n) => n.startsWith(rt.prefix))) {
+      if ((await (await storage.open(name)).keys()).length > 0) return true;
+    }
+  } catch {
+    // storage refused: report nothing stored
+  }
+  return false;
+}

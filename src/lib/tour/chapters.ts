@@ -56,10 +56,10 @@ export const CHAPTERS: readonly TourChapter[] = [
     steps: [
       { route: '/track?track={track}', anchor: 'track-head', gesture: 'wave', say: "This is an island's home page. Everything for one language lives here." },
       { route: '/track?track={track}', anchor: 'track-continue', gesture: 'point', say: 'Continue always knows your next lesson. When in doubt, press the big button.' },
-      { route: '/track?track={track}', anchor: 'track-path', gesture: 'point', say: 'Your path. Lessons come in chapters, and a chapter ends in a checkpoint. New to code? Chapter 0 starts with a primer.' },
+      { route: '/track?track={track}', anchor: 'track-path', gesture: 'point', say: 'Stage 1: the concepts. Lessons come in chapters, and a chapter ends in a checkpoint. New to code? Chapter 0 starts with a primer.' },
       { route: '/track?track={track}', anchor: 'track-today', gesture: 'point', say: 'Today: a lesson, the daily challenge, and whatever reviews are due. Tick all three and feel smug.' },
-      { route: '/track?track={track}', anchor: 'track-bosses', gesture: 'point', say: 'The bosses wait at the end, in Stage 4. They open once the stages before them are cleared.' },
-      { route: '/stage?n=2&track={track}', anchor: 'stage-head', gesture: 'talk', say: 'After the concepts, Stages 2 and 3 move into The Study: whole files, then small codebases, with the questions answered right in the code.' },
+      { route: '/track?track={track}', anchor: 'track-bosses', gesture: 'point', say: 'The bosses wait at the end, in Stage 4, under Coming up. They open once the stages before them are cleared.' },
+      { route: '/track?track={track}', anchor: 'track-coming', gesture: 'talk', say: 'After the concepts, Stages 2 and 3 move into The Study: whole files, then small codebases, with the questions answered right in the code.' },
     ],
   },
   {
@@ -90,7 +90,7 @@ export const CHAPTERS: readonly TourChapter[] = [
     title: 'Bosses',
     blurb: 'HP, lives, objectives and ranks',
     steps: [
-      { route: '/stage?n=4&track={track}', anchor: 'stage-head', gesture: 'wave', say: 'Stage 4 is the boss floor, at the far end of an island. A boss is a bug report about a codebase you have never seen.' },
+      { route: '/track?track={track}', anchor: 'track-bosses', gesture: 'wave', say: 'Stage 4 is the boss floor, at the far end of an island. A boss is a bug report about a codebase you have never seen.' },
       { route: '/boss?id={boss}', anchor: 'boss-hero', gesture: 'point', say: 'Meet one. It has 100 HP, and you take it down by investigating, not by typing fast.' },
       { route: '/boss?id={boss}', anchor: 'boss-intro', gesture: 'talk', say: 'Find where it goes wrong, trace how the bad value travels, then explain the cause, plan the fix and describe a test. Each objective takes a bite out of it.' },
       { route: '/boss?id={boss}', anchor: 'boss-intro', gesture: 'talk', say: 'You get three lives. A pin in the wrong place costs one. Hints are free to read, but they cost you rank.' },

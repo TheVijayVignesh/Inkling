@@ -55,7 +55,7 @@ test('the Ink Drop count shows in the top bar; short on drops means a disabled B
   await expect(page.getByTestId('item-card')).toContainText('Earned by clearing Stage 1');
   await page.keyboard.press('Escape');
   await page.goto('/#/track');
-  await page.getByTestId('home-wardrobe').click();
+  await page.getByTestId('nav-store').click();
   await expect(page).toHaveURL(/#\/wardrobe$/);
 });
 

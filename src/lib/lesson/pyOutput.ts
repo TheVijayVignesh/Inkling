@@ -86,7 +86,9 @@ export function recordedView(run: BuildRun | undefined): PyView | null {
 }
 
 /** What to tell the learner about the runtime before a run (null when it is ready). */
-export function runtimeNote(status: PyRunnerStatus): string | null {
+export function runtimeNote(status: PyRunnerStatus, stored = false): string | null {
+  // Already saved in this browser: nothing to say (the button reads "Run", then "Starting…").
+  if (stored && (status === 'cold' || status === 'downloading')) return null;
   switch (status) {
     case 'unavailable':
       return 'The Python runtime is not installed in this build, so this code cannot run here. Read it with the mental model above.';

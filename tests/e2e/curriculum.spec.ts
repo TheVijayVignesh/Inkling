@@ -50,22 +50,26 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
   await expect(page.getByTestId('track-title')).toHaveText('JavaScript');
   // New learners start at Chapter 0, with the primer first.
   await expect(page.getByTestId('continue-title')).toHaveText('Start here: What programming is');
-  await expect(page.getByTestId('continue')).toContainText('Stage 1 · Chapter 0 · Lesson 1 of 8');
+  await expect(page.getByTestId('continue')).toContainText('Up next · Chapter 0, First steps');
   await expect(page.getByTestId('continue')).toContainText('lesson 1: Running code and console.log');
-  await expect(page.getByRole('link', { name: /CH 0\s*First steps/ })).toBeVisible();
-  await expect(page.getByTestId('stage-1')).toContainText('Open');
-  await expect(page.getByTestId('stage-2')).toContainText('Master Stage 1 at 80%');
+  await expect(page.getByRole('button', { name: /First steps/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('stage-1')).toContainText('0/');
+  await expect(page.getByTestId('lock-2')).toContainText('Master Stage 1 at 80%');
   const gallery = page.getByTestId('boss-gallery');
   for (const t of ['The Missing Footnote', 'The Vanishing Context', 'The Flattened Choices']) await expect(gallery).toContainText(t);
   await page.screenshot({ path: shot('m10-home.png'), fullPage: true });
 
-  // The stage page: one row per concept, grouped by chapter; ?ch= opens a chapter; each chapter ends in a checkpoint.
-  await page.getByRole('link', { name: /CH 1\s*Values and types/ }).click();
-  await expect(page).toHaveURL(/#\/stage\?n=1&ch=1$/);
-  await expect(page.getByTestId('chapter-1')).toHaveAttribute('open', '');
-  await expect(page.getByTestId('chapter-0')).not.toHaveAttribute('open', '');
-  await expect(page.getByTestId('chapter-1')).toContainText('Primitive types and typeof');
-  await expect(page.getByTestId('chapter-1')).toContainText('Chapter checkpoint');
+  // Stage 1: one row per concept, grouped by chapter; a chapter opens from its line (or from ?ch=); each ends in a checkpoint.
+  const ch1 = page.getByTestId('chapter-1');
+  await expect(ch1.getByRole('button', { name: /Values and types/ })).toHaveAttribute('aria-expanded', 'false');
+  await ch1.getByRole('button', { name: /Values and types/ }).click();
+  await expect(ch1.getByRole('button', { name: /Values and types/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('chapter-0').getByRole('button', { name: /First steps/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(ch1).toContainText('Primitive types and typeof');
+  await expect(ch1).toContainText('Chapter checkpoint');
+  await page.goto('/#/stage?n=1&ch=1');
+  await expect(page.getByTestId('chapter-1')).toBeInViewport();
+  await expect(page.getByTestId('chapter-1').getByRole('button', { name: /Values and types/ })).toHaveAttribute('aria-expanded', 'true');
   await page.screenshot({ path: shot('m10-stage-1.png'), fullPage: true });
   await page.goto('/#/checkpoint?ch=1');
   await expect(page.getByRole('heading', { name: 'Values and types', level: 1 })).toBeVisible();
@@ -75,7 +79,7 @@ test('home shows the JavaScript curriculum; Svelte and SQL are live tracks; Stag
 
 test('the primer: reading pages, unscored self-checks, then lesson 1; listed first in Chapter 0', async ({ page }) => {
   await page.goto('/#/track');
-  await page.getByRole('button', { name: 'Read the primer' }).click();
+  await page.getByRole('link', { name: 'Read the primer' }).click();
   await expect(page.getByRole('heading', { name: 'What programming is', level: 1 })).toBeVisible();
   await expect(page.getByTestId('step-explain').first()).toContainText('A program is a list of instructions');
   await expect(page.getByTestId('gate')).toHaveCount(0);
@@ -89,7 +93,7 @@ test('the primer: reading pages, unscored self-checks, then lesson 1; listed fir
   // The stage page lists it first in Chapter 0, with the parts done.
   await page.goto('/#/stage?n=1&ch=0');
   await expect(page.getByTestId('primer-row')).toContainText('Start here: What programming is');
-  await expect(page.getByTestId('primer-row')).toContainText(/\b([2-9]|1[0-3]) of 13 parts done/);
+  await expect(page.getByTestId('primer-row')).toContainText(/\b([2-9]|1[0-3]) of 13 parts read/);
 });
 
 test('a step lesson: one page in phases with an outline; the warm-up gates the rest; parts count as read; resumes; checks at the end', async ({ page }) => {
@@ -146,10 +150,9 @@ test('a step lesson: one page in phases with an outline; the warm-up gates the r
 
   // The stage page and the home skill map show the progress straight away.
   await page.goto('/#/stage?n=1&ch=0');
-  await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first()).toContainText('2 of 6 checks solved');
-  await expect(page.getByTestId('chapter-0').locator('.crow:not([data-testid=primer-row])').first().locator('.pips i.on')).toHaveCount(2);
-  await page.goto('/#/track');
-  await expect(page.getByTestId('skill-map-card').getByTestId('node-js-run').locator('.dot')).not.toHaveAttribute('style', /--fill: 0%/);
+  await expect(page.getByTestId('lesson-js-lesson-run')).toContainText('2/6 checks');
+  await page.goto('/#/skills');
+  await expect(page.getByTestId('node-js-run').locator('.dot')).not.toHaveAttribute('style', /--fill: 0%/);
   await page.goto('/#/lesson?id=js-lesson-run');
 
   await expect(page.getByTestId('header-stats')).not.toContainText('XP 0 ·');
@@ -181,10 +184,10 @@ test('mastering Stage 1 opens Stage 2 with its five files; a Stage 2 locate is g
   await seedSolved(page, (q) => q.stage === 1 && deterministic(q));
   await expect(page.getByTestId('stage-1')).toContainText('Cleared');
   await expect(page.getByTestId('stage-2')).toContainText('Open');
-  await expect(page.getByTestId('stage-3')).toContainText('Master Stage 2 at 80%');
+  await expect(page.getByTestId('lock-3')).toContainText('Master Stage 2 at 80%');
 
   await page.goto('/#/stage?n=2');
-  for (const r of ['js-s2-agenda', 'js-s2-ingest', 'js-s2-orchard', 'js-s2-sessions', 'js-s2-tasks']) await expect(page.getByRole('main')).toContainText(r);
+  for (const r of ['js-s2-agenda', 'js-s2-ingest', 'js-s2-orchard', 'js-s2-sessions', 'js-s2-tasks']) await expect(page.getByTestId(`repo-${r}`)).toBeVisible();
   await page.screenshot({ path: shot('m8-stage-2.png'), fullPage: true });
 
   await page.goto('/#/ide?repo=js-s2-agenda&q=js-s2-agenda-q4');

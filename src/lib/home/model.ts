@@ -121,14 +121,40 @@ export function chapterCards(pack: ContentPack, concepts?: Record<string, Pick<C
 }
 
 /** The last 7 days, oldest first: whether anything was answered that day (local days, like the streak). */
-export function weekActivity(attemptTimes: number[], now: number): { day: number; label: string; active: boolean }[] {
-  const days = new Set(attemptTimes.map(dayNumber));
+export function weekActivity(attemptTimes: number[], now: number): { day: number; label: string; active: boolean; count: number }[] {
+  const perDay = new Map<number, number>();
+  for (const t of attemptTimes) perDay.set(dayNumber(t), (perDay.get(dayNumber(t)) ?? 0) + 1);
   const today = dayNumber(now);
   return Array.from({ length: 7 }, (_, k) => {
     const day = today - 6 + k;
     const date = new Date(now - (6 - k) * 86_400_000);
-    return { day, label: date.toLocaleDateString(undefined, { weekday: 'narrow' }), active: days.has(day) };
+    return { day, label: date.toLocaleDateString(undefined, { weekday: 'narrow' }), active: perDay.has(day), count: perDay.get(day) ?? 0 };
   });
+}
+
+/** What each of Stages 2 to 4 is, in one line (the track page's "Coming up"). */
+export const STAGE_BLURBS: Record<2 | 3 | 4, string> = {
+  2: 'Questions about one real file at a time in The Study.',
+  3: 'Questions that span a small repo in The Study.',
+  4: 'Find, trace and explain a real bug in an open-source project.',
+};
+
+/** A repo id without its track and stage prefix: "py-s2-humanize" is "humanize". */
+export const repoName = (id: string) => id.replace(/^[a-z0-9+]+-s\d-/, '');
+
+/** The first sentence of a briefing, without code markers or the closing full stop. */
+export function firstSentence(text?: string): string {
+  return text ? text.split(/\.\s/)[0].replaceAll('`', '').replace(/\.$/, '') : '';
+}
+
+/** How long ago, in the few words a recent-answers line has room for. */
+export function agoText(ts: number, now: number): string {
+  const min = Math.max(0, Math.round((now - ts) / 60_000));
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min`;
+  if (min < 24 * 60 && sameLocalDay(ts, now)) return `${Math.round(min / 60)} h`;
+  const days = dayNumber(now) - dayNumber(ts);
+  return days <= 1 ? 'yesterday' : `${days} days`;
 }
 
 export function sameLocalDay(a: number, b: number): boolean {

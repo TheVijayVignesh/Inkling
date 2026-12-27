@@ -4,68 +4,67 @@ import { seedSolved } from './seed';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test('the path opens stage overviews: lessons, exercises, status and unlock requirements', async ({ page }) => {
+test('the track page: Stage 1 lessons, then Stages 2 to 4 with what unlocks them; locked questions are read-only or hidden', async ({ page }) => {
   await page.goto('/#/track');
-  // The stage you are in is open on the path; the card under the track links to its overview.
-  await expect(page.getByTestId('stage-1').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-  await page.getByTestId('path-card').getByRole('link', { name: 'View stage 1' }).click();
-  await expect(page).toHaveURL(/#\/stage\?n=1$/);
-  await expect(page.getByRole('heading', { name: 'Concepts', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('stage-status')).toContainText('Open');
-  await expect(page.getByTestId('stage-status')).toContainText('0 of 9 questions solved');
-  await expect(page.getByTestId('stage-lessons')).toContainText('Closures');
-  await expect(page.getByTestId('stage-lessons')).toContainText('0 of 9 checks solved');
-  await expect(page.getByTestId('chapter-all')).toHaveAttribute('open', '');
-  await expect(page.getByTestId('stage-lessons')).toContainText('Up next');
-  await page.getByTestId('stage-lessons').getByRole('link', { name: /^Start\b.*Closures/ }).click();
+  // Stage 1: a pack without chapters is one open group; each lesson has its checks and one button, and the next one is tagged.
+  const lessons = page.getByTestId('stage-lessons');
+  await expect(page.getByTestId('chapter-all')).toBeVisible();
+  await expect(lessons).toContainText('Closures');
+  await expect(lessons).toContainText('0/9 checks');
+  await expect(lessons).toContainText('up next');
+  await lessons.getByRole('link', { name: /^Start\b.*Closures/ }).click();
   await expect(page.getByRole('heading', { name: 'Closures', level: 1 })).toBeVisible();
 
-  // A locked stage explains how to unlock it; its questions can be read, not answered.
-  // Choosing a locked stage's diamond opens it on the path, with its lock and the way to its overview.
-  await page.goto('/#/track');
-  await page.getByTestId('stage-2').getByRole('button').click();
-  await expect(page.getByTestId('path-card')).toContainText('Stage 2: Read a file is locked: master Stage 1 at 80% to open it.');
-  await page.getByTestId('path-card').getByRole('link', { name: 'View stage 2' }).click();
-  await expect(page).toHaveURL(/#\/stage\?n=2$/);
-  const status = page.getByTestId('stage-status');
-  await expect(status).toContainText('Locked: Master Stage 1 at 80%');
-  await expect(status).toContainText('Closures: needs 80% over 3+ questions of 2+ kinds (now 0 questions, 0 kinds)');
-  await expect(status).toContainText("You can read this stage's questions now");
-  const shop = page.getByTestId('stage-exercises-sample-shop');
+  // Stage 2 is locked: one line says what opens it, and its questions can be read, not answered.
+  // The old stage address now opens this page at that section.
+  await page.goto('/#/stage?n=2');
+  const s2 = page.getByTestId('section-2');
+  await expect(s2).toBeInViewport();
+  await expect(page.getByTestId('lock-2')).toContainText('Locked: Master Stage 1 at 80%');
+  await expect(page.getByTestId('lock-2')).toContainText('read-only until then');
+  await expect(s2).toContainText('Closures: needs 80% over 3+ questions of 2+ kinds (now 0 questions, 0 kinds)');
+  const shop = s2.getByTestId('repo-sample-shop');
+  await shop.getByRole('button', { name: 'Questions in sample-shop' }).click();
   await expect(shop.getByRole('link', { name: /^Read/ })).toHaveCount(4);
   await expect(shop).toContainText('Which function adds up the cart');
   await shop.getByRole('link', { name: /^Read.*Which function/ }).click();
   await expect(page).toHaveURL(/q=q-shop-click-subtotal/);
   await expect(page.locator('#ide-right')).toContainText('Locked: Master Stage 1 at 80%');
 
-  // Two stages ahead: lock lines only, no prompts.
+  // Two stages ahead: lock lines only, no prompts and no way in.
   await page.goto('/#/stage?n=3');
-  await expect(page.getByTestId('stage-status')).toContainText('Its questions stay hidden');
-  const s3 = page.getByTestId('stage-exercises-sample-shop');
-  await expect(s3.getByText('Locked: Master Stage 2 at 80%').first()).toBeVisible();
+  const s3 = page.getByTestId('section-3');
+  await expect(s3).toBeInViewport();
+  await expect(page.getByTestId('lock-3')).toContainText('Locked: Master Stage 2 at 80%');
+  await expect(s3.getByTestId('repo-sample-shop')).toBeVisible();
   await expect(s3).not.toContainText('Trace how');
   await expect(s3.getByRole('link')).toHaveCount(0);
+  await expect(s3.getByRole('button')).toHaveCount(0);
 
-  // Pager and the boss stage placeholder.
-  await page.getByRole('navigation', { name: 'Stages' }).getByRole('link', { name: /Stage 4/ }).click();
-  await expect(page.getByRole('heading', { name: 'Boss fight', level: 1 })).toBeVisible();
-  await expect(page.getByTestId('stage-bosses')).toContainText('The Phantom Fine');
-  await expect(page.getByTestId('stage-bosses')).toContainText('Locked: Master Stage 3 at 80%');
+  // The stage cards scroll to their section; the boss stage lists its bosses behind the lock.
+  await page.goto('/#/track');
+  await page.getByTestId('stage-4').click();
+  await expect(page.getByTestId('boss-gallery')).toBeInViewport();
+  await expect(page.getByTestId('boss-gallery')).toContainText('The Phantom Fine');
+  await expect(page.getByTestId('boss-gallery')).toContainText('Locked: Master Stage 3 at 80%');
+  await expect(page.getByTestId('boss-gallery').getByRole('link', { name: /Fight/ })).toHaveCount(0);
+
+  // A stage number that does not exist is just the track page.
   await page.goto('/#/stage?n=9');
-  await expect(page.getByRole('heading', { name: 'Stage not found' })).toBeVisible();
+  await expect(page.getByTestId('track-title')).toHaveText('JavaScript');
 });
 
-test('after clearing Stage 1, Stage 2 is answerable from its overview and shows per-concept progress', async ({ page }) => {
+test('after clearing Stage 1, Stage 2 is answerable from the track page and shows its questions answered', async ({ page }) => {
   await seedSolved(page, (q) => q.stage === 1);
   await expect(page.getByTestId('stage-1')).toContainText('Cleared');
-  // Stage 2 is now the one you are in, so the path opens it.
-  await expect(page.getByTestId('stage-2').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-  await page.getByTestId('path-card').getByRole('link', { name: 'View stage 2' }).click();
-  await expect(page.getByTestId('stage-status')).toContainText('Open');
-  await expect(page.getByTestId('stage-status')).toContainText('Clearing it unlocks Stage 3: Small codebase');
-  await expect(page.getByTestId('stage-concepts')).toContainText('0 of 5 questions answered');
-  await expect(page.getByTestId('stage-exercises-sample-shop').getByRole('link', { name: /^Answer/ })).toHaveCount(4);
-  await page.getByTestId('stage-exercises-sample-shop').getByRole('link', { name: 'Open in The Study' }).click();
+  await expect(page.getByTestId('stage-2')).toContainText('Open');
+  await expect(page.getByTestId('lock-2')).toHaveCount(0);
+  await expect(page.getByTestId('section-2')).toContainText('0 of 5 solved');
+  const shop = page.getByTestId('section-2').getByTestId('repo-sample-shop');
+  await expect(shop).toContainText('0/4');
+  await shop.getByRole('button', { name: 'Questions in sample-shop' }).click();
+  await expect(shop.getByRole('link', { name: /^Answer/ })).toHaveCount(4);
+  await shop.getByRole('link', { name: 'Open sample-shop in The Study' }).click();
   await expect(page).toHaveURL(/#\/ide\?repo=sample-shop$/);
 });
 
@@ -103,8 +102,8 @@ test('Reset progress: confirmation, wipes XP, mastery, attempts, streak, achieve
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, reset progress' }).click();
   await expect(page.getByTestId('header-stats')).toContainText('XP 0 · LV 1');
   await expect(page.getByTestId('streak')).toHaveText('Streak 0 days');
-  await expect(page.getByTestId('stage-1')).toContainText('Mastery —');
-  await expect(page.getByTestId('stage-2')).toContainText('Locked: Master Stage 1 at 80%');
+  await expect(page.getByTestId('stage-1')).toContainText('0/1 mastered');
+  await expect(page.getByTestId('lock-2')).toContainText('Locked: Master Stage 1 at 80%');
   await expect(page.getByTestId('reviews-due')).toHaveText('0');
   await expect(page.getByTestId('continue-title')).toHaveText('Closures');
   await page.reload();

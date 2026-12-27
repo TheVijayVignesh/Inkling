@@ -196,7 +196,7 @@ test('daily challenge: one question a day, +25 XP for the first right answer, ke
   });
   await seed(page, [], [{ kind: 'daily', questionId: q.id, day, ts: Date.now() - 1000 }]);
   await expect(page.getByTestId('daily-card')).toContainText('Understand the code · Svelte');
-  await page.getByTestId('daily-card').getByRole('link', { name: 'Daily challenge' }).click();
+  await page.getByTestId('daily-card').getByRole('link', { name: 'Play' }).click();
   const box = page.getByTestId('daily-question');
   await box.getByLabel('Three times, once for each instance', { exact: true }).check();
   await box.getByRole('button', { name: 'Check' }).click();

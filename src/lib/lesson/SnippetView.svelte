@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Read-only code block for lessons and questions. With `pickLine`, clicking a line (or its number) or moving the
+  // Code block for lessons and questions: read-only unless `editable`. With `pickLine`, clicking a line (or its number) or moving the
   // cursor with the keyboard picks that line, for spot-the-error answers.
   import { onMount, untrack } from 'svelte';
   import { Compartment, EditorState, type Extension } from '@codemirror/state';
   import { EditorView, lineNumbers, Decoration } from '@codemirror/view';
-  import { readOnlyCode, snippetLanguage } from '../ide/editorSetup';
+  import { editableCode, readOnlyCode, snippetLanguage } from '../ide/editorSetup';
   import { track } from '../track.svelte';
   import type { Language } from '../types';
   import { CODE_VARS as C } from '../ide/codeColors';
@@ -21,9 +21,12 @@
     lang?: Language;
     /** (M10) Lines about to run in "Watch it run": tinted, with a thick bar, and scrolled into view. */
     runLines?: number[];
+    /** Let the learner edit the code; `onedit` gets every change. */
+    editable?: boolean;
+    onedit?: (code: string) => void;
   }
 
-  let { code, label, pickLine, markLines = [], initialPick = null, lang, runLines = [] }: Props = $props();
+  let { code, label, pickLine, markLines = [], initialPick = null, lang, runLines = [], editable = false, onedit }: Props = $props();
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   // svelte-ignore state_referenced_locally
@@ -60,8 +63,8 @@
                 }
               : {},
           }),
-          readOnlyCode(snippetLanguage(code, lang ?? track.current)),
-          EditorView.contentAttributes.of({ 'aria-label': label, 'aria-readonly': 'true' }),
+          (editable ? editableCode : readOnlyCode)(snippetLanguage(code, lang ?? track.current)),
+          EditorView.contentAttributes.of({ 'aria-label': label, 'aria-readonly': editable ? 'false' : 'true' }),
           EditorView.theme({
             '&': { height: 'auto', maxHeight: '420px' },
             '.cm-answer-line': { backgroundColor: 'var(--highlight)', boxShadow: `inset 4px 0 0 ${C.text}` },
@@ -72,6 +75,7 @@
           }),
           marksSlot.of(lineMarks(markLines, picked)),
           EditorView.updateListener.of((u) => {
+            if (u.docChanged) onedit?.(u.state.doc.toString());
             // Only a real user selection picks a line (not the initial cursor).
             if (!pickLine || !u.selectionSet || !u.transactions.some((tr) => tr.isUserEvent('select'))) return;
             picked = u.state.doc.lineAt(u.state.selection.main.head).number;

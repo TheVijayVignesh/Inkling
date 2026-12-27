@@ -75,5 +75,7 @@ describe('runtimeNote', () => {
     expect(runtimeNote('cold')).toMatch(/downloads once \(about 14 MB\)/);
     expect(runtimeNote('downloading')).toMatch(/Downloading/);
     expect(runtimeNote('ready')).toBeNull();
+    expect(runtimeNote('cold', true)).toBeNull();
+    expect(runtimeNote('downloading', true)).toBeNull();
   });
 });

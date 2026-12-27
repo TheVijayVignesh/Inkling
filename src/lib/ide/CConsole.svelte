@@ -3,6 +3,7 @@
   // and runs it with the stdin and arguments typed here, showing warnings, compile errors (each one jumps to its line in
   // the editor), stdout, stderr and the exit code. The learner can edit a copy of any source or header: edits live in this
   // panel only and never change the repo. In a lesson there is no repo: the snippet is the one file, `main.c` / `main.cpp`.
+  import { runtimeStored } from '../runner/runtimeStored.svelte';
   import { onDestroy } from 'svelte';
   import type { Language, Repo } from '../types';
   import { TRACK_META } from '../types';
@@ -58,7 +59,8 @@
     void epoch;
     return runnerFor(lang)?.status() ?? 'unavailable';
   });
-  const note = $derived(toolsNote(status));
+  const stored = $derived(runtimeStored.has('clang'));
+  const note = $derived(toolsNote(status, stored));
   const pct = $derived(progress && progress.total ? Math.round((100 * progress.done) / progress.total) : null);
 
   // A new result is shown from its top, even when the panel is short (scrolling the panel too if it must).
@@ -160,7 +162,7 @@
     </div>
     <div class="row actions">
       <InkButton size="sm" variant="primary" onclick={go} disabled={busy || !!plan.problem || status === 'unavailable'} data-testid="c-build">
-        {busy ? (status === 'downloading' ? 'Downloading…' : 'Running…') : status === 'cold' ? 'Download the C tools and run' : 'Build and run'}
+        {busy ? (status === 'downloading' ? (stored ? 'Starting…' : 'Downloading…') : 'Running…') : status === 'cold' && !stored ? 'Download the C tools and run' : 'Build and run'}
       </InkButton>
       <InkButton size="sm" onclick={reset} disabled={!edited.length}>Reset my copy</InkButton>
     </div>

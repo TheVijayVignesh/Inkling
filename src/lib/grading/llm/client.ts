@@ -13,6 +13,11 @@ export const wordCount = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
 
 export const PROXY_HINT = 'Start it with pnpm dev (or pnpm proxy in another terminal).';
 
+/** How long the app waits for a grade. The proxy keeps working after the app gives up and caches the result, so the
+ *  background retry (pending.svelte.ts) usually picks it up without another provider call. */
+export const GRADE_TIMEOUT_MS = 30_000;
+export const GRADE_TIMEOUT_REASON = "Saved. The grader is taking too long, so it will be graded in the background when it's back.";
+
 export const pendingGrade = (task: GradingTask, reason: string): LlmGrading => ({
   status: 'pending',
   task,
@@ -26,19 +31,31 @@ export const pendingGrade = (task: GradingTask, reason: string): LlmGrading => (
 });
 
 /** Bad requests (our bug, not an outage) throw; everything else that isn't a grade becomes pending. */
-export async function requestGrade(req: GradeRequest, task: GradingTask, fetchImpl: typeof fetch = fetch): Promise<LlmGrading> {
+export async function requestGrade(
+  req: GradeRequest,
+  task: GradingTask,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = GRADE_TIMEOUT_MS,
+): Promise<LlmGrading> {
   if (!PROXY) return pendingGrade(task, NO_PROXY_REASON);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timedOut = () => ctrl.signal.aborted;
   let res: Response;
   try {
-    res = await fetchImpl('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) });
+    res = await fetchImpl('/api/grade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req), signal: ctrl.signal });
   } catch {
-    return pendingGrade(task, `The grading proxy isn't reachable. ${PROXY_HINT}`);
+    clearTimeout(timer);
+    return pendingGrade(task, timedOut() ? GRADE_TIMEOUT_REASON : `The grading proxy isn't reachable. ${PROXY_HINT}`);
   }
   if (res.ok) {
     // A dev server without the proxy answers with its HTML fallback page (200): that is "unreachable", not a grade.
+    // The body read stays under the same time limit.
     const grade = (res.headers.get('content-type') ?? '').includes('json') ? ((await res.json().catch(() => null)) as LlmGrading | null) : null;
-    return grade ?? pendingGrade(task, `The grading proxy isn't reachable. ${PROXY_HINT}`);
+    clearTimeout(timer);
+    return grade ?? pendingGrade(task, timedOut() ? GRADE_TIMEOUT_REASON : `The grading proxy isn't reachable. ${PROXY_HINT}`);
   }
+  clearTimeout(timer);
   if (res.status === 400 || res.status === 413 || res.status === 415) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `grading request refused (${res.status})`);

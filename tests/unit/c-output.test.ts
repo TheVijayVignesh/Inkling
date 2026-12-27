@@ -94,6 +94,8 @@ describe('buildView: the run the content build recorded', () => {
 describe('toolsNote', () => {
   it('says what state the tools are in', () => {
     expect(toolsNote('ready')).toBeNull();
+    expect(toolsNote('cold', true)).toBeNull();
+    expect(toolsNote('downloading', true)).toBeNull();
     expect(toolsNote('unavailable')).toContain('not installed');
     expect(toolsNote('cold')).toContain('download');
     expect(toolsNote('downloading')).toContain('Downloading');
