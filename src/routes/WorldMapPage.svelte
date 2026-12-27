@@ -7,7 +7,7 @@
   // The learner's current track is the track of their most recent attempt (not the last track page opened). With no
   // attempts there is no current track: no Continue, no "You are here"; the strip invites a first island (Python or
   // JavaScript) and reviews, streak and the daily challenge stay hidden.
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
   import MainlandMap from '../lib/home/world/MainlandMap.svelte';
   import PhoneMap from '../lib/home/world/PhoneMap.svelte';
@@ -40,6 +40,7 @@
     backFrom = sessionStorage.getItem('inkling.map.back');
     if (sessionStorage.getItem(KEYS) !== '1') backFrom = null;
     sessionStorage.removeItem(KEYS);
+    if (innerWidth < PHONE_BELOW) sessionStorage.removeItem('inkling.map.back');
   } catch {
     /* private mode */
   }
@@ -141,6 +142,14 @@
 
   let width = $state(typeof innerWidth === 'number' ? innerWidth : 1280);
   const phone = $derived(width < PHONE_BELOW);
+  const phoneReturn = doorway.takePhoneReturn();
+  $effect(() => {
+    if (ready && phone && phoneReturn !== null) {
+      void tick().then(() => requestAnimationFrame(() => {
+        if (!gone) window.scrollTo({ top: phoneReturn, behavior: 'instant' });
+      }));
+    }
+  });
 
   // The map starts its travel into the island's door and the door layer follows it (or goes straight in when skipped).
   const toAbout = () =>
@@ -149,11 +158,22 @@
   const select = (id: string, how: { skipped: boolean; travel?: Travel }) => {
     try {
       sessionStorage.setItem(KEYS, viaKeys ? '1' : '0');
+      sessionStorage.setItem('inkling.map.back', id);
     } catch {
       /* private mode: focus goes to the page heading on the way back */
     }
-    doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped, travel: how.travel });
+    return doorway.enter(id, `#/track?track=${id}`, { instant: how.skipped, travel: how.travel });
   };
+
+  // The two first-island suggestions use the same map door. Other strip actions
+  // (lessons, reviews etc.) remain ordinary deep links, as do modified clicks.
+  function enterFromStrip(e: MouseEvent) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest('a[data-testid^="strip-start-"]');
+    const id = a?.getAttribute('data-testid')?.slice('strip-start-'.length);
+    const link = id ? document.querySelector<HTMLElement>(`a[data-testid="island-${id}"]`) : null;
+    if (link) { e.preventDefault(); link.click(); }
+  }
 
   // Back from a track the learner entered from the keyboard: once the map has pulled back, focus returns to the island
   // they left from (unless they have already moved it), so they carry on where they were. After a click it stays on
@@ -168,7 +188,7 @@
       const a = document.activeElement;
       const link = document.querySelector<HTMLElement>(`a[data-testid="island-${id}"]`);
       if (link && (!a || a === document.body || a.tagName === 'H1')) link.focus({ preventScroll: true });
-    }, reduced ? 0 : DOOR_MS.back + 60);
+    }, reduced || phone ? 0 : DOOR_MS.back + 60);
     return () => clearTimeout(t);
   });
 </script>
@@ -188,8 +208,8 @@
   {#if ready}
     <!-- The map's screen: strip and map fill the window, as before. What the place is follows below it. -->
     <div class="screen">
-      <TopStrip {tracks} {currentId} {summary} />
-      <div class="frame" data-testid="world-map" data-tour="map">
+      <div role="presentation" onclick={enterFromStrip}><TopStrip {tracks} {currentId} {summary} /></div>
+      <div class="frame" data-map-frame data-testid="world-map" data-tour="map">
         {#if phone}
           <PhoneMap {tracks} {currentId} {pose} onselect={select} />
         {:else}
@@ -215,12 +235,14 @@
     display: flex;
     flex-direction: column;
     height: calc(100dvh - 60px);
+    max-height: calc((100vw - 38px) * .8 + 102px);
     min-height: 480px;
     box-sizing: border-box;
     padding: 0 18px 18px 12px;
   }
   .home.phone .screen {
     height: auto;
+    max-height: none;
     padding: 0;
   }
   /* The tab at the map's foot that leads down to the description. */

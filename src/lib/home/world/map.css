@@ -688,3 +688,17 @@
     opacity: 1;
   }
 }
+
+
+/* Small action in the approved landmark artwork follows the map's own motion mode. */
+.hm .local-vignette{transform-box:fill-box;transform-origin:center}
+.hm .show-shell{animation:hm-shell-peek 9s ease-in-out infinite}
+.hm .mill-linen{animation:hm-mill-linen 3.8s ease-in-out infinite}
+.hm .forge-coal{animation:hm-local-embers 3.2s ease-out infinite}
+.hm .jungle-light{animation:hm-local-embers 5.4s ease infinite}
+.hm.calm .local-vignette{animation:none}
+.hm.paused .local-vignette{animation-play-state:paused}
+@keyframes hm-shell-peek{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+@keyframes hm-mill-linen{0%,100%{transform:skewX(0)}50%{transform:skewX(14deg)}}
+@keyframes hm-local-embers{0%,100%{opacity:.25;transform:translateY(0)}54%{opacity:1}82%{opacity:0;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.hm .local-vignette{animation:none}}

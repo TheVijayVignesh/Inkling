@@ -192,14 +192,24 @@ test('the way in: the door plays and opens onto the track page, focus lands on i
   const door = page.getByTestId('door-layer');
   await expect(door).toHaveAttribute('data-door', 'c');
   await expect(door).toHaveAttribute('aria-hidden', 'true');
-  // The track page opens behind the closed door, which then opens.
+  // The actual, loaded route is mounted behind the closed door before the shot.
   await expect(page).toHaveURL(/#\/track\?track=c$/, { timeout: 6000 });
-  await expect(door).toHaveAttribute('data-phase', /latch|open/);
+  const destination = page.locator('[data-door-destination]');
+  await expect(destination.locator('[data-track-ready="true"]')).toHaveCount(1);
+  await expect(destination).toHaveAttribute('inert', '');
+  await expect(page.getByTestId('world-map')).toHaveCount(1);
+  await expect(door).toHaveAttribute('data-phase', 'open');
+  await expect(destination).toHaveCSS('clip-path', /^polygon\(/);
+  await expect(page.getByTestId('track-title')).toHaveCount(1);
   await expect(door).toHaveCount(0, { timeout: 6000 });
   const took = Date.now() - t0;
   expect(took).toBeGreaterThan(2500); // played, not skipped
   await expect(page.getByTestId('track-title')).toHaveText('C');
   await expect(page.getByTestId('track-title')).toBeFocused();
+
+  await expect(destination).not.toHaveAttribute('inert');
+  await expect(destination).toHaveCSS('clip-path', 'none');
+  await expect(page.getByTestId('world-map')).toHaveCount(0);
 
   // Back: no door; the map pulls back from the island, then focus returns to it (it was chosen from the keyboard).
   await page.getByTestId('back-to-map').click();
@@ -209,6 +219,39 @@ test('the way in: the door plays and opens onto the track page, focus lands on i
   await expect(page.locator('.hm.zoomed')).toHaveCount(0, { timeout: 3000 });
   await expect(page.getByTestId('island-c')).toBeFocused();
   await expect(door).toHaveCount(0);
+});
+
+test('phone: the same route and aperture stay aligned, and Back returns to the old scroll position', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/#/');
+  const island = page.getByTestId('island-cpp');
+  await expect(island).toBeVisible();
+  await island.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  expect(before).toBeGreaterThan(0);
+  await island.click();
+  await expect(page.getByTestId('door-layer')).toHaveAttribute('data-phase','open');
+  await expect(page.locator('[data-door-destination]')).toHaveCSS('clip-path', /^polygon\(/);
+  await expect(page.getByTestId('door-layer')).toHaveCount(0);
+  await expect(page.getByTestId('track-title')).toHaveText('C++');
+  await page.getByTestId('back-to-map').click();
+  await expect(island).toBeVisible();
+  await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(10);
+});
+
+test('browser back cancels an in-flight shot and the next island can still be opened', async ({ page }) => {
+  await page.goto('/#/');
+  await page.getByTestId('island-c').click();
+  await expect(page.getByTestId('door-layer')).toHaveAttribute('data-door', 'c');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByTestId('door-layer')).toHaveCount(0);
+  await expect(page.locator('.hm.shooting')).toHaveCount(0);
+  await page.getByTestId('island-react').click();
+  await expect(page.getByTestId('door-layer')).toHaveAttribute('data-door', 'react');
+  await page.getByRole('button', { name: 'Skip entrance' }).click();
+  await expect(page.getByTestId('door-layer')).toHaveCount(0);
+  await expect(page.getByTestId('track-title')).toHaveText('React');
 });
 
 test('the way in can be skipped with any key or click, and Enter on an island takes it too', async ({ page }) => {

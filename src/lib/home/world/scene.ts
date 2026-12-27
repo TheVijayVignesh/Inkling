@@ -1,18 +1,24 @@
+import { pythonCoastMarkup } from './pythonArt';
+import { roadsMarkup } from './roadsArt';
 // Builds the still parts of the mainland map (sea, land, river, roads, trees, houses...) as SVG markup, decides which
 // scenery must be drawn in front of the cast (a tree a villager walks behind), and lists the small looping pieces
 // (waves, smoke, sails, banners...) the component animates with CSS. Pure.
-import { GRASS, SAND, SEA, SHALLOW, ROADC } from './art';
+import { GRASS, SAND, SEA, SHALLOW } from './art';
+import { natureAssignments, naturePlacement, sceneryVignettes } from './nature';
 import { ROUTES } from './model';
 import { pathD, samples, type Pt } from './geometry';
 import { CORE, SPOTS, WORLD } from './layout';
 import { lifeRandom, type Timeline } from './motion';
 import { FAR_ISLANDS, ITEMS, MAINLAND, PY_ISLAND, RIVER, ROADS, SIGNPOST, SQL_ISLAND, type Item } from './scenery';
 
+export const FIELD_DRAWINGS = natureAssignments(ITEMS);
+
 const f = (n: number) => String(Math.round(n * 10) / 10);
 
 function useItem([k, x, y, s, flip]: Item, extra = ''): string {
-  const sx = flip ? -s : s;
-  return `<use href="#hm-${k}" transform="translate(${f(x)} ${f(y)}) scale(${+sx.toFixed(3)} ${+s.toFixed(3)})"${extra}/>`;
+  const pick = naturePlacement(FIELD_DRAWINGS,k,x,y,s,flip);
+  const sx = pick.flip ? -pick.scale : pick.scale;
+  return `<use href="#hm-${pick.sprite}" transform="translate(${f(x)} ${f(y)}) scale(${+sx.toFixed(3)} ${+pick.scale.toFixed(3)})"${extra}/>`;
 }
 
 /** Houses that get a chimney (and smoke). */
@@ -67,9 +73,9 @@ export function movingItems(): Set<number> {
 
 /** Sprite box (half width, height) of scenery that can hide someone behind it, at scale 1. */
 const BOX: Record<string, [number, number]> = {
-  tree: [14, 39],
-  tree2: [15, 30],
-  pine: [15, 42],
+  tree: [27, 48],
+  tree2: [27, 48],
+  pine: [23, 46],
   bush: [13, 11],
   house: [14, 24],
   housec: [14, 25],
@@ -119,18 +125,6 @@ export function land(id: string, pts: readonly Pt[], fill: string, rim = 9): { c
       `<g clip-path="url(#${id})"><path d="${d}" fill="none" stroke="#111" stroke-width="${2 * rim + 5}"/><path d="${d}" fill="none" stroke="${SAND}" stroke-width="${2 * rim}"/></g>` +
       `<path d="${d}" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/>`,
   };
-}
-
-/** A road; `route` ("js-svelte") tags it as that suggested-order route (data-route), with no effect on the drawing. */
-export function road(pts: readonly Pt[], w = 19, route?: string): string {
-  const d = pathD(pts, false);
-  return (
-    (route ? `<g data-route="${route}">` : '<g>') +
-    `<path d="${d}" fill="none" stroke="#111" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${d}" fill="none" stroke="${ROADC}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<path d="${d}" fill="none" stroke="#c9a865" stroke-width="2.5" stroke-dasharray="3 9" stroke-linecap="round"/>` +
-    '</g>'
-  );
 }
 
 export const RIVER_D = pathD(RIVER, false);
@@ -184,9 +178,11 @@ export function groundMarkup(skip: ReadonlySet<number>): string {
     lands.map((l) => l.body).join('') +
     highland +
     river +
-    ROADS.map((r, i) => road(r, 19, ROUTES[i]?.join('-'))).join('') +
+    roadsMarkup(ROADS, ROUTES) +
+    pythonCoastMarkup('hm-py') +
     piers +
     paddockMarkup('back') +
+    sceneryVignettes() +
     items +
     sign
   );
@@ -251,7 +247,10 @@ export function pieces(): Piece[] {
     if (k === 'wave') out.push({ kind: 'wave', sprite: 'wave', x, y, s, ...timing(201, i, 4.6), box: [-13, -6, 26, 8] });
     else if (k === 'buoy') out.push({ kind: 'buoy', sprite: 'buoy', x, y, s, ...timing(203, i, 3.2), box: [-16, -28, 32, 32] });
     else if (k === 'squid') out.push({ kind: 'squid', sprite: 'squid', x, y, s, ...timing(205, i, 3.4), box: [-28, -26, 56, 44] });
-    else if (k !== 'fish' && k !== 'sheep') out.push({ kind: 'sway', sprite: k, x, y, s, flip: !!flip, ...timing(207, i, 6), box: [-18, -44, 36, 46] });
+    else if (k !== 'fish' && k !== 'sheep') {
+      const art=naturePlacement(FIELD_DRAWINGS,k,x,y,s,flip);
+      out.push({kind:'sway',sprite:art.sprite,x,y,s:art.scale,flip:!!art.flip,...timing(207,i,6),box:[-34,-52,68,57]});
+    }
   });
   // Foam lapping the coasts: short white arcs just off the shore, sliding in and fading.
   const coasts: [readonly Pt[], number][] = [

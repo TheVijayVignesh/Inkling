@@ -16,7 +16,9 @@
   import { actorBox, defsMarkup } from './art';
   import { BADGE_FLIP, cameraOffset, cameraTransform, DUE_SHIFT, fitCamera, landmarkRect, SPOTS, visibleRect, WORLD, type Camera } from './layout';
   import { DOOR_MS, HANDOFF } from './doors';
-  import { cameraAt, makeTravel, ramp, travelAt, travelEase, type Travel } from './travel';
+  import { cameraAt, makeTravel, ramp, travelEase, type Travel } from './travel';
+  import { shotAt } from './shot';
+  import type { PlayEntrance } from './doorway.svelte';
   import { travelSharpener } from './sharpen';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, flock, gullAt, jumpingFish, leaf, poseAt, shoal, shoreBirds, stillTime, TIMELINES, windowLight, type Pose } from './motion';
@@ -46,7 +48,7 @@
     pace?: number;
     /** Called as soon as an island is chosen: with the travel the camera is starting on (the door layer follows the
      *  same move and takes over from it), or `skipped` under reduced motion (go straight to the page). */
-    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => void;
+    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => PlayEntrance | void;
   } = $props();
 
   // ---- still drawing, built once
@@ -227,21 +229,29 @@
     await frame();
     const r = box.getBoundingClientRect();
     const ms = DOOR_MS.travel / pace;
-    const tr = makeTravel(id, SPOTS[id], fitCamera(vw, vh), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
+    const tr = makeTravel(id, SPOTS[id], live ?? fitCamera(vw, vh), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
     arriveMs = ms;
     const sharp = sharpFor(tr, tr.from);
-    // The door layer mounts now (hidden); the move starts on the frame after, so mounting it costs no moving frame.
-    onselect?.(id, { skipped: false, travel: tr });
+    // Load and lay out the real destination before beginning the moving shot.
+    const play = onselect?.(id, { skipped: false, travel: tr });
+    if (!play) {
+      sharp.off();
+      return;
+    }
+    await play.ready;
+    if (!box?.isConnected || !play.active()) { sharp.off(); return; }
     const t0 = await frame();
     tr.t0 = t0;
     const step = (now: number) => {
-      if (!going) return;
-      const at = travelAt(tr, now);
+      if (!going || !box?.isConnected || !play.active()) { sharp.off(); return; }
+      const at = shotAt(tr, now);
       live = at.cam;
-      sharp.at(at.cam);
+      if(at.move===0)sharp.at(at.cam);
       labelsAlpha = at.labels;
       castAlpha = at.cast;
-      if (at.t < 1) requestAnimationFrame(step);
+      queueMicrotask(() => play.paint(at));
+      if (!at.finished) requestAnimationFrame(step);
+      else sharp.off();
     };
     step(t0);
   }
@@ -269,7 +279,7 @@
     const sharp = sharpFor(tr, close);
     let t0 = 0;
     const step = (now: number) => {
-      if (!live) return;
+      if (!live || going) return;
       if (!t0) t0 = now;
       const t = Math.min(1, (now - t0) / ms);
       const e = e0 * (1 - travelEase(t));
@@ -292,7 +302,7 @@
 
 </script>
 
-<div class="hm" class:calm class:paused={hidden} class:zoomed={!!live} bind:this={box} bind:clientWidth={vw} bind:clientHeight={vh} data-testid="mainland-map">
+<div class="hm" class:calm class:shooting={!!going} class:paused={hidden} class:zoomed={!!live} bind:this={box} bind:clientWidth={vw} bind:clientHeight={vh} data-testid="mainland-map">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>{@html DEFS}</defs></svg>
 
   <div class="world" style:transform={live ? moving(live) : cameraTransform(cam, dpr)}>

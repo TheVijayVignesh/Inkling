@@ -34,7 +34,7 @@
   $effect(() => {
     applyPalette(paletteById(theme.paletteId), mode);
     const q = new URLSearchParams({ learner, mode, motion, ...(pace !== 1 ? { pace: String(pace) } : {}), ...(open ? {} : { bar: 'hide' }) });
-    history.replaceState(null, '', `#/dev/map?${q}`);
+    if (location.hash.startsWith('#/dev/map')) history.replaceState(null, '', `#/dev/map?${q}`);
   });
   // Leave the saved theme as it was.
   onDestroy(() => applyPalette(paletteById(theme.paletteId), theme.mode));
@@ -52,7 +52,7 @@
 <main class="home" class:phone>
   <h1 class="visually-hidden">Your map</h1>
   <TopStrip tracks={sample.tracks} currentId={sample.currentId} summary={sample.summary} />
-  <div class="frame">
+  <div class="frame" data-map-frame>
     {#if phone}
       <PhoneMap tracks={sample.tracks} currentId={sample.currentId} {pose} still={motion === 'still'} speed={motion === 'fast' ? 4 : 1} {pace} onselect={select} />
     {:else}

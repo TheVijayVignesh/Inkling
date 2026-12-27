@@ -5,6 +5,7 @@
   // Its door (SceneDoor) is the one the way in flies into. While the camera travels to the windmill's door, the sails
   // wind down to an X, so no sail is passing in front of the door when the full-screen door takes over.
   import type { Spot } from './layout';
+  import Architecture from './Architecture.svelte';
   import SceneDoor from './SceneDoor.svelte';
   import { DOORS } from './doors';
 
@@ -37,6 +38,7 @@
     <svg viewBox="-80 -90 160 122" width={160 * s.sc} height={122 * s.sc} style="left:{-80 * s.sc}px;top:{-90 * s.sc}px">
       {#if s.mound}<ellipse cx="0" cy="14" rx="66" ry="12" fill={s.mound} stroke="#111" stroke-width={2.5 / s.sc} />{/if}
       <use href="#hm-lm-{s.art}" />
+      <Architecture art={s.art} />
       {#if id && DOORS[id]}<SceneDoor {id} />{/if}
     </svg>
     {#if s.art === 'windmill'}

@@ -25,15 +25,15 @@
   <g clip-path="url(#hm-door-{id})">
     <svg x={d.x} y={d.y} width={d.w} height={d.h} viewBox="0 0 {DESIGN_W} {dh}" preserveAspectRatio="none" overflow="hidden">
       {#if two}
-        <svg width="300" height={dh} overflow="hidden"><DoorArt {id} part="left" h={dh} /></svg>
-        <svg x="300" width="300" height={dh} overflow={id === 'js' ? 'visible' : 'hidden'}><DoorArt {id} part="right" h={dh} /></svg>
+        <g data-leaf="a"><svg width="300" height={dh} overflow="hidden"><DoorArt {id} part="left" h={dh} /></svg></g>
+        <g data-leaf="b"><svg x="300" width="300" height={dh} overflow={id === 'js' ? 'visible' : 'hidden'}><DoorArt {id} part="right" h={dh} /></svg></g>
       {:else}
-        <DoorArt {id} part="single" h={dh} />
+        <g data-leaf="a"><DoorArt {id} part="single" h={dh} /></g>
       {/if}
     </svg>
   </g>
-  <path d={outline} fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" />
-  <path d={outline} fill="none" stroke={spec.trim} stroke-width=".8" stroke-linejoin="round" />
+  <path class="door-aperture" d={outline} fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" />
+  <path class="door-trim" d={outline} fill="none" stroke={spec.trim} stroke-width=".8" stroke-linejoin="round" />
   {#if id === 'react'}
     <rect x={d.x - 0.7 * d.w} y={d.y - 0.075 * d.h} width={2.4 * d.w} height={0.07 * d.h} rx=".3" fill="#3a3a40" stroke="#111" stroke-width=".6" />
   {/if}

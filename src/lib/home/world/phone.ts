@@ -1,3 +1,5 @@
+import { pythonCoastMarkup } from './pythonArt';
+import { roadsMarkup } from './roadsArt';
 // The phone map: the board's scrolling portrait layout of direction A (Python at the top, the web half, the river
 // across, the systems half, SQL at the bottom), 390 world units wide. It shares the drawing kit, the landmarks, the
 // plates and the motion code with the laptop map; its cast is smaller (see PHONE_RESIDENTS). Pure.
@@ -6,7 +8,8 @@ import { GRASS, SAND, SEA } from './art';
 import { pathD, type Pt, type Rect } from './geometry';
 import { SPOTS, type Spot } from './layout';
 import { compile, type Timeline } from './motion';
-import { land, road, type Piece } from './scene';
+import { land, type Piece } from './scene';
+import { natureAssignments, naturePlacement, sceneryVignettes } from './nature';
 import { ROUTES } from './model';
 import { P_ITEMS, P_MAINLAND, P_PY_ISLAND, P_RIVER, P_ROADS, P_SQL_ISLAND } from './phoneScenery';
 
@@ -33,6 +36,8 @@ export const P_BADGE_FLIP: Readonly<{ due: readonly string[]; boss: readonly str
   boss: Object.keys(P_SPOTS).filter((id) => P_SPOTS[id].x <= 195),
 };
 
+export const PHONE_FIELD_DRAWINGS=natureAssignments(P_ITEMS,true);
+
 const f = (n: number) => String(Math.round(n * 10) / 10);
 export const P_RIVER_D = pathD(P_RIVER, false);
 
@@ -45,7 +50,10 @@ export function phoneGround(): string {
   const items = P_ITEMS.filter((i) => i[5] !== 'wave')
     .slice()
     .sort((a, b) => a[2] - b[2])
-    .map(([k, x, y, s, flip]) => `<use href="#hm-${k}" transform="translate(${f(x)} ${f(y)}) scale(${flip ? -s : s} ${s})"/>`)
+    .map(([k, x, y, s, flip]) => {
+      const art=naturePlacement(PHONE_FIELD_DRAWINGS,k,x,y,s,flip);
+      return `<use href="#hm-${art.sprite}" transform="translate(${f(x)} ${f(y)}) scale(${art.flip?-art.scale:art.scale} ${art.scale})"/>`;
+    })
     .join('');
   return (
     `<defs>${lands.map((l) => l.clip).join('')}</defs>` +
@@ -56,7 +64,9 @@ export function phoneGround(): string {
     `<path d="${md}" fill="none" stroke="#111" stroke-width="23"/><path d="${md}" fill="none" stroke="${SAND}" stroke-width="18"/></g>` +
     `<path d="${md}" fill="none" stroke="#111" stroke-width="4"/>` +
     `<g clip-path="url(#hmp-main)"><path d="${P_RIVER_D}" fill="none" stroke="#111" stroke-width="20" stroke-linecap="round"/><path d="${P_RIVER_D}" fill="none" stroke="${SEA}" stroke-width="14" stroke-linecap="round"/></g>` +
-    P_ROADS.map((r, i) => road(r, 19, ROUTES[i]?.join('-'))).join('') +
+    roadsMarkup(P_ROADS, ROUTES) +
+    pythonCoastMarkup('hmp-py',true) +
+    sceneryVignettes(true) +
     items
   );
 }

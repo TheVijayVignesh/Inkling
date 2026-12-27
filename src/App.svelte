@@ -91,6 +91,12 @@
 
   $effect(() => {
     void routeKey;
+    const liveDoor = doorway.current;
+    if (liveDoor) {
+      // Browser back or another hash can leave the entrance at any point.
+      if (location.hash !== liveDoor.href) doorway.cancel(liveDoor);
+      return;
+    }
     untrack(() => {
       const first = firstRoute;
       firstRoute = false;
@@ -143,11 +149,32 @@
 {/snippet}
 
 
-{#if router.path === '/'}
-  <WorldMapPage />
+{#if router.path === '/' || doorway.current?.from === '/'}
+  {#key doorway.reset}<div inert={!!doorway.current}><WorldMapPage /></div>{/key}
+{/if}
+{#if loadDevMap && (router.path === '/dev/map' || doorway.current?.from === '/dev/map')}
+  <div inert={!!doorway.current}>
+    {#key doorway.reset}
+      {#key attempt}
+        {#await load(loadDevMap, 'the map preview')}
+          {@render pending('the map preview')}
+        {:then { default: DevMapPage }}
+          <DevMapPage />
+        {:catch}
+          {@render failed('the map preview')}
+        {/await}
+      {/key}
+    {/key}
+  </div>
+{/if}
+
+{#if router.path === '/' || (loadDevMap && router.path === '/dev/map')}
+  <!-- Map above; its component stays mounted while the actual track is painted through the doorway. -->
 {:else if router.path === '/track' || router.path === '/stage'}
-  <!-- The track page; /stage?n=&ch= is the same page, scrolled to that stage (or chapter). One branch, so moving between them keeps the page. -->
-  {#key track.current}<HomePage />{/key}
+  <!-- One real Today page, mounted immediately on its actual route. Only its aperture is clipped during a shot. -->
+  <div class:behind-door={!!doorway.current} data-door-destination inert={!!doorway.current}>
+    {#key track.current}<HomePage />{/key}
+  </div>
 {:else if router.path === '/ide'}
   {#key attempt}
     {#await load(loadStudy, 'The Study')}
@@ -230,16 +257,6 @@
   <GalleryPage />
 {:else if router.path === '/dev/m1'}
   <DevM1 />
-{:else if loadDevMap && router.path === '/dev/map'}
-  {#key attempt}
-    {#await load(loadDevMap, 'the map preview')}
-      {@render pending('the map preview')}
-    {:then { default: DevMapPage }}
-      <DevMapPage />
-    {:catch}
-      {@render failed('the map preview')}
-    {/await}
-  {/key}
 {:else}
   <NotFound path={router.path} />
 {/if}
@@ -254,6 +271,15 @@
 {#if tour.active}<TourLayer />{/if}
 
 <style>
+  .behind-door {
+    position: fixed;
+    inset: 0;
+    z-index: 990;
+    overflow: hidden;
+    visibility: hidden;
+    background: linear-gradient(180deg, var(--pg-a), var(--pg-b)) fixed;
+    background-color: var(--bg);
+  }
   .route-state {
     max-width: 860px;
     margin: 0 auto;

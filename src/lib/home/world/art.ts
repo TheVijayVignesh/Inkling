@@ -1,7 +1,9 @@
+import { PY_SANCTUARY } from './pythonArt';
 // Drawings for the mainland map as SVG markup: the board's landmarks and scenery sprites (lifted from its drawing
 // kit, same coordinates) and the cast's sprites. Hard #111 outlines in both modes (the map is a vivid scene, like the
 // old islands); fills are the theme's --reward (sand), --read (grass) and --info (sea) plus the fixed boss-art colours.
 // Everything is referenced by id (`hm-<name>`) from one hidden <defs> block, so each sprite is stored once.
+import { NATURE_ART } from './natureArt';
 import type { MapArt } from './layout';
 
 export const INK = '#111';
@@ -69,9 +71,7 @@ export const LANDMARKS: Record<MapArt, string> = {
 <path d="M-14 -36 L12 -36 L8 -28 L4 -32 L0 -20 L-4 -30 L-8 -24 Z" fill="${RED}"/>
 <path d="M2 -24 C6 -10 14 -4 12 8" fill="none" stroke="${RED}" stroke-width="5"/>
 <path d="M-24 -6 l6 -8 M24 0 l-5 -9" fill="none" stroke-width="2"/></g>`,
-  jungle: `<g ${G}>
-<path d="M-48 10 C-54 -16 -32 -34 -18 -24 C-14 -46 18 -48 22 -26 C40 -32 56 -12 48 10 Z" fill="${LEAF}"/>
-<path d="M-24 -4 C-18 -14 -6 -14 -2 -6 M16 -8 C22 -16 30 -14 32 -6" fill="none" stroke-width="2"/></g>`,
+  jungle: PY_SANCTUARY,
 };
 
 /** The landmarks' moving parts, in landmark units, each drawn around its own pivot (see MOVING_AT). */
@@ -383,6 +383,7 @@ export function defsMarkup(): string {
     '<pattern id="hm-grassdots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.4" fill="#0b3a1e" opacity=".12"/><circle cx="14" cy="14" r="1.4" fill="#0b3a1e" opacity=".12"/></pattern>',
     ...Object.entries(LANDMARKS).map(([k, v]) => g(`lm-${k}`, v)),
     ...Object.entries(SPRITES).map(([k, v]) => g(k, v)),
+    ...Object.entries(NATURE_ART).map(([k, v]) => g(k, v)),
     ...Object.entries(ACTOR_SPRITES).map(([k, v]) => g(`a-${k}`, v)),
     ...Object.entries(MOVING).map(([k, v]) => g(`m-${k}`, v)),
     g('card', GLYPHS.card),

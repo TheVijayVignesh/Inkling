@@ -153,7 +153,7 @@
   <HeaderProgress />
 </TopBar>
 
-<main class="tp">
+<main class="tp" data-track-ready={ready || !!progress.error}>
   <div class="track-head" data-tour="track-head">
     <a class="back" href="#/" data-testid="back-to-map">World map</a>
     <h1 class="display" data-testid="track-title">{TRACK_LABELS[track.current]}</h1>

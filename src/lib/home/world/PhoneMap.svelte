@@ -12,7 +12,9 @@
   import { actorBox, defsMarkup } from './art';
   import { landmarkRect, type Camera } from './layout';
   import { DOOR_MS } from './doors';
-  import { makeTravel, travelAt, type Travel } from './travel';
+  import { makeTravel, type Travel } from './travel';
+  import { shotAt } from './shot';
+  import type { PlayEntrance } from './doorway.svelte';
   import { travelSharpener } from './sharpen';
   import { trailOrder, type MapTrack } from './model';
   import { dolphins, DOLPHINS_MAX, poseAt, stillTime, type Pose } from './motion';
@@ -35,7 +37,7 @@
     still?: boolean;
     speed?: number;
     pace?: number;
-    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => void;
+    onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => PlayEntrance | void;
   } = $props();
 
   const DEFS = defsMarkup();
@@ -141,23 +143,31 @@
     // What the camera flies into is laid out at the size it has on screen, so it stays sharp (sharpen.ts).
     const sharp = travelSharpener(box.querySelector<HTMLElement>('.world')!, tr, tr.from);
     // The door layer mounts now (hidden); the move starts on the frame after.
-    onselect?.(id, { skipped: false, travel: tr });
+    const play = onselect?.(id, { skipped: false, travel: tr });
+    if (!play) {
+      sharp.off();
+      return;
+    }
+    await play.ready;
+    if (!box?.isConnected || !play.active()) { sharp.off(); return; }
     const t0 = await frame();
     tr.t0 = t0;
     const step = (now: number) => {
-      if (!going) return;
-      const at = travelAt(tr, now);
+      if (!going || !box?.isConnected || !play.active()) { sharp.off(); return; }
+      const at = shotAt(tr, now);
       live = at.cam;
-      sharp.at(at.cam);
+      if(at.move===0)sharp.at(at.cam);
       labelsAlpha = at.labels;
       castAlpha = at.cast;
-      if (at.t < 1) requestAnimationFrame(step);
+      queueMicrotask(() => play.paint(at));
+      if (!at.finished) requestAnimationFrame(step);
+      else sharp.off();
     };
     step(t0);
   }
 </script>
 
-<div class="hm phone" class:calm class:paused={hidden} bind:this={box} bind:clientWidth={vw} style="height:{W.h * s}px;--pz:{P_PLATE_SCALE}" data-testid="mainland-map">
+<div class="hm phone" class:calm class:shooting={!!going} class:paused={hidden} bind:this={box} bind:clientWidth={vw} style="height:{W.h * s}px;--pz:{P_PLATE_SCALE}" data-testid="mainland-map">
   <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>{@html DEFS}</defs></svg>
   <div class="world" style:transform>
     <svg class="layer" viewBox="-40 -40 {W.w + 80} {W.h + 80}" style="left:-40px;top:-40px;width:{W.w + 80}px;height:{W.h + 80}px" aria-hidden="true">{@html GROUND}</svg>

@@ -1,39 +1,64 @@
-// The way into a track: the map's camera flies into the door drawn on that island's landmark, the full-screen door
-// takes over from it (following the same travel), the track page is opened and laid out behind it, and the door
-// opens onto it. The door layer lives above the router (DoorTransition in
-// App.svelte), so it survives the route change. Under reduced motion, or when skipped, the page simply opens.
-import { DOORS } from './doors';
+// Coordinate the one real route and the map that is temporarily retained over it.
+// The map owns the frame clock; this module never mounts a second track page or paints a separate door.
+import { router } from '../../router.svelte';
+import type { ShotFrame } from './shot';
 import type { Travel } from './travel';
 
+export interface PlayEntrance {
+  ready: Promise<void>;
+  active(): boolean;
+  paint(frame: ShotFrame): void;
+}
 export interface DoorVisit {
   id: string;
   href: string;
-  /** Increments per visit (keys the transition). */
+  from: string;
   n: number;
-  /** The map's camera move the door follows (without one, the door simply appears over the page). */
-  travel?: Travel;
+  travel: Travel;
+  wake(): void;
+  paint?: (frame: ShotFrame) => void;
 }
 
-// Raw: the travel inside is shared with the map, which sets its start time on the first moving frame.
 let current = $state.raw<DoorVisit | null>(null);
+let reset = $state(0);
 let count = 0;
-
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let phoneReturn: number | null = null;
 
 export const doorway = {
-  get current() {
-    return current;
-  },
-  /** Open `href` through the door of track `id`; `instant` (a skip) or reduced motion goes straight there. */
-  enter(id: string, href: string, opts: { instant?: boolean; travel?: Travel } = {}) {
-    if (opts.instant || reducedMotion() || !DOORS[id]) {
-      current = null;
+  get current() { return current; },
+  get reset() { return reset; },
+  enter(id: string, href: string, { instant, travel }: { instant: boolean; travel?: Travel }): PlayEntrance | void {
+    if (current) return;
+    const from = router.path;
+    if (from === '/' && innerWidth < 700) phoneReturn = scrollY;
+    if (instant || !travel || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       location.hash = href;
       return;
     }
-    current = { id, href, n: ++count, travel: opts.travel };
+    let wake!: () => void;
+    const ready = new Promise<void>((resolve) => { wake = resolve; });
+    const visit: DoorVisit = { id, href, from, n: ++count, travel, wake };
+    current = visit;
+    location.hash = href;
+    return {
+      ready,
+      active: () => current === visit,
+      paint: (frame) => { if (current === visit) visit.paint?.(frame); },
+    };
   },
-  finish() {
+  finish(visit: DoorVisit) {
+    if (current !== visit) return;
     current = null;
+    visit.wake();
+  },
+  cancel(visit: DoorVisit) {
+    if (current !== visit) return;
+    if (router.path === visit.from) reset++;
+    this.finish(visit);
+  },
+  takePhoneReturn() {
+    const y = phoneReturn;
+    phoneReturn = null;
+    return y;
   },
 };

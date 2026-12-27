@@ -641,23 +641,30 @@ describe('mainland map: the way in through the door', async () => {
   const { cameraAt, doorWorldRect, makeTravel, overlayAt, travelAt, travelEase } = await import('../../src/lib/home/world/travel');
   const SCREENS: [number, number][] = [...SIZES, [1512, 982], [390, 844]];
 
-  it('keeps the timings in the agreed ranges, in one place, and scales them with the pace', () => {
-    expect(DOOR_MS.travel).toBeGreaterThanOrEqual(1500);
-    expect(DOOR_MS.travel).toBeLessThanOrEqual(1800);
-    expect(DOOR_MS.beat).toBeGreaterThanOrEqual(200);
-    expect(DOOR_MS.beat).toBeLessThanOrEqual(300);
-    expect(DOOR_MS.latch).toBeLessThan(DOOR_MS.beat);
-    expect(DOOR_MS.open).toBeGreaterThanOrEqual(1100);
-    expect(DOOR_MS.open).toBeLessThanOrEqual(1400);
-    expect(DOOR_MS.throughAt).toBeLessThan(DOOR_MS.open);
-    expect(DOOR_MS.throughAt + DOOR_MS.through).toBeGreaterThan(DOOR_MS.open);
+  it('uses the approved V5 time for all leaves and clocks without changing the camera approach', async () => {
+    const { shotAt, leafPose } = await import('../../src/lib/home/world/shot');
+    expect(DOOR_MS.travel).toBe(1650);
+    expect(DOOR_MS.openEnd - DOOR_MS.openAt).toBe(950);
+    expect(DOOR_MS.openEnd - DOOR_MS.vaultOpenAt).toBe(840);
+    expect(DOOR_MS.crossAt).toBe(1820);
     expect([...DOOR_PACES]).toEqual([0.75, 1, 1.25]);
-    expect(wayInMs(1)).toBe(DOOR_MS.travel + DOOR_MS.beat + DOOR_MS.throughAt + DOOR_MS.through);
-    expect(wayInMs(0.75)).toBeCloseTo(wayInMs(1) / 0.75, 6);
-    expect(wayInMs(1.25)).toBeLessThan(wayInMs(1));
-    // The large door takes over before the wall does, and the plates are gone well before either.
-    expect(HANDOFF.door[1]).toBeLessThan(HANDOFF.wall[0]);
-    expect(HANDOFF.wall[1]).toBeLessThan(1);
+    expect(wayInMs(1)).toBe(2970);
+    for (const pace of DOOR_PACES) for (const [W,H] of SCREENS) for (const [id, spec] of Object.entries(DOORS)) {
+      const tr = makeTravel(id, SPOTS[id], fitCamera(W,H), {x:0,y:0}, W,H, {
+        lifted: true, t0: 0, ms: DOOR_MS.travel / pace, pace,
+      });
+      const sample = (ms: number) => shotAt(tr, ms / pace);
+      const approach = sample(DOOR_MS.travel);
+      expect(approach.cam).toEqual(tr.to);
+      expect(approach.move).toBe(0);
+      const cross = sample(DOOR_MS.crossAt + 60);
+      expect(cross.open).toBeGreaterThan(0);
+      expect(cross.open).toBeLessThan(1);
+      expect(cross.move).toBeGreaterThan(0);
+      expect(leafPose(id,cross.open,600/spec.aspect).gap.w).toBeGreaterThan(0);
+      expect(sample(DOOR_MS.end - 1).finished).toBe(false);
+      expect(sample(DOOR_MS.end + 1).finished).toBe(true);
+    }
   });
 
   it('eases the travel on one curve: a gentle start, a steady middle, a soft arrival', () => {

@@ -149,25 +149,17 @@ export function throughScale(spec: DoorSpec, o: Opening, W: number, H: number): 
   return hi * 1.04;
 }
 
-/**
- * The way in, in milliseconds at 1x (the preview's pace control plays it at 0.75x or 1.25x). From the click: the
- * camera travels from the whole map into the island's door (one eased move), a beat at the closed door, and the door
- * opens; as it finishes opening the view walks through the doorway onto the page.
- */
+/** One V5 timeline, measured from the first animated frame at 1×. The room is ready beforehand. */
 export const DOOR_MS = {
-  /** From the whole map, past the island, into the door until it fills the screen. */
   travel: 1650,
-  /** At the closed door: a held moment, then the latch, bolt, wheel or chains let go (the last LATCH of it). */
-  beat: 250,
-  latch: 150,
-  /** The door opens, slowly and with weight, to fully open (swung back, raised out of sight, slid aside). */
-  open: 1250,
-  /** Walking through the doorway: starts this far into the opening and grows the wall past the screen's edges. */
-  throughAt: 700,
-  through: 750,
-  /** The way back to the map: a pull-back from close on the landmark (no door). */
+  unlatch: 1250,
+  openAt: 1410,
+  vaultOpenAt: 1520,
+  openEnd: 2360,
+  crossAt: 1820,
+  end: 2970,
   back: 900,
-  /** Longest wait for the track page to be laid out behind the door. */
+  /** If the route takes too long to mount, reveal it normally rather than animating an empty room. */
   maxWait: 1500,
 };
 
@@ -176,7 +168,7 @@ export const DOOR_PACES = [0.75, 1, 1.25] as const;
 
 /** The whole way in at a pace (playback rate), from the click to the last of the wall leaving the screen. */
 export function wayInMs(pace = 1): number {
-  return (DOOR_MS.travel + DOOR_MS.beat + DOOR_MS.throughAt + DOOR_MS.through) / pace;
+  return DOOR_MS.end / pace;
 }
 
 /**
