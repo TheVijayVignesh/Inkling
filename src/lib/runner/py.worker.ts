@@ -104,6 +104,25 @@ async function init(base: string, snapshot?: Uint8Array) {
       }
     }
     py.runPython(RUNNER, { filename: RUNNER_FILENAME });
+    // Lock down same-origin browser APIs and block `import js` before running learner code.
+    for (const name of ['fetch', 'indexedDB', 'caches', 'Worker', 'SharedWorker', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts'] as const) {
+      try {
+        Object.defineProperty(scope, name, { value: undefined, writable: false, configurable: false });
+      } catch {
+        /* non-configurable global */
+      }
+    }
+    py.runPython(`
+import sys as _sys
+class _InklingBlockJs:
+    def find_spec(self, fullname, path, target=None):
+        if fullname == 'js' or fullname.startswith('js.'):
+            raise ModuleNotFoundError(f"No module named {fullname!r}", name=fullname)
+        return None
+_sys.modules.pop('js', None)
+_sys.meta_path.insert(0, _InklingBlockJs())
+del _InklingBlockJs, _sys
+`);
     loadMs = performance.now() - t0;
     scope.postMessage({ op: 'ready', loadMs, jspi, snapshot: made }, made ? [made.buffer as ArrayBuffer] : []);
   } catch (e) {

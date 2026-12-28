@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Run it" for Rust lesson code. Rust does not run in the browser (docs/DECISIONS.md, 2026-11-09): the content build compiled and
+  // "Run it" for Rust lesson code. Rust does not run in the browser: the content build compiled and
   // ran this exact code with the pinned rustc and recorded the result (`build`). The button reveals that record, so the learner can
   // still guess first; the part counts as read once it is shown (`onran`). `online` is called with the line a compiler message or
   // a panic points to, so the page can mark it.

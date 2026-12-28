@@ -5,7 +5,7 @@
 // set from the draft's level (raised if the judge says it narrows the search) plus escalation for repeated paid help,
 // and is shown before the text is released. Refusals, leaks and outages never cost anything.
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CodeSpan, ContentPack, Issue, Language, Question, Repo } from '../src/lib/types.ts';
@@ -185,9 +185,12 @@ function answerProtection(content: Content, lang: Language, pack: ContentPack, q
       p.phrases.push(...acc.filter((a) => a.trim().length >= 3 || /\d{2,}/.test(a)));
       break;
     }
-    case 'fill_blank':
-      p.text = `The blanks are filled with: ${(k as { blanks: string[][] }).blanks.map((b) => b.join(' or ')).join('; ')}`;
+    case 'fill_blank': {
+      const blanks = (k as { blanks: string[][] }).blanks;
+      p.text = `The blanks are filled with: ${blanks.map((b) => b.join(' or ')).join('; ')}`;
+      for (const b of blanks) p.phrases.push(...b.filter((a) => a.trim().length >= 3 || /\d{2,}/.test(a)));
       break;
+    }
     case 'spot_error': {
       const lines = (k as { lines: number[] }).lines;
       p.text = `The faulty line(s): ${lines.map((n) => `${n}: ${codeLines[n - 1] ?? ''}`).join('; ')}`;
@@ -197,9 +200,12 @@ function answerProtection(content: Content, lang: Language, pack: ContentPack, q
       }
       break;
     }
-    case 'predict_output':
+    case 'predict_output': {
+      const out = (k as { stdout?: string } | null)?.stdout;
       p.text = 'The exact output the code prints. Do not state it, compute it, or walk through the values it prints.';
+      if (typeof out === 'string' && out.trim().length >= 3) p.phrases.push(out.trim());
       break;
+    }
     case 'click_line': {
       const { file, range } = k as { file: string; range: [number, number] };
       const ls = repo ? fileLines(repo, file) : [];
@@ -365,7 +371,9 @@ export class Clarifier {
   private save() {
     if (!this.file) return;
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.log));
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.log));
+    renameSync(tmp, this.file);
   }
 
   private deliver(key: string, item: Clarification) {
@@ -429,7 +437,7 @@ export class Clarifier {
         { role: 'system', content: LEAK_SYSTEM },
         {
           role: 'user',
-          content: `Decide whether the draft leaks the answer and stays on topic. Data blocks follow.\n\n${renderBlocks([...topic, protectedBlock, earlier, asked, { tag: 'draft', text: d.response }]).text}`,
+          content: `Decide whether the draft leaks the answer and stays on topic. Data blocks follow.\n\n${renderBlocks([...topic, protectedBlock, earlier, asked, { tag: 'draft', text: `Summary: ${d.summary}\n\n${d.response}` }]).text}`,
         },
       ],
       schema: LEAK_SCHEMA,
@@ -448,7 +456,7 @@ export class Clarifier {
       this.deliver(key, item);
       return { status: 'delivered', id, level, units, summary: d.summary, text: d.response };
     }
-    for (const [k, o] of this.offers) if (o.expires < this.now()) this.offers.delete(k);
+    for (const [k, o] of this.offers) if (o.expires < this.now() || o.key === key) this.offers.delete(k);
     this.offers.set(id, { key, item, expires: this.now() + CLARIFY.offerTtlMs });
     return { status: 'offer', id, level, units, summary: d.summary };
   }
@@ -458,7 +466,11 @@ export class Clarifier {
     const o = typeof id === 'string' ? this.offers.get(id) : undefined;
     if (!o || o.expires < this.now()) return { status: 'refused', reason: 'That offer expired. Ask again (nothing was charged).' };
     this.offers.delete(id as string);
-    const item = { ...o.item, ts: this.now() };
+    const history = this.history(o.key);
+    if (history.length >= CLARIFY.maxPerTarget)
+      return { status: 'refused', reason: `You've had ${history.length} clarifications here already. Try answering, or take a predefined hint. Nothing was charged.` };
+    const units = clarifyCost(o.item.level, history.filter((h) => h.units > 0).length);
+    const item = { ...o.item, units, ts: this.now() };
     this.deliver(o.key, item);
     return { status: 'delivered', id: id as string, level: item.level, units: item.units, summary: '', text: item.text };
   }

@@ -16,7 +16,7 @@
 //             declaring module (src/main.rs and src/lib.rs declare their siblings; src/a.rs declares src/a/name.rs) }
 //   refs      every identifier (value, type, field or method name) that names a symbol declared anywhere in the repo, with its 1-based
 //             line and column (characters); the declaring tokens themselves are not references
-// Files that do not parse cleanly are still indexed (Lezer recovers); hand-listed repo.json symbols win (scripts/content-index.mjs).
+// Files that do not parse cleanly are still indexed (Lezer recovers); hand-listed repo.json symbols win (scripts/indexing/content-index.mjs).
 import { posix } from 'node:path';
 import { rustLanguage } from '@codemirror/lang-rust';
 

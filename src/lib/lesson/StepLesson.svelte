@@ -11,6 +11,7 @@
   import { tour } from '../tour/tour.svelte';
   import { PaperPanel, InkButton } from '../ui';
   import InlineText from './InlineText.svelte';
+  import { type Phase, PHASES, asks, titleOf, phasesFor } from './phases';
   import GuessStep from './GuessStep.svelte';
   import StepCode from './StepCode.svelte';
   import WatchJs from './WatchJs.svelte';
@@ -59,36 +60,11 @@
     next,
   }: Props = $props();
 
-  type Phase = 'learn' | 'see' | 'check';
-  const PHASES: Record<Phase, { name: string; color: string }> = {
-    learn: { name: 'Learn', color: 'var(--info)' },
-    see: { name: 'See it', color: 'var(--reward)' },
-    check: { name: 'Check', color: 'var(--boss)' },
-  };
-  const CAPTION: Record<LessonStep['kind'], string> = {
-    guess: 'Warm-up guess',
-    explain: 'How it works',
-    watch: 'Watch it run',
-    gotcha: 'Watch out',
-    recap: 'Recap',
-    selfcheck: 'Self-check',
-  };
-  const titleOf = (s: LessonStep) => (s.kind === 'explain' ? s.title : CAPTION[s.kind]);
-  const asks = (s: LessonStep | undefined) => s?.kind === 'guess' || s?.kind === 'selfcheck';
-
   // svelte-ignore state_referenced_locally
   const saved = loadStepProgress(lesson.id);
   const steps = $derived(lesson.steps);
   const last = $derived(steps.length - 1);
-  /** Which phase each part is in: watch and gotcha (and anything after them) are See it; recap and self-checks Check. */
-  const phaseOf = $derived.by(() => {
-    let seen = false;
-    return steps.map((s): Phase => {
-      if (s.kind === 'recap' || s.kind === 'selfcheck') return 'check';
-      if (s.kind === 'watch' || s.kind === 'gotcha') seen = true;
-      return seen ? 'see' : 'learn';
-    });
-  });
+  const phaseOf = $derived(phasesFor(steps));
   const groups = $derived(
     (['learn', 'see', 'check'] as Phase[])
       .map((p) => ({ p, parts: steps.map((_, i) => i).filter((i) => phaseOf[i] === p) }))
@@ -140,8 +116,12 @@
     reached = last;
     save();
   }
+  let completed = false;
   $effect(() => {
-    if (done.has(last) || reached >= last) oncomplete?.();
+    if (!completed && (done.has(last) || reached >= last)) {
+      completed = true;
+      oncomplete?.();
+    }
   });
 
   // Resuming: the first part not yet read after the furthest one read, brought into view.
@@ -412,6 +392,7 @@
 
     <div class="fmain" bind:this={fmain}>
       {#if resumeAt > 0 && at === String(resumeAt)}<p class="resume prose" data-testid="resume-note">Welcome back: carrying on from part {resumeAt + 1}, {titleOf(steps[resumeAt])}.</p>{/if}
+      {#if slot}
       {#key at}
         <div class="fpanel" style:--pc={PHASES[slot.p].color} data-testid="focus-panel">
           {#if slot.kind === 'part'}
@@ -459,6 +440,7 @@
           </div>
         </div>
       {/key}
+      {/if}
     </div>
 
     <aside class="peek" aria-label="Coming up">

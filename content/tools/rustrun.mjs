@@ -1,5 +1,5 @@
 // Runs Rust for content answer keys: the native toolchain on this machine, pinned (PINNED below). Rust does not run in the
-// learner's browser (docs/DECISIONS.md, 2026-11-09 "Rust runs are recorded at build time"): the build compiles and runs every
+// learner's browser: the build compiles and runs every
 // example here, and the app shows the recorded result (BuildRun / Question.expectedOutput / repo.recorded) for the exact code
 // shown. So this file is the only authority for what a Rust example prints or which error rustc reports.
 //

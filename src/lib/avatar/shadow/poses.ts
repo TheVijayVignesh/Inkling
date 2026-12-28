@@ -1,4 +1,4 @@
-// Shadow's pose library (docs/DECISIONS.md, "Shadow"). Which pose Shadow takes depends on what it wears:
+// Shadow's pose library. Which pose Shadow takes depends on what it wears:
 // - sleeping: the armour's set rest pose (bare: sitting, arms on knees);
 // - cheering: the armour's set victory pose (bare: the weapon's own);
 // - idle, thinking, fighting: the weapon's stance (fists when none);

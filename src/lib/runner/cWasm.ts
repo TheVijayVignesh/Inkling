@@ -80,7 +80,11 @@ export class WasmRunner implements CRunner {
           mark('prepare', performance.now() - t0);
           resolve();
         } else if (m.op === 'fatal') fail(String(m.message));
-        else if (m.op === 'compiled') this.pending.get(m.id as number)?.(m);
+        else if (m.op === 'compiled') {
+          const done = this.pending.get(m.id as number);
+          this.pending.delete(m.id as number);
+          done?.(m);
+        }
       };
       worker.onerror = (e) => fail(e.message || 'the compiler worker failed to start');
       worker.postMessage({ op: 'init', base: new URL(this.assets.base, location.href).href });
@@ -102,7 +106,8 @@ export class WasmRunner implements CRunner {
     const job = this.queue.then(async () => {
       await this.prepare();
       const result = await this.execute(req);
-      if (!result.timedOut && !result.trap?.startsWith('Error')) this.cache.set(key, result);
+      const compilerCrashed = result.compileErrors.some((e) => e.message.startsWith('The compiler crashed:'));
+      if (!result.timedOut && !compilerCrashed && !result.trap?.startsWith('Error')) this.cache.set(key, result);
       return result;
     });
     this.queue = job.catch(() => {});

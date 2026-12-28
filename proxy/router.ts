@@ -85,18 +85,19 @@ export class Router {
       }
       calls++;
       const model = taskCfg.models?.[id] ?? p.model;
-      const entry = this.usage.begin(id, p.dayResetTz);
+      const entry = this.usage.begin(id, p.dayResetTz, estimate);
       const r = await callProvider({ provider: p, key: this.env[p.keyEnv]!.trim(), model, task: taskCfg, messages: input.messages, schema: input.schema }, this.fetchImpl, estimate);
-      this.usage.addTokens(id, p.dayResetTz, entry, r.tokens);
+      this.usage.settle(id, p.dayResetTz, entry, r.tokens);
       const now = this.now();
       const rate = readRateHeaders(r.headers, now);
       if (rate && (rate.remainingRequests !== undefined || rate.remainingTokens !== undefined))
         this.usage.live(id, p.dayResetTz, { remainingRequests: rate.remainingRequests, remainingTokens: rate.remainingTokens, at: now });
-      if (rate?.retryAfterMs && (rate.remainingRequests === 0 || (!r.ok && r.kind === 'rate-limit'))) this.usage.block(id, p.dayResetTz, now + rate.retryAfterMs);
+      const retryAfterMs = rate?.retryAfterMs && rate.retryAfterMs > 0 ? rate.retryAfterMs : null;
+      if (retryAfterMs && (rate?.remainingRequests === 0 || (!r.ok && r.kind === 'rate-limit'))) this.usage.block(id, p.dayResetTz, now + retryAfterMs);
 
       if (!r.ok) {
         if (r.kind === 'rate-limit' || r.kind === 'payment') {
-          if (!rate?.retryAfterMs) this.usage.block(id, p.dayResetTz, now + DEFAULT_COOLDOWN_MS);
+          if (!retryAfterMs) this.usage.block(id, p.dayResetTz, now + DEFAULT_COOLDOWN_MS);
         }
         this.usage.error(id, p.dayResetTz, r.kind, r.status ? `HTTP ${r.status}: ${r.message}` : r.message);
         attempts.push({ provider: id, outcome: r.kind, detail: FAILURE[r.kind] + (r.kind === 'http' && r.status ? ` (HTTP ${r.status})` : '') });

@@ -1,6 +1,6 @@
 // Shared authoring helpers for the Rust track (steps and checks). Not read by the build itself; imported by src/steps/*.mjs,
 // src/stage1/*.mjs and src/primer.mjs. Every example is compiled and run by build-stage1.mjs with the pinned native rustc
-// (content/tools/rustrun.mjs); the app shows those recorded runs. See docs/audit/rust/BRIEF_RUST_COMMON.md.
+// (content/tools/rustrun.mjs); the app shows those recorded runs. See docs/authoring-content.md.
 export const L = (...lines) => lines.join('\n');
 /** A fenced block with the one allowed tag. */
 export const F = (code) => '```rust\n' + code + '\n```';

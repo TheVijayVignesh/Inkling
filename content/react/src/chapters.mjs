@@ -2,8 +2,7 @@
 // A new concept: { id: 'react-name', chapter: 0, title: 'Title', new: true, lesson: { mentalModel, snippet, gotcha } }.
 // React: examples render on React's development build (jsdom in the build, the sandbox frame in the app); fence ```jsx (```tsx for
 // TypeScript); code <= 16 lines per part. A chapter suggests the JS track first: needs: { language: 'js', upTo: 3 }.
-// The full plan (43 concepts, prerequisites, what each must teach) is docs/audit/react/BRIEF_REACT_COMMON.md. Writers add their
-// concept rows here IN THE PLAN'S ORDER; until then only the worked example (react-effects) exists, with no prerequisites.
+// Place prerequisites before the concepts that need them.
 export const chapters = [
   { n: 0, title: 'Your first components', blurb: 'JSX, components, props, lists, events and a first piece of state. Assumes JavaScript up to objects and arrays.', needs: { language: 'js', upTo: 3 } },
   { n: 1, title: 'The rendering model', blurb: 'What a render is, state as a snapshot, immutable updates, and how React decides what to keep.', needs: { language: 'js', upTo: 3 } },

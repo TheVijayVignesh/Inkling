@@ -1,11 +1,11 @@
-// E4: the symbol index for C and C++ sources (scripts/c-index.mjs, merged by scripts/content-index.mjs).
+// E4: the symbol index for C and C++ sources (scripts/indexing/c-index.mjs, merged by scripts/indexing/content-index.mjs).
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { indexNativeFiles, isNativeFile, maskSource } from '../../scripts/c-index.mjs';
-import { buildContentIndex } from '../../scripts/content-index.mjs';
+import { indexNativeFiles, isNativeFile, maskSource } from '../../scripts/indexing/c-index.mjs';
+import { buildContentIndex } from '../../scripts/indexing/content-index.mjs';
 import type { FileSymbols } from '../../src/lib/types';
 
 const idx = (files: Record<string, string>) => indexNativeFiles(files) as Record<string, FileSymbols>;

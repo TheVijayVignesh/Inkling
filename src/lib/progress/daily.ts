@@ -1,4 +1,4 @@
-// Daily challenge (M9; docs/DECISIONS.md "M9"): one short optional question a day, from material the learner has
+// Daily challenge: one short optional question a day, from material the learner has
 // unlocked in the active track. Pure and deterministic: the same inputs and day give the same question; the page
 // records the pick as a 'daily' event, which fixes it for the rest of the day (and is what the XP bonus checks).
 //   - The kind of question rotates by day: predict the output, understand the code, spot the bug, trace the behaviour

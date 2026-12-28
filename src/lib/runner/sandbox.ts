@@ -2,7 +2,7 @@
 // hosts a dedicated Worker that runs the code. The iframe cannot reach the app's IndexedDB/localStorage, its CSP
 // blocks all network, and the Worker keeps runaway code off the page's thread. A fresh iframe per run; removing it
 // terminates the Worker (timeout or done).
-import inspectSrc from './inspect.js?raw';
+import inspectSrc from '../../../shared/runner/inspect.js?raw';
 import workerSrc from './worker.js?raw';
 import { locate, type ErrorSite, type Frame } from './stack';
 
@@ -63,6 +63,8 @@ export function runCode(
     const lines: RunLine[] = [];
     let truncated = false;
     let failed = false;
+    let startedRun = false;
+    let bootTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => end('timeout'), Math.max(timeoutMs, 5000));
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const frame = document.createElement('iframe');
@@ -73,6 +75,7 @@ export function runCode(
     frame.srcdoc = HOST;
 
     const end = (status: RunResult['status']) => {
+      clearTimeout(bootTimer);
       clearTimeout(timer);
       window.removeEventListener('message', onMessage);
       frame.remove(); // also terminates the Worker
@@ -82,8 +85,13 @@ export function runCode(
 
     function onMessage(ev: MessageEvent) {
       if (ev.source !== frame.contentWindow) return;
-      const m = ev.data as { type: string; level?: RunLine['level']; text?: string; uncaught?: boolean; where?: ErrorSite };
+      const m = ev.data as { type?: string; level?: RunLine['level']; text?: string; uncaught?: boolean; where?: ErrorSite } | null;
+      if (!m || typeof m !== 'object') return;
       if (m.type === 'ready') {
+        if (startedRun) return;
+        startedRun = true;
+        clearTimeout(bootTimer);
+        bootTimer = undefined;
         frame.contentWindow!.postMessage({ type: 'run', code, maxLines, modules, vendor }, '*');
         timer = setTimeout(() => end('timeout'), timeoutMs);
       } else if (m.type === 'line' && lines.length < maxLines) {

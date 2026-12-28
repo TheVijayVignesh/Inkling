@@ -1,4 +1,4 @@
-// JavaScript symbols exactly as the app's indexer extracts them (scripts/build-fixture-repo.mjs; the planned
+// JavaScript symbols exactly as the app's indexer extracts them (scripts/fixtures/build-fixture-repo.mjs; the planned
 // tree-sitter indexer keeps the same shape): top-level functions, classes and their methods, top-level variables
 // (functions when initialized with an arrow or function expression), one level inside top-level functions, and the
 // methods of an object literal returned by a top-level factory function. Used to write repo.json `symbols` for JS

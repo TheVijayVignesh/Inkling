@@ -1,13 +1,13 @@
 // The app's symbol index (SymbolIndex in src/lib/types.ts) for any track, without new dependencies:
-//   .js/.mjs/.cjs/.ts   scripts/js-index.mjs (TypeScript compiler; .ts parsed as TypeScript)
+//   .js/.mjs/.cjs/.ts   scripts/indexing/js-index.mjs (TypeScript compiler; .ts parsed as TypeScript)
 //   .jsx/.tsx           the same indexer in JSX/TSX mode (React track): components are functions, <Row /> is a reference to Row,
 //                       extensionless imports ('./Row') resolve to .jsx/.tsx/.js/.ts files
 //   .svelte             each <script> block through the same indexer (line-offset), plus references in the markup
-//   .c .h .cpp .cc .cxx .hpp .hh .ipp   scripts/c-index.mjs (declaration scanner: functions, structs, enums, typedefs, macros, classes,
+//   .c .h .cpp .cc .cxx .hpp .hh .ipp   scripts/indexing/c-index.mjs (declaration scanner: functions, structs, enums, typedefs, macros, classes,
 //                       namespaces, templates; #include resolution; references to repo-defined names)
-//   .py                 scripts/py-index.mjs (Python's `ast` on Pyodide: functions, classes, methods, module variables and class
+//   .py                 scripts/indexing/py-index.mjs (Python's `ast` on Pyodide: functions, classes, methods, module variables and class
 //                       attributes; imports resolved to repo files; references to repo-defined names)
-//   .rs                 scripts/rs-index.mjs (the Lezer Rust grammar: fns, methods by impl/trait, structs, enums, traits, type
+//   .rs                 scripts/indexing/rs-index.mjs (the Lezer Rust grammar: fns, methods by impl/trait, structs, enums, traits, type
 //                       aliases, inline modules, macro_rules!, consts and statics, fields and variants; `mod x;` and `use` paths
 //                       resolved to repo files; references to repo-defined names)
 //   .sql                CREATE TABLE/VIEW/FUNCTION/PROCEDURE/TRIGGER statements and CTEs (WITH name AS (...)), found
@@ -20,7 +20,7 @@ import { indexScript } from './js-index.mjs';
 import { indexNativeFiles, isNativeFile } from './c-index.mjs';
 import { indexPythonFiles } from './py-index.mjs';
 import { indexRustFiles } from './rs-index.mjs';
-import { sqlStatements } from '../src/lib/runner/sqlSplit.js';
+import { sqlStatements } from '../../shared/runner/sqlSplit.js';
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
 const IDENT = /[A-Za-z_$][\w$]*/g;

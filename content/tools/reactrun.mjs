@@ -1,4 +1,4 @@
-// Verifies React track claims for content answer keys, with the app's own transform (src/lib/runner/reactCompile.js), React's
+// Verifies React track claims for content answer keys, with the app's own transform (shared/runner/reactCompile.js), React's
 // development build from the root node_modules and jsdom (content/tools/node_modules). Each run is a fresh child process
 // (content/tools/react-client.mjs), so nothing (module state, timers, the DOM) leaks from one check into the next.
 //   mountRun(files, entry, { props, actions, placeholders })  → { texts, text, html, lines, output, logs, warnings, error }

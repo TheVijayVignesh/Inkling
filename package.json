@@ -1,11 +1,11 @@
 {
-  "name": "learning",
+  "name": "inkling",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -16,10 +16,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "fixtures": "node scripts/build-fixture-repo.mjs sample-shop small && node scripts/build-fixture-repo.mjs lending-library small",
+    "fixtures": "node scripts/fixtures/build-fixture-repo.mjs sample-shop small && node scripts/fixtures/build-fixture-repo.mjs lending-library small",
     "dev:web": "vite",
     "proxy": "node proxy/server.ts",
-    "content:publish": "node scripts/publish-content.mjs js && node scripts/publish-content.mjs svelte && node scripts/publish-content.mjs sql && node scripts/publish-content.mjs c && node scripts/publish-content.mjs cpp && node scripts/publish-content.mjs py && node scripts/publish-content.mjs react && node scripts/publish-content.mjs rust"
+    "content:publish": "node scripts/publish-all.mjs",
+    "test:content": "vitest run --config content/tools/vitest.config.ts",
+    "verify": "pnpm check && pnpm test && pnpm test:content && pnpm build:subpath",
+    "content:inspect": "node content/tools/inspect.mjs",
+    "runtimes:build": "node scripts/build-react-runtime.mjs && node scripts/build-svelte-runtime.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
@@ -32,6 +36,8 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "fake-indexeddb": "^6.2.5",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^3.5.2",
     "svelte-check": "^4.7.6",
     "typescript": "~6.0.3",
     "vite": "^8.3.4",

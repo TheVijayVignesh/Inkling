@@ -1,5 +1,4 @@
-// React Chapter 2 · Effects and refs: lesson steps. WORKED EXAMPLE for the React track (react-effects, overnight engine worker,
-// 2026-11-10): copy its shape. Every code sample is rendered by build-stage1.mjs on React 19.3's development build in jsdom
+// React Chapter 2 · Effects and refs: lesson steps. Every code sample is rendered by build-stage1.mjs on React 19.3's development build in jsdom
 // (content/tools/reactrun.mjs) and must show what its `verify` says; a sample without `verify` must render without an uncaught
 // error or a React warning. Facts checked against react.dev: Synchronizing with Effects, useEffect, Lifecycle of Reactive Effects.
 import { L, app, clicks, guess, explain, watch, gotcha, recap, learn, api } from '../lib.mjs';

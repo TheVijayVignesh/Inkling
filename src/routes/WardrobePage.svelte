@@ -1,19 +1,18 @@
 <script lang="ts">
-  // The Wardrobe and its Market (docs/DECISIONS.md "The Market"). Left: your character on its pedestal or in its scene,
+  // The Wardrobe and its Market. Left: your character on its pedestal or in its scene,
   // what it wears, and saved outfits. Right: the Market, by category, with filters (affordable, owned, not owned,
   // locked) and tiers. Tap an item for its card: story, Try (preview only), Buy, Wear. Ink Drops are 1 per 10 XP in
   // any track; nothing here changes XP, levels, grading or unlocks. State is said in words, never colour alone.
   import { InkButton, Mascot, PaperPanel } from '../lib/ui';
+  import SavedOutfits from '../lib/avatar/SavedOutfits.svelte';
   import TopBar from '../lib/ui/TopBar.svelte';
   import TourButton from '../lib/tour/TourButton.svelte';
   import HeaderProgress from '../lib/progress/HeaderProgress.svelte';
   import { progress } from '../lib/progress/progress.svelte';
   import { wardrobe } from '../lib/avatar/wardrobe.svelte';
   import {
-    ALL_ITEMS,
     CHARACTERS,
     CHARACTER_NAMES,
-    SAVED_OUTFIT_SLOTS,
     SET_PIECE_SLOTS,
     meets,
     ownsFullSet,
@@ -22,7 +21,8 @@
     type Character,
     type ShopItem,
   } from '../lib/avatar/wardrobe';
-  import { INK_SETS, INK_SET_INFO, PORTRAIT_SLOTS, SLOTS, SLOT_LABELS, TIERS, TIER_NAMES, type InkSet, type Tier } from '../lib/avatar/catalog';
+  import { labelOf, forChar, slotSections, shadowSets, inkSets, type Section } from '../lib/avatar/market';
+  import { INK_SET_INFO, PORTRAIT_SLOTS, SLOTS, TIERS, TIER_NAMES, type InkSet, type Tier } from '../lib/avatar/catalog';
   import { SET_NAMES, SHADOW_CATALOG, shadowItem, type Attack, type ShadowSet, type ShadowSlot } from '../lib/avatar/shadow/catalog';
   import { LORE } from '../lib/avatar/lore';
   import { playAttack, strikePose } from '../lib/avatar/shadow/strike';
@@ -56,16 +56,18 @@
   let flare = $state(false);
   let punch = $state(0);
   let swing: { cancel: () => void } | null = null;
+  let strikeTimer: ReturnType<typeof setTimeout> | undefined;
   const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pick(p: MascotPose) {
     swing?.cancel();
+    clearTimeout(strikeTimer);
     pose = p;
     if (p !== 'fighting') return;
     if (active === 'inkling') punch++;
     else if (still()) {
       frame = strikePose(shown as ShadowOutfit);
       flare = true;
-      setTimeout(() => ((frame = undefined), (flare = false)), 400);
+      strikeTimer = setTimeout(() => ((frame = undefined), (flare = false)), 400);
     } else {
       flare = true;
       const a = playAttack(shown as ShadowOutfit, (f) => (frame = f));
@@ -73,19 +75,13 @@
       a.done.then(() => ((flare = false), swing === a && (swing = null)));
     }
   }
-  onDestroy(() => swing?.cancel());
+  onDestroy(() => {
+    swing?.cancel();
+    clearTimeout(strikeTimer);
+  });
 
-  const SHADOW_SLOT_LABELS: Record<ShadowSlot, { name: string; none: string }> = {
-    head: { name: 'Head', none: 'Bare head' },
-    armour: { name: 'Armour', none: 'Bare chest' },
-    gauntlets: { name: 'Gauntlets', none: 'Bare hands' },
-    boots: { name: 'Boots', none: 'Bare feet' },
-    weapon: { name: 'Weapon', none: 'Fists' },
-    mount: { name: 'Mount', none: 'On foot' },
-  };
   const SHADOW_SLOT_ORDER: ShadowSlot[] = ['head', 'armour', 'gauntlets', 'boots', 'weapon', 'mount'];
   const ATTACK_NAMES: Record<Attack, string> = { punch: 'punch', slash: 'slash', thrust: 'thrust', smash: 'smash', cleave: 'cleave', 'double-stab': 'double stab', sweep: 'sweep' };
-  const labelOf = (slot: string) => (slot in SLOT_LABELS ? SLOT_LABELS[slot as keyof typeof SLOT_LABELS] : SHADOW_SLOT_LABELS[slot as ShadowSlot]);
   const slotName = (it: ShopItem) => labelOf(it.slot).name;
 
   const worn = $derived(wardrobe.state.equipped[active] as Record<string, string | undefined>);
@@ -193,30 +189,6 @@
   const thumbChar = (item: ShopItem): Character => (item.character === 'any' ? active : item.character);
 
   // ---- categories and filters ----
-  interface Section {
-    key: string;
-    title: string;
-    items: ShopItem[];
-    inkSet?: InkSet;
-    shadowSet?: ShadowSet;
-  }
-  const forChar = (c: Character) => ALL_ITEMS.filter((i) => i.character === c || i.character === 'any');
-  const slotSections = (c: Character): Section[] => {
-    const slots = c === 'inkling' ? [...SLOTS, ...PORTRAIT_SLOTS] : ['weapon', ...PORTRAIT_SLOTS];
-    return slots
-      .map((s) => ({ key: s, title: c === 'shadow' && s === 'weapon' ? 'Weapons' : labelOf(s).name, items: forChar(c).filter((i) => i.slot === s) }))
-      .filter((s) => s.items.length);
-  };
-  // Heavenbreaker (Wukong) comes last, and its fifth item is the Somersault (the cloud).
-  const SET_ORDER: ShadowSet[] = ['dragon', 'devil', 'ninja', 'wukong'];
-  const shadowSets: Section[] = SET_ORDER.map((s) => ({ key: `set-${s}`, title: SET_NAMES[s], shadowSet: s, items: SHADOW_CATALOG.filter((i) => i.set === s).map((i) => shopItem(i.id)!) }));
-  const inkSets: Section[] = INK_SETS.map((s) => ({
-    key: `set-${s}`,
-    title: INK_SET_INFO[s].name,
-    inkSet: s,
-    items: [...INK_SET_INFO[s].pieces, INK_SET_INFO[s].reward].map((id) => shopItem(id)).filter((i): i is ShopItem => !!i),
-  })).filter((s) => s.items.length);
-
   /** Category chips: All, then one per slot (Inkling) or set (Shadow), then Sets (Inkling). */
   const categories = $derived(
     active === 'inkling'
@@ -333,25 +305,6 @@
     pose = 'idle';
     trial = {};
     status = `${CHARACTER_NAMES[c]} is now in use.`;
-  }
-
-  // ---- saved outfits ----
-  const saved = $derived(Array.from({ length: SAVED_OUTFIT_SLOTS }, (_, i) => wardrobe.state.saved?.[active]?.[i] ?? null));
-  let names = $state<string[]>(['', '', '']);
-  async function saveLook(i: number) {
-    await wardrobe.saveOutfit(i, names[i] || saved[i]?.name || `Outfit ${i + 1}`);
-    names[i] = '';
-    status = `Saved as ${wardrobe.state.saved?.[active]?.[i]?.name}.`;
-  }
-  async function wearLook(i: number) {
-    await wardrobe.wearOutfit(i);
-    trial = {};
-    status = `Wearing ${saved[i]?.name}.`;
-  }
-  async function deleteLook(i: number) {
-    const n = saved[i]?.name;
-    await wardrobe.deleteOutfit(i);
-    status = `${n} deleted.`;
   }
 
   const tierBadge = (t: Tier) => TIER_NAMES[t];
@@ -472,27 +425,7 @@
             {/each}
           </ul>
         </PaperPanel>
-        <PaperPanel title="Saved outfits" level={2}>
-          <p class="hint">Save what {CHARACTER_NAMES[active]} wears now, and put it back on in one tap. Only items you own are saved.</p>
-          <ol class="looks" data-testid="saved-outfits">
-            {#each saved as look, i (i)}
-              <li data-testid="outfit-{i}">
-                <span class="lookpic">{#if look}<Mascot character={active} pose="idle" outfit={look.outfit} size={44} />{/if}</span>
-                <label class="lookname">
-                  <span class="sr-only">Name for outfit {i + 1}</span>
-                  <input type="text" maxlength="24" placeholder={look?.name ?? `Outfit ${i + 1} (empty)`} bind:value={names[i]} data-testid="outfit-name-{i}" />
-                </label>
-                <span class="lookbtns">
-                  <InkButton variant="secondary" size="sm" data-testid="outfit-save-{i}" onclick={() => saveLook(i)}>{look ? 'Replace' : 'Save'}</InkButton>
-                  {#if look}
-                    <InkButton size="sm" data-testid="outfit-wear-{i}" aria-label="Wear {look.name}" onclick={() => wearLook(i)}>Wear</InkButton>
-                    <InkButton variant="secondary" size="sm" data-testid="outfit-delete-{i}" aria-label="Delete {look.name}" onclick={() => deleteLook(i)}>Delete</InkButton>
-                  {/if}
-                </span>
-              </li>
-            {/each}
-          </ol>
-        </PaperPanel>
+        <SavedOutfits onWear={stopTrying} bind:status />
       {/if}
       <p class="sr" role="status" aria-live="polite" data-testid="wardrobe-status">{status}</p>
     </div>
@@ -1249,58 +1182,6 @@
   }
   .trying p {
     margin: 0;
-  }
-  .looks {
-    list-style: none;
-    margin: 8px 0 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .looks li {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    grid-template-areas: 'pic name' 'pic btns';
-    align-items: center;
-    gap: 4px 8px;
-    padding: 4px 0;
-    border-bottom: 1px dashed var(--muted);
-  }
-  .lookpic {
-    grid-area: pic;
-    display: flex;
-    justify-content: center;
-  }
-  .lookname {
-    grid-area: name;
-  }
-  .lookname input {
-    width: 100%;
-    font: inherit;
-    color: var(--ink);
-    background: var(--panel);
-    border: var(--border-thin) solid var(--ink);
-    border-radius: var(--radius);
-    min-height: 36px;
-    padding: 2px 8px;
-  }
-  .lookname input::placeholder {
-    color: var(--muted);
-  }
-  .lookbtns {
-    grid-area: btns;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
   .stage.scened {
     align-items: center;

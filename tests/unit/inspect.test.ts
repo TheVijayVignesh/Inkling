@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatArgs, formatValue } from '../../src/lib/runner/inspect.js';
+import { formatArgs, formatValue } from '../../shared/runner/inspect.js';
 
 describe('console formatting (Node-like, single line)', () => {
   it('prints top-level strings raw and joins arguments with spaces', () => {

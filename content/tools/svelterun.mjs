@@ -8,7 +8,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compile, compileModule } from 'svelte/compiler';
-import { formatArgs } from '../../src/lib/runner/inspect.js';
+import { formatArgs } from '../../shared/runner/inspect.js';
 import { normalizeOutput } from './jsrun.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));

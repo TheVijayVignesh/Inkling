@@ -1,4 +1,4 @@
-// The c and cpp packs of the engine tests' fixture content (tests/fixtures/content/c|cpp, written by scripts/build-c-fixtures.mjs from
+// The c and cpp packs of the engine tests' fixture content (tests/fixtures/content/c|cpp, written by scripts/fixtures/build-c-fixtures.mjs from
 // the real content tools): they validate like any pack, route to their tracks, carry what the app's native paths read (recorded predict
 // output, repo.build, step stdin, build-time runs, the symbol index), and the progress engine and graders work on them.
 import { readFileSync } from 'node:fs';

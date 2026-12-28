@@ -99,6 +99,15 @@ describe('every boss artwork', () => {
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(3);
   });
+  it('uses six distinct registered designs across the released React and Rust bosses', () => {
+    const ids = ['react', 'rust'].flatMap((track) => {
+      const pack = JSON.parse(readFileSync(`content/${track}/pack.json`, 'utf8'));
+      expect(pack.issues).toHaveLength(3);
+      return pack.issues.map((issue: { art: string }) => issue.art);
+    });
+    expect(new Set(ids).size).toBe(6);
+    for (const id of ids) expect(BOSS_ART[id], id).toBeDefined();
+  });
   it('the three Rust boss Issues (content and published pack) name their drafted, registered artwork', () => {
     const want: Record<string, string> = { 'rust-boss-strsim-49': 'crooked-scale', 'rust-boss-humantime-66': 'overwound-watch', 'rust-boss-matchit-88': 'stubborn-switchman' };
     const fromSource = Object.fromEntries(readdirSync('content/rust/src/bosses').filter((n) => n.endsWith('.json')).map((f) => {

@@ -58,18 +58,21 @@ async function init(base: string) {
 
 async function compile(id: number, args: string[], files: FileTree) {
   if (!clang) return scope.postMessage({ op: 'compiled', id, ok: false, crashed: 'the toolchain is not loaded', stderr: '', ms: 0 });
+  const streamDec = new TextDecoder();
   let stderr = '';
   const t0 = performance.now();
   try {
     const out = await clang.runClang(args, files, {
       stderr: (b) => {
-        if (b) stderr += dec.decode(b, { stream: true });
+        if (b) stderr += streamDec.decode(b, { stream: true });
       },
       fetchProgress: () => {},
     });
+    stderr += streamDec.decode();
     const wasm = (out?.['a.out'] as Uint8Array | undefined)?.slice();
     scope.postMessage({ op: 'compiled', id, ok: !!wasm, wasm, stderr, ms: performance.now() - t0 }, wasm ? [wasm.buffer] : []);
   } catch (e) {
+    stderr += streamDec.decode();
     // `Exit` is a failed compile or link: the diagnostics are in stderr. Anything else is a crash of the compiler itself.
     if (e instanceof clang.Exit) scope.postMessage({ op: 'compiled', id, ok: false, stderr, ms: performance.now() - t0 });
     else scope.postMessage({ op: 'compiled', id, ok: false, crashed: e instanceof Error ? (e.stack ?? e.message) : String(e), stderr, ms: performance.now() - t0 });

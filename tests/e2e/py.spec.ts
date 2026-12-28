@@ -3,7 +3,7 @@
 // the lesson Run UI, the first-run download state, stdin, an uncaught exception with a clickable traceback line, the run recorded
 // at build time shown when no runtime exists, the predict-output states (graded run, recorded fallback, blocked), and the Study
 // console (the repo's entry and arguments, an edited copy, a traceback line that opens its file). The track is listed (the fixture Home shows its tab).
-// The pack under test is tests/fixtures/content/py (written by scripts/build-py-fixtures.mjs).
+// The pack under test is tests/fixtures/content/py (written by scripts/fixtures/build-py-fixtures.mjs).
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 900 } });

@@ -1,4 +1,4 @@
-// Deterministic graders (spec §5.1; scoring rules agreed in M4, docs/DECISIONS.md).
+// Deterministic graders.
 // Pure functions: predict_output receives the sandbox's actual output rather than running code here.
 import type {
   AnswerFor,
@@ -191,11 +191,11 @@ export function gradeAnswer<T extends Question['type']>(q: Question & { type: T 
 
 /** The question's code, for types that show code: a fenced block in the prompt, else the lesson snippet. */
 export function questionCode(q: Question, lessonSnippet?: string): string | undefined {
-  const m = /```[a-z]*\n([\s\S]*?)```/.exec(q.prompt);
+  const m = /```[a-z0-9+_-]*\n([\s\S]*?)```/i.exec(q.prompt);
   return m ? m[1].replace(/\n$/, '') : lessonSnippet;
 }
 
 /** Prompt text without its fenced code block. */
 export function promptText(q: Question): string {
-  return q.prompt.replace(/```[a-z]*\n[\s\S]*?```/, '').trim();
+  return q.prompt.replace(/```[a-z0-9+_-]*\n[\s\S]*?```/i, '').trim();
 }

@@ -5,7 +5,7 @@
 // "|", values as the server's text output, NULL as the \pset null string); stops at the first error and prints
 // "ERROR:  <message>" on stderr, as psql does. Only the `\pset null '…'` meta-command is supported (and the rows of COPY … FROM stdin).
 import { PGlite } from '@electric-sql/pglite';
-import { copyFromStdin, isRestoreScript, sqlStatements } from '../../src/lib/runner/sqlSplit.js';
+import { copyFromStdin, isRestoreScript, sqlStatements } from '../../shared/runner/sqlSplit.js';
 
 let input = '';
 for await (const chunk of process.stdin) input += chunk;

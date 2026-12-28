@@ -53,13 +53,13 @@ export default defineConfig({
     {
       command: 'node scripts/e2e-fixture-public.mjs && pnpm build && pnpm preview --port 4173 --strictPort --outDir dist-fixtures',
       url: 'http://localhost:4173',
-      env: { INKLING_PROXY_URL: 'http://127.0.0.1:8788', INKLING_PUBLIC_DIR: '.e2e-fixture-public', INKLING_OUT_DIR: 'dist-fixtures' },
+      env: { VITE_INKLING_TEST: '1', INKLING_PROXY_URL: 'http://127.0.0.1:8788', INKLING_PUBLIC_DIR: '.e2e-fixture-public', INKLING_OUT_DIR: 'dist-fixtures' },
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'pnpm build && pnpm preview --port 4174 --strictPort',
       url: 'http://localhost:4174',
-      env: { INKLING_PROXY_URL: 'http://127.0.0.1:8789' },
+      env: { VITE_INKLING_TEST: '1', INKLING_PROXY_URL: 'http://127.0.0.1:8789' },
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },

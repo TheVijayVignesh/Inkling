@@ -3,6 +3,7 @@
 // reset of fixture-era progress. Runs in the curriculum-* projects (app on 4174, its own proxy on 8789).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 import { openIsland } from './map';
 import type { ContentPack, Question } from '../../src/lib/types';
 import { lowContrast } from './contrast';
@@ -10,8 +11,6 @@ import { lowContrast } from './contrast';
 test.use({ viewport: { width: 1280, height: 900 } });
 
 const pack = JSON.parse(readFileSync('public/content/js/pack.json', 'utf8')) as ContentPack;
-const shot = (name: string) =>
-  test.info().project.name === 'curriculum-chromium' ? `test-results/screenshots-${test.info().project.name}/${name}` : `test-results/screenshots-${test.info().project.name}/${name}`;
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 const task = (page: Page) => page.locator('#ide-right');
 const gutterLine = (page: Page, n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });
@@ -262,7 +261,11 @@ test('short answers forgive spacing and line breaks (Stage 3)', async ({ page })
   await seedSolved(page, (q) => q.stage <= 2 && deterministic(q));
   await page.goto('/#/ide?repo=js-s3-dispatch&q=js-s3-dispatch-q5');
   await page.getByRole('button', { name: 'Start the exercises' }).click();
-  await task(page).getByLabel('Your answer').fill('1=ready  1=undefined ready');
+  const answer = task(page).getByRole('textbox', { name: 'Your answer' });
+  await answer.click();
+  await expect(answer).toBeFocused();
+  await answer.fill('1=ready  1=undefined ready');
+  await expect(answer).toHaveValue('1=ready  1=undefined ready');
   await task(page).getByRole('button', { name: 'Check' }).click();
   await expect(task(page).getByTestId('verdict')).toContainText('Correct!');
 });

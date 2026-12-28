@@ -11,3 +11,17 @@ proxy/.data/
 content/tools/node_modules/
 content/tools/.tmp-run/
 .e2e-fixture-public/
+
+# Local workspaces, previews and test captures
+/.claude/
+/.codex/
+/smoke.png
+/docs/screenshots/
+/docs/*-drafts/
+/docs/HANDOFF*.md
+/docs/NEXT_*.md
+/docs/overnight/
+/docs/audit/
+/docs/m8-prompts/
+/docs/ide-research/
+/coverage/

@@ -249,13 +249,13 @@
   <WardrobePage />
 {:else if router.path === '/skills'}
   <SkillsPage />
-{:else if router.path === '/gallery/avatar'}
-  <AvatarGalleryPage />
 {:else if router.path === '/gallery/bosses'}
   <BossGalleryPage />
-{:else if router.path === '/gallery'}
+{:else if (import.meta.env.DEV || import.meta.env.VITE_INKLING_TEST === '1') && router.path === '/gallery/avatar'}
+  <AvatarGalleryPage />
+{:else if (import.meta.env.DEV || import.meta.env.VITE_INKLING_TEST === '1') && router.path === '/gallery'}
   <GalleryPage />
-{:else if router.path === '/dev/m1'}
+{:else if (import.meta.env.DEV || import.meta.env.VITE_INKLING_TEST === '1') && router.path === '/dev/m1'}
   <DevM1 />
 {:else}
   <NotFound path={router.path} />

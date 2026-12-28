@@ -27,7 +27,7 @@ if [ -z "$NODE" ] && [ -x "$HOME/.local/share/fnm/aliases/default/bin/node" ]; t
 fi
 [ -z "$NODE" ] && NODE="$(command -v node)"
 NODE_MAJOR="$("$NODE" -p 'process.versions.node.split(".")[0]')"
-[ "$NODE_MAJOR" -ge 22 ] || { echo "Inkling needs Node 22 or newer (found $("$NODE" -v) at $NODE)"; exit 1; }
+[ "$NODE_MAJOR" -ge 24 ] || { echo "Inkling needs Node 24 or newer (found $("$NODE" -v) at $NODE)"; exit 1; }
 PNPM_JS="$(dirname "$NODE")/../lib/node_modules/corepack/dist/pnpm.js"
 pnpm() { if [ -f "$PNPM_JS" ]; then "$NODE" "$PNPM_JS" "$@"; else command pnpm "$@"; fi; }
 

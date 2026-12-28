@@ -119,6 +119,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
   }
 
   async submit(raw: AnswerFor[T], ctx: GradeContext = {}): Promise<Grade | null> {
+    if (this.submitting || this.busy) return null;
     this.submitting = true;
     this.error = null;
     try {
@@ -157,6 +158,7 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
 
   /** Free text: send the answer to the rubric grader and record the attempt (pending if no provider can grade it). */
   async submitFreeText(raw: string, lang: Language = trackOf(this.question.id)): Promise<Grade | null> {
+    if (this.submitting || this.busy) return null;
     const q = this.question;
     if (!q.task) throw new Error(`${q.id} has no grading task`);
     this.submitting = true;
@@ -214,24 +216,27 @@ export class QuestionAttempt<T extends Question['type'] = Question['type']> {
 
   /** Accept a held (low-confidence) grade as it is: it becomes final and counts. */
   async accept() {
-    if (this.grading?.status !== 'held') return;
+    if (this.submitting || this.busy || this.grading?.status !== 'held') return;
+    this.busy = 'grading';
     try {
       await this.saveGrade({ ...this.grading, status: 'final', accepted: true });
     } catch (e) {
       this.error = failure('save that grade', e);
+    } finally {
+      this.busy = null;
     }
   }
 
   /** One re-grade of a held grade on a different provider: final if it confidently agrees, otherwise unresolved. */
   async regrade(lang: Language = trackOf(this.question.id)) {
     const g = this.grading;
-    if (g?.status !== 'held' || g.previous || typeof this.lastAnswer !== 'string') return;
+    if (this.submitting || this.busy || g?.status !== 'held' || g.previous || typeof this.lastAnswer !== 'string') return;
     await this.call('regrading', lang, { provider: g.provider, score: g.score, flags: g.flags });
   }
 
   /** Try a pending grade again now. */
   async gradeNow(lang: Language = trackOf(this.question.id)) {
-    if (this.grading?.status !== 'pending' || typeof this.lastAnswer !== 'string') return;
+    if (this.submitting || this.busy || this.grading?.status !== 'pending' || typeof this.lastAnswer !== 'string') return;
     await this.call('grading', lang);
   }
 

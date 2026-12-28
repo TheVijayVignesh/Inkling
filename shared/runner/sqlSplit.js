@@ -1,6 +1,6 @@
 // Splits a SQL script into statements without parsing it: semicolons end statements except inside comments, quoted
 // strings/identifiers and dollar-quoted bodies ($$ … $$, $fn$ … $fn$). Shared by the app's SQL console
-// (src/lib/runner/sql.worker.ts), the symbol indexer (scripts/content-index.mjs) and content/tools/pglite-psql.mjs.
+// (src/lib/runner/sql.worker.ts), the symbol indexer (scripts/indexing/content-index.mjs) and content/tools/pglite-psql.mjs.
 // Also tells pg_dump-style restore scripts apart (isRestoreScript).
 
 /**

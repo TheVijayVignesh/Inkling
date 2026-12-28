@@ -1,6 +1,6 @@
-// Shadow's store (docs/DECISIONS.md, "Shadow"): four matching sets (head, armour, gauntlets, boots) and six weapons,
+// Shadow's store: four matching sets (head, armour, gauntlets, boots) and six weapons,
 // all cosmetic. A weapon changes only the look and its boss attack animation (`attack`), never damage or grading.
-// Data only; art is keyed by id in `items/index.ts`. Repriced into tiers in the Market (docs/DECISIONS.md "The Market"):
+// Data only; art is keyed by id in `items/index.ts`. Repriced into tiers in the Market:
 // purchases made before keep the price that was paid. Eight-track repricing and 12 more items (two recolours per mount,
 // two Shadow-only scenes and frames) on 2026-11-10: 38 items, 7,195 Ink Drops in all.
 /** `mount` holds each set's mount (River Dragon, Bone Chariot, Nine-Tailed Shadow Fox, Somersault), shown only with that set's armour. */

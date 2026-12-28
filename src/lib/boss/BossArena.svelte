@@ -117,7 +117,9 @@
       timers.add(t);
     });
   let raf = 0;
+  let destroyed = false;
   onDestroy(() => {
+    destroyed = true;
     timers.forEach(clearTimeout);
     cancelAnimationFrame(raf);
   });
@@ -249,12 +251,13 @@
   let played = untrack(() => fight.exchanges.length);
   let busy = false;
   async function pump() {
-    if (busy) return;
+    if (busy || destroyed) return;
     busy = true;
     fight.animating = true;
-    while (played < fight.exchanges.length) await play(fight.exchanges[played++]);
+    while (!destroyed && played < fight.exchanges.length) await play(fight.exchanges[played++]);
     busy = false;
     fight.animating = false;
+    if (destroyed) return;
     shownHp = fight.state.hp;
     shownLives = fight.state.stamina;
     if (fight.state.over) sound.play('fight-end');
@@ -515,6 +518,13 @@
     100% {
       opacity: 0;
       transform: scale(1) rotate(-4deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mascot.punch,
+    .mascot.hurt,
+    .pow {
+      animation: none;
     }
   }
   @media (max-width: 900px) {

@@ -23,7 +23,7 @@ kept. Removed: `benches/` (they use `bencher`, `time`, `chrono`), `deny.toml`, `
 
 The in-file `#[cfg(test)] mod test` blocks of `date.rs` and `duration.rs` import `rand` and `time`; they are kept unchanged
 (no upstream source patches) and never compiled, because the boss runs only the example (`cargo run --example driver` does
-not build `cfg(test)` code). That is why `runs` has no `{ mode: 'test' }` for this boss (decision recorded in the RESUME).
+not build `cfg(test)` code). That is why `runs` has no `{ mode: 'test' }` for this boss.
 
 ## Driver (`files/examples/driver.rs`)
 Parses six inputs in order and prints `ok <Debug> = <format_duration>` or `error <Display>`:

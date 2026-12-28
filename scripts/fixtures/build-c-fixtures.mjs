@@ -2,12 +2,12 @@
 // Writes the c and cpp packs of the engine tests' fixture content (tests/fixtures/content/c|cpp) by running the real content tools
 // (build-stage1, build-stages, publish-content) on the tiny sources in content/tools/fixtures/<track>-root. The e2e fixture app serves
 // them (scripts/e2e-fixture-public.mjs copies tests/fixtures/content); the unit tests validate them. Needs the wasm clang (node_modules).
-//   node scripts/build-c-fixtures.mjs
+//   node scripts/fixtures/build-c-fixtures.mjs
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { stdinStepEdit } from '../content/tools/fixtures/boss-fixture.mjs';
+import { stdinStepEdit } from '../../content/tools/fixtures/boss-fixture.mjs';
 
 const tmp = mkdtempSync(join(tmpdir(), 'inkling-cfix-'));
 const pub = join(tmp, 'public');

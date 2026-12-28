@@ -1,4 +1,4 @@
-import type { FileSymbols } from '../src/lib/types';
+import type { FileSymbols } from '../../src/lib/types';
 export const NATIVE_FILE: RegExp;
 export function isNativeFile(file: string): boolean;
 /** Same-length copies of the source: comments blanked (`noComments`), and string/char literal insides too (`code`). */

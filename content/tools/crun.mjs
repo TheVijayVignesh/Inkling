@@ -1,6 +1,6 @@
 // Compiles and runs C and C++ for content answer keys. The only authority is the engine the learner's browser runs:
 // @yowasp/clang (clang 22 + wasm-ld + wasi-libc + libc++, compiled to WebAssembly) producing wasm32-wasip1, executed under
-// @bjorn3/browser_wasi_shim (docs/audit/c/spike/REPORT.md). There is deliberately NO native engine: native clang is LP64 with
+// @bjorn3/browser_wasi_shim. There is deliberately NO native engine: native clang is LP64 with
 // a different libc, so its output is not what the learner's run prints (sizeof(long), rand(), UB, divide by zero ...).
 //
 //   runC(spec)        → result      compile once (twice for C without an explicit std: -std=c17 and -std=c23), run, never throws

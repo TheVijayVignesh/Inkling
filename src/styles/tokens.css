@@ -1,4 +1,4 @@
-/* Aesthetic C: Sunday Comics. --bg, --halftone, --reward and --info are overridden by the active color theme (src/lib/theme). Values from artboard C; see docs/DESIGN.md for contrast checks. */
+/* Aesthetic C: Sunday Comics. --bg, --halftone, --reward and --info are overridden by the active color theme (src/lib/theme). Values from artboard C; see docs/design-system.md for contrast checks. */
 :root {
   --bg: #ffd84a; /* page colour: the background gradient is built from it */
   --halftone: #f2b705;
@@ -47,7 +47,7 @@
 /*
  * Dark Sunday Comics: night-edition comic. Deep tinted page with brighter halftone dots (per color theme), charcoal
  * panels with black outlines and hard black shadows, warm off-white text, vivid fills keep dark text.
- * Contrast pairs are listed in docs/DESIGN.md and enforced in tests/unit/palettes.test.ts.
+ * Contrast pairs are listed in docs/design-system.md and enforced in tests/unit/palettes.test.ts.
  */
 :root[data-mode='dark'] {
   --panel: #24222b;

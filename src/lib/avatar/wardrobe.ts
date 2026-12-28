@@ -1,4 +1,4 @@
-// The Ink Drop shop's rules (docs/DECISIONS.md "Mascot v3 and the Ink Drop shop"). Pure data in, data out: the balance
+// The Ink Drop shop's rules. Pure data in, data out: the balance
 // is derived (never stored), buying and equipping return the next state, and storage (store/db.ts) and the reactive
 // wrapper (wardrobe.svelte.ts) sit on top. No Svelte imports, so the unit tests run it in Node.
 import {

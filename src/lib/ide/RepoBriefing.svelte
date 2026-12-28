@@ -29,7 +29,8 @@
 
 <dialog bind:this={dialog} aria-labelledby="{id}-t" data-testid="repo-briefing" onclose={() => {
     open = false;
-    returnFocus(opener);
+    // The close event is queued. A learner may already be typing in the exercise.
+    if (document.activeElement === document.body || dialog.contains(document.activeElement)) returnFocus(opener);
   }}>
   <header>
     <!-- Focus starts on the title so reading starts at the top; Tab reaches the files, lessons and the action. -->

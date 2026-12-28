@@ -1,4 +1,4 @@
-// The rust pack of the engine tests' fixture content (tests/fixtures/content/rust, written by scripts/build-rust-fixtures.mjs from the
+// The rust pack of the engine tests' fixture content (tests/fixtures/content/rust, written by scripts/fixtures/build-rust-fixtures.mjs from the
 // real content tools): it validates like any pack, routes to its track, is listed, and carries what the Rust paths read
 // (recorded predict output, recorded lesson runs with rustc's text, the repo's recorded cargo runs, the symbol index from rs-index).
 import { readFileSync } from 'node:fs';

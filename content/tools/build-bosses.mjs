@@ -52,7 +52,7 @@ import { spawnSync } from 'node:child_process';
 import { jsSymbols } from './jsindex.mjs';
 import { TRACKS, isNative, isPython, isReact, isRust, usageTracks } from './tracks.mjs';
 import { toolchain as reactToolchain } from './reactrun.mjs';
-import { buildContentIndex } from '../../scripts/content-index.mjs';
+import { buildContentIndex } from '../../scripts/indexing/content-index.mjs';
 import { stopC, toolchain } from './crun.mjs';
 import { stopPy, toolchain as pyToolchain } from './pyrun.mjs';
 import { check } from './verify.mjs';
@@ -60,7 +60,7 @@ import { buildProblems, specWithBuild } from './nativebuild.mjs';
 import { runProblems, specWithRun } from './pybuild.mjs';
 import { runRust, stopRust, toolchain as rustToolchain } from './rustrun.mjs';
 import { recordedOf, runsOf, runsProblems, specWithRuns } from './rustbuild.mjs';
-import { isRestoreScript } from '../../src/lib/runner/sqlSplit.js';
+import { isRestoreScript } from '../../shared/runner/sqlSplit.js';
 import { runSql, stopCluster } from './sqlrun.mjs';
 
 const root = process.env.INKLING_CONTENT_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,7 +164,7 @@ for (const id of repoIds) {
     }
   }
   if (native || py || react || rs) {
-    // The generated index (scripts/c-index.mjs, scripts/py-index.mjs, rs-index.mjs, the TSX indexer for React: the app's rules) plus the hand-listed extras (which win on overlap).
+    // The generated index (scripts/indexing/c-index.mjs, scripts/indexing/py-index.mjs, rs-index.mjs, the TSX indexer for React: the app's rules) plus the hand-listed extras (which win on overlap).
     symbols.length = 0;
     for (const [file, f] of Object.entries(buildContentIndex(files, hand).files)) for (const sym of f.symbols) symbols.push({ file, ...sym });
   }

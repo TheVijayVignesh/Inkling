@@ -5,7 +5,7 @@
 //                        SQL `setup` (the files a Stage 2–3 source runs first), TypeScript files `transpiled` to JS
 //                        (Svelte), `packages` the console can load from vendor/<id>.json (scripts/vendor-packages.mjs)
 //   vendor/<id>.json     copied from content/<track>/vendor/ (npm packages and Node stand-ins for the console)
-// Symbol index: JS repos use scripts/js-index.mjs (unchanged since M8); Svelte and SQL use scripts/content-index.mjs,
+// Symbol index: JS repos use scripts/indexing/js-index.mjs (unchanged since M8); Svelte and SQL use scripts/indexing/content-index.mjs,
 // which merges the hand-listed symbols of each repo.json. Stale bundles that the pack no longer lists are removed.
 // Fails (writing nothing) when a locate answer, trace step, grader span or boss gold location names a symbol the
 // app's index does not have, a named answer can't be picked in The Study (no line where it is the innermost symbol),
@@ -15,13 +15,13 @@
 //   repo.build           { entries, std?, defines?, library? } copied from repo.json (the console's "Build and run"); required
 //   expectedOutput       on each predict_output question, from content/<track>/src/keys.json (the build-filled outputs); the pack
 //                        keeps answerKey null, the browser grades against a real run and falls back to this recorded output
-//   symbolIndex          from scripts/c-index.mjs through buildContentIndex, hand-listed repo.json symbols winning
+//   symbolIndex          from scripts/indexing/c-index.mjs through buildContentIndex, hand-listed repo.json symbols winning
 //   step stdin           already on the steps in pack.json (build-stage1 copies verify.stdin onto explain/watch/gotcha steps)
 // Python (py): the same, with
 //   repo.run             { entry, args? } copied from repo.json (the console's "Run"); required, entry must be a .py file of the repo
 //   expectedOutput       as above, from content/py/src/keys.json (filled by build-stage1.mjs py)
-//   symbolIndex          from scripts/py-index.mjs (Python's ast on Pyodide; the first call loads Pyodide, about 2 s)
-// React (react): like Svelte, with the symbol index for .jsx/.tsx from scripts/content-index.mjs (TypeScript's parser in TSX mode).
+//   symbolIndex          from scripts/indexing/py-index.mjs (Python's ast on Pyodide; the first call loads Pyodide, about 2 s)
+// React (react): like Svelte, with the symbol index for .jsx/.tsx from scripts/indexing/content-index.mjs (TypeScript's parser in TSX mode).
 // No `transpiled` files: the browser transforms .ts/.tsx itself with sucrase. predict_output keys stay null (the browser renders
 // the component and grades against its console output, as for JS).
 //   node scripts/publish-content.mjs <js|svelte|sql|c|cpp|py|react|rust>      (pnpm content:publish publishes all eight)
@@ -31,14 +31,15 @@
 //                        runs build-stages / build-bosses made with cargo (natively, offline); the console shows them; required
 //   expectedOutput       as above, from content/rust/src/keys.json (filled by build-stage1.mjs rust); Rust never runs in the
 //                        browser, so this recorded output is what the question is graded against
-//   symbolIndex          from scripts/rs-index.mjs (the Lezer Rust grammar) through buildContentIndex
+//   symbolIndex          from scripts/indexing/rs-index.mjs (the Lezer Rust grammar) through buildContentIndex
 // INKLING_CONTENT_ROOT=<dir> reads <dir>/<track>/ and INKLING_PUBLIC_ROOT=<dir> writes <dir>/content/<track>/ (tests).
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
-import { buildSymbolIndex } from './js-index.mjs';
-import { buildContentIndex, innermostAt } from './content-index.mjs';
+import { publishDirectory } from './publish-directory.mjs';
+import { buildSymbolIndex } from './indexing/js-index.mjs';
+import { buildContentIndex, innermostAt } from './indexing/content-index.mjs';
 import { TRACKS, hasRuntime, isNative, isPython, isRust, usageTracks } from '../content/tools/tracks.mjs';
 
 const track = process.argv[2];
@@ -50,7 +51,7 @@ const native = isNative(track);
 const py = isPython(track);
 const rs = isRust(track);
 const src = process.env.INKLING_CONTENT_ROOT ? join(process.env.INKLING_CONTENT_ROOT, track) : join('content', track);
-const out = join(process.env.INKLING_PUBLIC_ROOT ?? 'public', 'content', track);
+const out = join(process.env.INKLING_STAGING_DIR ?? join(process.env.INKLING_PUBLIC_ROOT ?? 'public', 'content'), track);
 const pack = JSON.parse(readFileSync(join(src, 'pack.json'), 'utf8'));
 const problems = [];
 if (!pack.concepts.length && !pack.repoIds.length) {
@@ -172,20 +173,20 @@ if (problems.length) {
   process.exit(1);
 }
 
-mkdirSync(join(out, 'repos'), { recursive: true });
-writeFileSync(join(out, 'pack.json'), JSON.stringify(pack, null, 2) + '\n');
-for (const [id, b] of Object.entries(bundles)) writeFileSync(join(out, 'repos', `${id}.json`), JSON.stringify(b) + '\n');
-rmSync(join(out, 'vendor'), { recursive: true, force: true });
-for (const [id, b] of Object.entries(bundles))
-  if (b.packages) {
-    mkdirSync(join(out, 'vendor'), { recursive: true });
-    copyFileSync(join(vendorDir, `${id}.json`), join(out, 'vendor', `${id}.json`));
+publishDirectory(out, (next) => {
+  mkdirSync(join(next, 'repos'));
+  writeFileSync(join(next, 'pack.json'), JSON.stringify(pack, null, 2) + '\n');
+  for (const [id, bundle] of Object.entries(bundles)) {
+    writeFileSync(join(next, 'repos', id + '.json'), JSON.stringify(bundle) + '\n');
+    if (bundle.packages) {
+      mkdirSync(join(next, 'vendor'), { recursive: true });
+      copyFileSync(join(vendorDir, id + '.json'), join(next, 'vendor', id + '.json'));
+    }
   }
-const stale = readdirSync(join(out, 'repos')).filter((n) => n.endsWith('.json') && !bundles[n.slice(0, -5)]);
-for (const n of stale) rmSync(join(out, 'repos', n));
+});
 const count = (s) => pack.questions.filter((q) => q.stage === s).length;
 console.log(
   `published ${track}: ${pack.concepts.length} concepts, ${pack.lessons.length} lessons, questions S1 ${count(1)} / S2 ${count(2)} / S3 ${count(3)}, ` +
-    `${pack.issues.length} bosses, ${pack.repoIds.length} repos${stale.length ? `; removed ${stale.join(', ')}` : ''}`,
+    `${pack.issues.length} bosses, ${pack.repoIds.length} repos`,
 );
 if (!existsSync(join(out, 'pack.json'))) process.exit(1);

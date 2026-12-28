@@ -6,6 +6,6 @@ Snapshot: `py/repos/py-boss-dotenv/files` at the original paths. Kept byte-for-b
 
 `upstream.diff` is the whole fix commit (parser plus the new tests in `tests/test_parser.py` and `tests/test_main.py`). `referenceDiff` is the `src/dotenv/parser.py` part only (1 hunk, +9/-2 in `parse_binding`), byte-identical to upstream. `boss.json` holds the exact driver output before and after, observed on Pyodide 314.0.7 (CPython 3.14.2) in Node.
 
-Re-verify: `node content/tools/build-bosses.mjs py` once the engine supports `py` (it rewrites `verification/log.txt`). Until then `verification/log.txt` is the BOSSES-PY scratch verifier's output (see `docs/audit/fixes/BOSSES-PY.md`).
+Run `node content/tools/build-bosses.mjs py` to refresh `verification/log.txt`.
 
 Downloads: `git clone https://github.com/theskumar/python-dotenv` into a scratchpad directory; only the files listed above were copied (with `git show <parent>:<path>`).

@@ -1,7 +1,7 @@
 // The app's JS symbol index (SymbolIndex in src/lib/types.ts), built with the TypeScript compiler's JS parser:
 // top-level functions, classes (and methods), variables, one level into top-level functions, factory-returned
 // methods; imports; identifier references. Shared by build-fixture-repo.mjs and publish-content.mjs. indexScript() also
-// indexes TypeScript files and the <script> blocks of Svelte components (lineOffset), for scripts/content-index.mjs.
+// indexes TypeScript files and the <script> blocks of Svelte components (lineOffset), for scripts/indexing/content-index.mjs.
 import { posix } from 'node:path';
 import ts from 'typescript';
 

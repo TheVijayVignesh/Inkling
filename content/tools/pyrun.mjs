@@ -17,7 +17,7 @@
 // `python entry args…` would (sys.path[0] is the entry's directory, sys.argv = [entry, …args], `if __name__ == "__main__"` is true,
 // tracebacks say `File "main.py", line 3, in <module>` and omit the runner's frames). `sys.exit(n)` is exit n; an uncaught
 // exception is exit 1 with the traceback on stderr. `asyncio.run()` works (the runner calls Python through callPromising).
-// Threads cannot be started, there are no subprocesses or sockets, time.sleep blocks. See docs/audit/fixes/ENGINE-PY-1.md.
+// Threads cannot be started, there are no subprocesses or sockets, time.sleep blocks.
 //
 // Fresh instance per run: Pyodide takes 1.5 s to load but about 80 ms to restore from a memory snapshot of a freshly loaded one,
 // so a snapshot is taken once per hash seed (SEEDS, three; the first on first use, the others when runStable() needs them) and every run restores one in its own

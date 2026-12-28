@@ -1,5 +1,5 @@
 // The app's symbol index (SymbolIndex in src/lib/types.ts) for C and C++ sources, without a parser dependency (no
-// tree-sitter, docs/DECISIONS.md M9): a scanner over the source with comments and string contents blanked, which walks
+// tree-sitter): a scanner over the source with comments and string contents blanked, which walks
 // declaration scopes (file, namespace, extern "C", struct/union/class bodies, enums) and reads each declaration's header.
 //   function definitions      kind function (C++: `method` with a `parent` in a class or for `A::f`; `template` for templates)
 //   struct / union / enum / class tags   struct, enum, class (a template class or function: template)
@@ -10,7 +10,7 @@
 //   #include "x.h"                        imports, with resolvedFile for files in the repo (angle includes only when they resolve)
 // Prototypes, forward declarations, `extern` declarations, K&R definitions and `using` declarations are skipped. This is
 // the practical level the lessons and bosses need: macro-heavy code and unusual declarators may be missed (a symbol that is
-// missing can be hand-listed in repo.json, which wins over generated symbols, see scripts/content-index.mjs).
+// missing can be hand-listed in repo.json, which wins over generated symbols, see scripts/indexing/content-index.mjs).
 import { posix } from 'node:path';
 
 export const NATIVE_FILE = /\.(c|h|cc|cpp|cxx|hpp|hh|ipp)$/i;

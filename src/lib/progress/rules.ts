@@ -1,4 +1,4 @@
-// Progress numbers agreed in Batch 3 (docs/DECISIONS.md). Config, not logic: the engine reads everything from here.
+// Progress numbers. Config, not logic: the engine reads everything from here.
 
 export const RULES = {
   /** Mastery: recency-weighted average of each question's latest evidence. */

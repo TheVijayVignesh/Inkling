@@ -1,4 +1,4 @@
-// The react pack of the engine tests' fixture content (tests/fixtures/content/react, written by scripts/build-react-fixtures.mjs from
+// The react pack of the engine tests' fixture content (tests/fixtures/content/react, written by scripts/fixtures/build-react-fixtures.mjs from
 // the real content tools): it validates like any pack, routes to its track (listed), grades predict_output against a run like JS,
 // keeps the extra files a step example imports, and its Stage 2 repo has a JSX symbol index The Study can pick answers from.
 import { readFileSync } from 'node:fs';

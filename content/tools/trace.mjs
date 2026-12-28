@@ -7,7 +7,7 @@
 //   recordTrace(code) → { steps: [{ line, vars: [[name, text]], out }], output: string[], truncated? }
 // Line 0 is the final step: the run has finished (top-level variables at the end).
 import ts from 'typescript';
-import { formatValue } from '../../src/lib/runner/inspect.js';
+import { formatValue } from '../../shared/runner/inspect.js';
 import { harness, normalizeOutput } from './jsrun.mjs';
 
 const MAX_STEPS = 300;
