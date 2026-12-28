@@ -39,6 +39,7 @@ export class SqlSession {
   private worker: Worker | null = null;
   private seq = 0;
   private pending = new Map<number, (v: Record<string, unknown>) => void>();
+  private queue: Promise<unknown> = Promise.resolve();
   private setupFiles: { file: string; sql: string }[];
   /** Setup outcome of the current database (null until the first run). */
   setup: SqlSetupResult[] | null = null;
@@ -58,6 +59,14 @@ export class SqlSession {
         const done = this.pending.get(ev.data.id);
         this.pending.delete(ev.data.id);
         done?.(ev.data);
+      };
+      this.worker.onerror = (ev) => {
+        const message = ev.message || 'the SQL worker crashed';
+        this.worker?.terminate();
+        this.worker = null;
+        this.setup = null;
+        for (const done of this.pending.values()) done({ fatal: message });
+        this.pending.clear();
       };
     }
     return this.worker;
@@ -80,23 +89,43 @@ export class SqlSession {
     });
   }
 
-  /** A fresh database with the repo's setup files run in order. */
-  async reset(): Promise<SqlSetupResult[]> {
+  private serialize<T>(fn: () => Promise<T>): Promise<T> {
+    const job = this.queue.then(fn, fn);
+    this.queue = job.catch(() => {});
+    return job;
+  }
+
+  private async doReset(): Promise<SqlSetupResult[]> {
     const r = await this.call({ op: 'reset', setup: this.setupFiles, pgcrypto: this.pgcrypto }, 60_000);
     if (r.fatal) throw new Error(String(r.fatal));
-    this.setup = r.timeout ? [{ file: '(setup)', error: 'Building the database took too long.' }] : (r.setup as SqlSetupResult[]);
+    if (r.timeout) {
+      this.setup = null;
+      return [{ file: '(setup)', error: 'Building the database took too long.' }];
+    }
+    this.setup = r.setup as SqlSetupResult[];
     return this.setup;
   }
 
-  async run(sql: string): Promise<SqlRun> {
-    if (!this.setup) await this.reset();
-    const r = await this.call({ op: 'exec', sql }, SQL_TIMEOUT_MS);
-    if (r.timeout) {
-      this.setup = null; // the Worker is gone; the next run rebuilds the database
-      return { results: [], timeout: true };
-    }
-    if (r.fatal) throw new Error(String(r.fatal));
-    return r.run as SqlRun;
+  /** A fresh database with the repo's setup files run in order. */
+  reset(): Promise<SqlSetupResult[]> {
+    return this.serialize(() => this.doReset());
+  }
+
+  run(sql: string): Promise<SqlRun> {
+    return this.serialize(async () => {
+      if (!this.setup) {
+        const setup = await this.doReset();
+        if (!this.setup) return { results: [], timeout: true };
+        void setup;
+      }
+      const r = await this.call({ op: 'exec', sql }, SQL_TIMEOUT_MS);
+      if (r.timeout) {
+        this.setup = null; // the Worker is gone; the next run rebuilds the database
+        return { results: [], timeout: true };
+      }
+      if (r.fatal) throw new Error(String(r.fatal));
+      return r.run as SqlRun;
+    });
   }
 
   dispose() {

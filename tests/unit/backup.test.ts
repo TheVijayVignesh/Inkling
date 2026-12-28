@@ -89,14 +89,31 @@ describe('snapshot export and import', () => {
     expect(again.stores.attempts.slice(0, 2)).toEqual(snap.stores.attempts);
   });
 
+  it('lets the app start when the browser refuses storage', async () => {
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('Storage denied'); } });
+    await expect(restoreOnStart()).resolves.toBeNull();
+  });
+
+  it('rejects duplicate keys before replacing any store', async () => {
+    const { db } = await populated();
+    const before = await exportSnapshot(db, 1);
+    for (const name of ['attempts', 'wardrobe'] as const) {
+      const bad = structuredClone(before);
+      const rows: object[] = bad.stores[name];
+      rows.push({ ...rows[0] });
+      await expect(importSnapshot(bad, db)).rejects.toThrow(/duplicate key/);
+      expect(await exportSnapshot(db, 1)).toEqual(before);
+    }
+  });
+
   it('is one transaction: a snapshot that fails halfway leaves the old data', async () => {
     const db = freshDb();
     const store = createProgressStore(db);
     await store.recordAttempt(attempt());
     const snap = await exportSnapshot(freshDb(), 1);
-    snap.stores.attempts = [{ id: 1, ok: true }, { id: 1.5 } as never]; // invalid id
+    snap.stores.attempts = [{ id: 1, ok: true }, { id: 2, answer: () => 0 }]; // valid key, uncloneable value
     await expect(importSnapshot(snap, db)).rejects.toThrow();
-    expect(await store.countAttempts()).toBe(1);
+    expect(await store.allAttempts()).toEqual([{ ...attempt(), id: 1 }]);
   });
 
   it('knows an empty snapshot: nothing stored and a default wardrobe', async () => {

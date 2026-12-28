@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Rust console. Rust does not run in the browser (docs/DECISIONS.md, 2026-11-09), so this console shows what the content build
+  // Rust console. Rust does not run in the browser, so this console shows what the content build
   // saw when it ran the repo with cargo (natively, offline, the pinned toolchain): one tab per recorded command (`cargo run`,
   // `cargo test`, …) with the compiler's messages, stdout, stderr and the exit code. A compiler message or a panic location jumps to
   // that file and line in the editor. In a lesson there is no repo: the console says how to run the snippet yourself.

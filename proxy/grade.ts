@@ -1,11 +1,11 @@
 // One grade: pick the task for the target, build its minimal context, route the call, check the reply, apply the
 // low-confidence and re-grade rules, cache. Pure orchestration; the pieces live in their own modules.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { GradeRequest, GradingTask, LlmGrading, WrittenObjective } from '../src/lib/grading/llm/types.ts';
 import type { Issue, Question } from '../src/lib/types.ts';
-import type { Content } from './content.ts';
+import { BadRequest, type Content } from './content.ts';
 import { renderBlocks, rubricText } from './context.ts';
 import { evaluate, replySchema, RULES, wordCount } from './evaluate.ts';
 import type { Router } from './router.ts';
@@ -20,7 +20,9 @@ export const BOSS_TASK: Record<WrittenObjective, GradingTask> = {
 /** A re-grade "conflicts significantly" with the first grade when the scores differ by this much or more. */
 export const CONFLICT = 0.25;
 
-export class BadRequest extends Error {}
+export { BadRequest };
+
+const MAX_CACHE_ENTRIES = 2000;
 
 export class Cache {
   private data: Record<string, LlmGrading> = {};
@@ -39,10 +41,15 @@ export class Cache {
     return this.data[k];
   }
   set(k: string, v: LlmGrading) {
+    delete this.data[k];
     this.data[k] = v;
+    const keys = Object.keys(this.data);
+    while (keys.length > MAX_CACHE_ENTRIES) delete this.data[keys.shift()!];
     if (!this.file) return;
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.data));
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.data));
+    renameSync(tmp, this.file);
   }
 }
 
@@ -161,7 +168,7 @@ export function createGrader(content: Content, router: Router, cache: Cache): Gr
                   : 'The two graders disagreed too much, so no score is given.',
             };
       }
-      cache.set(key, result);
+      if (result.status !== 'unresolved') cache.set(key, result);
       return result;
     },
   };

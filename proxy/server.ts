@@ -126,46 +126,65 @@ export function createProxy(o: ProxyOptions) {
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const send = (status: number, body: unknown) => {
+      if (res.writableEnded) return;
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
     };
-    // Only local callers (blocks DNS-rebinding pages that point a foreign name at 127.0.0.1).
-    const host = (req.headers.host ?? '').replace(/:\d+$/, '');
-    if (!LOCAL_HOSTS.has(host)) return send(403, { error: 'local requests only' });
-    const url = new URL(req.url ?? '/', 'http://local');
-    if (req.method === 'GET' && url.pathname === '/api/health')
-      return send(200, { ok: true, providers: o.config.router.order.filter((id) => router.hasKey(id)) });
-    if (req.method === 'GET' && url.pathname === '/api/quota') return send(200, quota());
-    if (url.pathname === '/api/progress' || url.pathname.startsWith('/api/progress/')) return handleProgress(req, url, send, res);
-    const POSTS = ['/api/grade', '/api/clarify', '/api/clarify/confirm', '/api/clarify/decline'];
-    if (req.method === 'POST' && POSTS.includes(url.pathname)) {
-      // JSON only: a cross-site form can't send it without a CORS preflight, which this server never approves.
-      if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(415, { error: 'application/json required' });
-      let body = '';
-      for await (const chunk of req) {
-        body += chunk;
-        if (body.length > MAX_BODY) return send(413, { error: 'request too large' });
+    try {
+      // Only local callers (blocks DNS-rebinding pages that point a foreign name at 127.0.0.1).
+      const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+      if (!LOCAL_HOSTS.has(host)) return send(403, { error: 'local requests only' });
+      if (req.headers.origin) {
+        let originHost = '';
+        try {
+          originHost = new URL(req.headers.origin).hostname;
+        } catch {
+          return send(403, { error: 'local requests only' });
+        }
+        if (!LOCAL_HOSTS.has(originHost)) return send(403, { error: 'local requests only' });
       }
-      let parsed: Record<string, unknown>;
+      let url: URL;
       try {
-        parsed = JSON.parse(body);
+        url = new URL(req.url ?? '/', 'http://local');
       } catch {
-        return send(400, { error: 'invalid JSON' });
+        return send(400, { error: 'invalid URL' });
       }
-      try {
-        if (url.pathname === '/api/grade') return send(200, await grader.grade(parsed as unknown as GradeRequest));
-        if (url.pathname === '/api/clarify') return send(200, await clarifier.ask(parsed as unknown as ClarifyRequest));
-        if (url.pathname === '/api/clarify/confirm') return send(200, clarifier.confirm(parsed.id));
-        clarifier.decline(parsed.id);
-        return send(200, { ok: true });
-      } catch (e) {
-        if (e instanceof BadRequest) return send(400, { error: e.message });
-        // Never echo internals (could include provider replies); log a short line locally.
-        console.error('[proxy] request failed:', e instanceof Error ? e.message : e);
-        return send(500, { error: 'request failed' });
+      if (req.method === 'GET' && url.pathname === '/api/health')
+        return send(200, { ok: true, providers: o.config.router.order.filter((id) => router.hasKey(id)) });
+      if (req.method === 'GET' && url.pathname === '/api/quota') return send(200, quota());
+      if (url.pathname === '/api/progress' || url.pathname.startsWith('/api/progress/')) return await handleProgress(req, url, send, res);
+      const POSTS = ['/api/grade', '/api/clarify', '/api/clarify/confirm', '/api/clarify/decline'];
+      if (req.method === 'POST' && POSTS.includes(url.pathname)) {
+        // JSON only: a cross-site form can't send it without a CORS preflight, which this server never approves.
+        if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(415, { error: 'application/json required' });
+        const body = await readBody(req, MAX_BODY);
+        if (body === null) return send(413, { error: 'request too large' });
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(body);
+        } catch {
+          return send(400, { error: 'invalid JSON' });
+        }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return send(400, { error: 'JSON object required' });
+        const obj = parsed as Record<string, unknown>;
+        try {
+          if (url.pathname === '/api/grade') return send(200, await grader.grade(obj as unknown as GradeRequest));
+          if (url.pathname === '/api/clarify') return send(200, await clarifier.ask(obj as unknown as ClarifyRequest));
+          if (url.pathname === '/api/clarify/confirm') return send(200, clarifier.confirm(obj.id));
+          clarifier.decline(obj.id);
+          return send(200, { ok: true });
+        } catch (e) {
+          if (e instanceof BadRequest) return send(400, { error: e.message });
+          // Never echo internals (could include provider replies); log a short line locally.
+          console.error('[proxy] request failed:', e instanceof Error ? e.message : e);
+          return send(500, { error: 'request failed' });
+        }
       }
+      send(404, { error: 'not found' });
+    } catch (e) {
+      console.error('[proxy] unhandled request error:', e instanceof Error ? e.message : e);
+      send(500, { error: 'request failed' });
     }
-    send(404, { error: 'not found' });
   }
 
   return {
@@ -173,7 +192,15 @@ export function createProxy(o: ProxyOptions) {
     grader,
     clarifier,
     listen(port: number, hostname = '127.0.0.1'): Promise<Server> {
-      const server = createServer((req, res) => void handle(req, res));
+      const server = createServer((req, res) => {
+        handle(req, res).catch((e) => {
+          console.error('[proxy] fatal request error:', e instanceof Error ? e.message : e);
+          if (!res.writableEnded) {
+            res.writeHead(500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify({ error: 'request failed' }));
+          }
+        });
+      });
       server.once('close', () => progressStore?.close());
       return new Promise((ok, fail) => {
         server.once('error', fail);
@@ -196,8 +223,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     progressDb: process.env.INKLING_PROGRESS_DB ?? join(homedir(), '.inkling', 'progress.sqlite'),
     contentDir: process.env.INKLING_CONTENT_DIR ?? join(root, 'public', 'content'),
   });
+  let server: Server;
   try {
-    await proxy.listen(port);
+    server = await proxy.listen(port);
   } catch (e) {
     // Another program on the port would answer the app's /api calls instead of this proxy (grading then fails).
     if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
@@ -209,6 +237,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     throw e;
   }
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
   const ready = config.router.order.filter((id) => !!process.env[config.providers[id].keyEnv]?.trim());
   // Names only, never key values.
   console.log(`[proxy] grading proxy on http://127.0.0.1:${port} · providers with keys: ${ready.join(', ') || 'none'}`);

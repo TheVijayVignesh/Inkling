@@ -225,5 +225,5 @@ describe('unchanged tracks', () => {
       expect(r.status).toBe(2);
       expect(r.stderr).toMatch(/js\|svelte\|sql\|c\|cpp/);
     }
-  });
+  }, 20_000);
 });

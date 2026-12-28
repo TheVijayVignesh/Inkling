@@ -6,7 +6,7 @@
 // with an import map. A heartbeat watchdog removes a frame that stops answering (an infinite loop) after 3 s; Svelte
 // itself stops runaway effects (effect_update_depth_exceeded). In Safari a synchronous loop can still freeze the tab,
 // because Safari runs sandboxed frames on the page's thread.
-import inspectSrc from './inspect.js?raw';
+import inspectSrc from '../../../shared/runner/inspect.js?raw';
 import type { RunLine } from './sandbox';
 import { lineMap, locate, originalLine, type ErrorSite, type Frame, type LineMap } from './stack';
 
@@ -257,12 +257,17 @@ export function mountApp(
       settle('timeout');
     }
   }, 500);
+  let booted = false;
   function onMessage(ev: MessageEvent) {
     if (ev.source !== frame.contentWindow) return;
-    const m = ev.data as { type: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean; where?: ErrorSite };
+    const m = ev.data as { type?: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean; where?: ErrorSite } | null;
+    if (!m || typeof m !== 'object') return;
     last = Date.now();
-    if (m.type === 'ready') frame.contentWindow!.postMessage({ type: 'run', modules: { ...runtime, ...vendor, ...app.modules }, entry: app.entry }, '*');
-    else if (m.type === 'line') {
+    if (m.type === 'ready') {
+      if (booted) return;
+      booted = true;
+      frame.contentWindow!.postMessage({ type: 'run', modules: { ...runtime, ...vendor, ...app.modules }, entry: app.entry }, '*');
+    } else if (m.type === 'line') {
       // "The requested module '@missing/…' does not provide an export": say which import is missing and why.
       const stub = /'(@missing\/[^']+)'/.exec(String(m.text))?.[1];
       const frames = m.where ? componentFrames(app, m.where) : [];

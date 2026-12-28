@@ -88,11 +88,13 @@ class ProgressState {
       // Market milestones (cosmetic gates only): overall level, tracks finished, the best boss rank anywhere.
       const totalXp = list.reduce((a, s) => a + s.xp.total, 0);
       const done = (s: ProgressSnapshot) => s.achievements.some((x) => x.id === 'stage-3-cleared' && x.at !== null);
+      const bestRank = await this.bestBossRank().catch(() => null);
+      if (mine !== this.seq) return;
       wardrobe.feed(totalXp, {
         level: levelFor(totalXp),
         achievements: new Set(list.flatMap((s) => s.achievements.filter((x) => x.at !== null).map((x) => x.id))),
         tracksFinished: list.filter(done).length,
-        bestRank: await this.bestBossRank().catch(() => null),
+        bestRank,
       });
       this.error = null;
     } catch (e) {

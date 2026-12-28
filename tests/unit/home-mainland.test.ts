@@ -279,7 +279,7 @@ describe('mainland map: the cast', () => {
         for (let a = 0; a < marks.length; a++)
           for (let b = a + 12; b < marks.length; b++) {
             const near = [0, 1, 2].every((d) => b + d < marks.length && Math.hypot(marks[a + d].x - marks[b + d].x, marks[a + d].y - marks[b + d].y) < 1);
-            expect(near, `gull ${i} repeats ${marks[a].t} ~ ${marks[b].t}`).toBe(false);
+            if (near) expect.fail(`gull ${i} repeats ${marks[a].t} ~ ${marks[b].t}`);
           }
       });
     });

@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isLanguage, type ContentPack, type Language, type Repo } from '../src/lib/types.ts';
 
+export class BadRequest extends Error {}
+
 export class Content {
   private packs = new Map<string, ContentPack>();
   private repos = new Map<string, Repo>();
@@ -14,7 +16,7 @@ export class Content {
   }
 
   pack(lang: Language): ContentPack {
-    if (!isLanguage(lang)) throw new Error(`unknown language ${String(lang)}`);
+    if (!isLanguage(lang)) throw new BadRequest(`unknown language ${String(lang)}`);
     let p = this.packs.get(lang);
     if (!p) {
       p = JSON.parse(readFileSync(join(this.dir, lang, 'pack.json'), 'utf8')) as ContentPack;

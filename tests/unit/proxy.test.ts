@@ -11,7 +11,8 @@ import { createProxy } from '../../proxy/server.ts';
 import { Content } from '../../proxy/content.ts';
 import { renderBlocks } from '../../proxy/context.ts';
 import { TASKS } from '../../proxy/tasks/index.ts';
-import { dayKey } from '../../proxy/usage.ts';
+import { Router, estimateTokens } from '../../proxy/router.ts';
+import { Usage, dayKey } from '../../proxy/usage.ts';
 import { parseDuration, readRateHeaders, requestBody } from '../../proxy/providers.ts';
 import type { GradeRequest, LlmGrading } from '../../src/lib/grading/llm/types.ts';
 import type { Rubric } from '../../src/lib/types.ts';
@@ -511,5 +512,34 @@ describe('keys hygiene', () => {
     const gi = readFileSync(join(__dirname, '../../.gitignore'), 'utf8');
     expect(gi).toMatch(/^\.env$/m);
     expect(gi).toMatch(/^proxy\/\.data\/$/m);
+  });
+});
+
+describe('in-flight provider quotas', () => {
+  it('reserves the estimate before another request can start and reconciles the reply', async () => {
+    const config = testConfig();
+    config.router.order = ['groq'];
+    const messages = [{ role: 'user' as const, content: 'test' }];
+    const budget = estimateTokens(messages, config.tasks['explain-function'].maxTokens);
+    config.providers.groq.limits = { tpm: budget };
+    const usage = new Usage(null);
+    const fetcher = fakeFetch({ groq: [modelReply({}, { tokens: 12 })] });
+    const router = new Router(config, ALL_KEYS, usage, fetcher.fn);
+    const request = { task: 'explain-function' as const, messages, schema: { name: 'test', schema: {} }, accept: () => true };
+    const first = router.route(request);
+    const other = await router.route(request);
+    expect(other.attempts[0]).toMatchObject({ outcome: 'skipped', detail: 'tokens per minute' });
+    expect((await first).ok).toBe(true);
+    expect(fetcher.calls).toHaveLength(1);
+    expect(usage.totals('groq', config.providers.groq.dayResetTz)).toMatchObject({ tpm: 12, tpd: 12 });
+  });
+
+  it('does not charge a previous day’s reservation against the new day', () => {
+    let time = Date.UTC(2026, 0, 1, 23, 59, 55);
+    const usage = new Usage(null, () => time);
+    const entry = usage.begin('provider', 'UTC', 500);
+    time += 10_000;
+    usage.settle('provider', 'UTC', entry, 200);
+    expect(usage.totals('provider', 'UTC')).toEqual({ tpm: 200, tpd: 0, rpm: 1, rpd: 0 });
   });
 });

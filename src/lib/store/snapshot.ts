@@ -47,9 +47,13 @@ export function validateSnapshot(x: unknown): Snapshot {
   for (const name of STORE_NAMES) {
     const rows = x.stores[name];
     if (!Array.isArray(rows)) throw new Error(`store "${name}" must be a list`);
+    const seen = new Set<unknown>();
     for (const row of rows) {
       if (!isObject(row)) throw new Error(`store "${name}" has a row that is not an object`);
       if (name === 'wardrobe' ? typeof row.key !== 'string' : !Number.isInteger(row.id)) throw new Error(`store "${name}" has a row without its ${name === 'wardrobe' ? 'key' : 'id'}`);
+      const key = name === 'wardrobe' ? row.key : row.id;
+      if (seen.has(key)) throw new Error(`store "${name}" has a duplicate key`);
+      seen.add(key);
     }
   }
   if (!isObject(x.local) || Object.values(x.local).some((v) => typeof v !== 'string')) throw new Error('snapshot.local must map keys to text');

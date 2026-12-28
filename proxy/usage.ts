@@ -1,6 +1,6 @@
 // Per-provider usage: requests and tokens in the last minute and the provider's current day, plus what the provider
 // told us live (rate-limit headers, 429s). Persisted to a JSON file so restarts don't forget today's usage.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { LimitSet } from '../src/lib/grading/llm/types.ts';
 
@@ -71,9 +71,10 @@ export class Usage {
   }
 
   /** A request was sent (it counts even if it fails: failed requests can still use quota). */
-  begin(id: string, tz: string): Entry {
+  begin(id: string, tz: string, estimate: number): Entry {
     const u = this.get(id, tz);
-    const e = { ts: this.now(), tokens: 0 };
+    const e = { ts: this.now(), tokens: estimate };
+    u.day.tokens += estimate;
     u.minute.push(e);
     u.day.requests++;
     this.save();
@@ -81,10 +82,11 @@ export class Usage {
   }
 
   /** Tokens the provider reported for a request (or our estimate when it reported none). */
-  addTokens(id: string, tz: string, entry: Entry, tokens: number) {
+  settle(id: string, tz: string, entry: Entry, tokens: number) {
     const u = this.get(id, tz);
-    entry.tokens += tokens;
-    u.day.tokens += tokens;
+    // A request spanning midnight belongs to the day it began.
+    if (u.day.key === dayKey(entry.ts, tz)) u.day.tokens += tokens - entry.tokens;
+    entry.tokens = tokens;
     this.save();
   }
 
@@ -107,6 +109,8 @@ export class Usage {
   private save() {
     if (!this.file) return;
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.data));
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(this.data));
+    renameSync(tmp, this.file);
   }
 }

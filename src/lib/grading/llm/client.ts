@@ -50,7 +50,7 @@ export async function requestGrade(req: GradeRequest, task: GradingTask, fetchIm
 export async function fetchQuota(fetchImpl: typeof fetch = fetch): Promise<QuotaReport | null> {
   if (!PROXY) return null;
   try {
-    const res = await fetchImpl('/api/quota');
+    const res = await fetchImpl('/api/quota', { signal: AbortSignal.timeout(10_000) });
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
     return (await res.json()) as QuotaReport;
   } catch {
@@ -63,8 +63,13 @@ export const countedScore = (g: LlmGrading) => (g.status === 'final' ? g.score :
 
 // ---- Clarifications ----
 
-const post = (path: string, body: unknown, fetchImpl: typeof fetch) =>
-  fetchImpl(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const post = (path: string, body: unknown, fetchImpl: typeof fetch, timeoutMs = 45_000) =>
+  fetchImpl(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
 
 /** Asks the tutor. Never throws for outages: an unreachable proxy is "unavailable" (and costs nothing). */
 export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {

@@ -1,4 +1,4 @@
-// Editor colors (docs/DECISIONS.md, M3), one set per light/dark mode; never follow the color theme.
+// Editor colors, one set per light/dark mode; never follow the color theme.
 // The editor reads them as CSS variables (--code-*) so switching modes restyles open editors live.
 // Contrast is checked in tests/unit/palettes.test.ts.
 export const CODE_COLORS = {

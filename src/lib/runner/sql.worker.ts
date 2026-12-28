@@ -3,7 +3,7 @@
 // stops a runaway query by terminating this Worker (src/lib/runner/sql.ts). Values come back as the server's text
 // output, as psql prints them. Messages: { id, op: 'reset', setup } | { id, op: 'exec', sql } → { id, ... }.
 import { PGlite } from '@electric-sql/pglite';
-import { copyFromStdin, isRestoreScript, sqlStatements } from './sqlSplit.js';
+import { copyFromStdin, isRestoreScript, sqlStatements } from '../../../shared/runner/sqlSplit.js';
 import type { SqlResult, SqlRun, SqlSetupResult } from './sql';
 
 const MAX_ROWS = 500;

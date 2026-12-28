@@ -82,6 +82,10 @@ export class PyWasmRunner implements PyRunner {
       this.warm = p;
       p.then(
         (w) => {
+          if (this.warm !== p) {
+            w.worker.terminate();
+            return;
+          }
           this.state = 'ready';
           mark(first ? 'prepare' : 'restore', performance.now() - t0);
           mark('worker start', w.loadMs);

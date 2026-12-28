@@ -113,7 +113,7 @@
 
   // Nothing the snippet needs can reach the network, storage or other contexts. (The iframe's CSP and opaque
   // origin already block these; removing them gives a clear error instead of a silent failure.)
-  for (const k of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'Worker', 'SharedWorker', 'BroadcastChannel', 'navigator']) {
+  for (const k of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'Worker', 'SharedWorker', 'BroadcastChannel', 'navigator', 'postMessage']) {
     try {
       Object.defineProperty(self, k, { value: undefined, configurable: false, writable: false });
     } catch {
@@ -203,7 +203,7 @@
         globalsImport() +
         deps.join('\n') +
         '\nconst __linked = {' + table + '};\n' +
-        'const require = (s) => { if (s in __linked) return __linked[s]; throw new Error(' + JSON.stringify(noPackage('').message) + '.replace("\'\'", "\'" + s + "\'")); };\n' +
+        'const require = (s) => { if (Object.prototype.hasOwnProperty.call(__linked, s)) return __linked[s]; throw new Error(' + JSON.stringify(noPackage('').message) + '.replace("\'\'", "\'" + s + "\'")); };\n' +
         'const module = { exports: {} }; let exports = module.exports;\n';
       return { code: head + src + '\nexport default module.exports;\n', head };
     }

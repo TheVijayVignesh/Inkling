@@ -30,31 +30,35 @@ export function backupEnabled(): boolean {
   return !(globalThis.navigator?.webdriver && storage()?.getItem(E2E_OPT_IN) !== '1');
 }
 
-export async function exportSnapshot(dbPromise: Promise<ProgressDB> = openProgressDB(), now = Date.now()): Promise<Snapshot> {
-  const db = await dbPromise;
-  const tx = db.transaction([...ID_STORES, 'wardrobe']);
-  const [attempts, events, pins, bossRuns, purchases, keys, values] = await Promise.all([
-    tx.objectStore('attempts').getAll(),
-    tx.objectStore('events').getAll(),
-    tx.objectStore('pins').getAll(),
-    tx.objectStore('bossRuns').getAll(),
-    tx.objectStore('purchases').getAll(),
-    tx.objectStore('wardrobe').getAllKeys(),
-    tx.objectStore('wardrobe').getAll(),
-  ]);
-  const ls = storage();
-  const local: Record<string, string> = {};
-  for (const k of LOCAL_KEYS) {
-    const v = ls?.getItem(k);
-    if (v != null) local[k] = v;
+export async function exportSnapshot(dbPromise?: Promise<ProgressDB>, now = Date.now()): Promise<Snapshot> {
+  const db = await (dbPromise ?? openProgressDB());
+  try {
+    const tx = db.transaction([...ID_STORES, 'wardrobe']);
+    const [attempts, events, pins, bossRuns, purchases, keys, values] = await Promise.all([
+      tx.objectStore('attempts').getAll(),
+      tx.objectStore('events').getAll(),
+      tx.objectStore('pins').getAll(),
+      tx.objectStore('bossRuns').getAll(),
+      tx.objectStore('purchases').getAll(),
+      tx.objectStore('wardrobe').getAllKeys(),
+      tx.objectStore('wardrobe').getAll(),
+    ]);
+    const ls = storage();
+    const local: Record<string, string> = {};
+    for (const k of LOCAL_KEYS) {
+      const v = ls?.getItem(k);
+      if (v != null) local[k] = v;
+    }
+    return {
+      schema: SNAPSHOT_SCHEMA,
+      createdAt: now,
+      origin: globalThis.location?.origin ?? '',
+      stores: { attempts, events, pins, bossRuns, purchases, wardrobe: keys.map((key, i) => ({ key, value: values[i] })) },
+      local,
+    };
+  } finally {
+    if (!dbPromise) db.close();
   }
-  return {
-    schema: SNAPSHOT_SCHEMA,
-    createdAt: now,
-    origin: globalThis.location?.origin ?? '',
-    stores: { attempts, events, pins, bossRuns, purchases, wardrobe: keys.map((key, i) => ({ key, value: values[i] })) },
-    local,
-  };
 }
 
 /** Nothing worth keeping: no answers, events, boss runs, purchases or pins, and a default wardrobe. */
@@ -65,32 +69,51 @@ export function isEmptySnapshot(s: Pick<Snapshot, 'stores'>): boolean {
 }
 
 /** Cheaper than exporting everything: used on every start. */
-export async function localIsEmpty(dbPromise: Promise<ProgressDB> = openProgressDB()): Promise<boolean> {
-  const db = await dbPromise;
-  const counts = await Promise.all(ID_STORES.map((name) => db.count(name)));
-  if (counts.some((n) => n > 0)) return false;
-  const state = await db.get('wardrobe', 'state');
-  return !state || canonicalJson({ ...emptyWardrobe(), ...state }) === canonicalJson(emptyWardrobe());
+export async function localIsEmpty(dbPromise?: Promise<ProgressDB>): Promise<boolean> {
+  const db = await (dbPromise ?? openProgressDB());
+  try {
+    const counts = await Promise.all(ID_STORES.map((name) => db.count(name)));
+    if (counts.some((n) => n > 0)) return false;
+    const state = await db.get('wardrobe', 'state');
+    return !state || canonicalJson({ ...emptyWardrobe(), ...state }) === canonicalJson(emptyWardrobe());
+  } finally {
+    if (!dbPromise) db.close();
+  }
 }
 
 /**
  * Replaces every store with the snapshot's rows (ids kept) in one transaction, so a failure leaves the old data, then
  * the whitelisted localStorage keys. Theme and track are read at start-up, so callers reload afterwards.
  */
-export async function importSnapshot(snapshot: Snapshot, dbPromise: Promise<ProgressDB> = openProgressDB()): Promise<void> {
+export async function importSnapshot(snapshot: Snapshot, dbPromise?: Promise<ProgressDB>): Promise<void> {
   const snap = validateSnapshot(snapshot);
-  const db = await dbPromise;
-  const tx = db.transaction([...ID_STORES, 'wardrobe'], 'readwrite');
-  const done: Promise<unknown>[] = [tx.done];
-  for (const name of ID_STORES) {
-    const store = tx.objectStore(name);
-    done.push(store.clear());
-    for (const row of snap.stores[name]) done.push(store.put(row as never));
+  const db = await (dbPromise ?? openProgressDB());
+  try {
+    const tx = db.transaction([...ID_STORES, 'wardrobe'], 'readwrite');
+    const done: Promise<unknown>[] = [tx.done];
+    try {
+      for (const name of ID_STORES) {
+        const store = tx.objectStore(name);
+        done.push(store.clear());
+        for (const row of snap.stores[name]) done.push(store.put(row as never));
+      }
+      const wardrobe = tx.objectStore('wardrobe');
+      done.push(wardrobe.clear());
+      for (const row of snap.stores.wardrobe) done.push(wardrobe.put(row.value as never, row.key as string));
+      await Promise.all(done);
+    } catch (error) {
+      // A synchronous put error can leave earlier clears queued in a live transaction.
+      try {
+        tx.abort();
+      } catch {
+        // IndexedDB may have already aborted the transaction.
+      }
+      await Promise.allSettled(done);
+      throw error;
+    }
+  } finally {
+    if (!dbPromise) db.close();
   }
-  const wardrobe = tx.objectStore('wardrobe');
-  done.push(wardrobe.clear());
-  for (const row of snap.stores.wardrobe) done.push(wardrobe.put(row.value as never, row.key as string));
-  await Promise.all(done);
   const ls = storage();
   for (const k of LOCAL_KEYS) {
     try {
@@ -120,8 +143,10 @@ export function ago(then: number, now = Date.now()): string {
  */
 export async function restoreOnStart(o: { fetch?: typeof fetch; db?: Promise<ProgressDB>; timeoutMs?: number } = {}): Promise<Snapshot | null> {
   if (!backupEnabled()) return null;
-  const db = o.db ?? openProgressDB();
+  let connection: ProgressDB | undefined;
   try {
+    const db = o.db ?? openProgressDB();
+    connection = await db;
     if (!(await localIsEmpty(db))) return null;
     const res = await (o.fetch ?? fetch)('/api/progress/latest', { signal: AbortSignal.timeout(o.timeoutMs ?? RESTORE_TIMEOUT_MS) });
     if (res.status !== 200) return null;
@@ -132,7 +157,7 @@ export async function restoreOnStart(o: { fetch?: typeof fetch; db?: Promise<Pro
   } catch {
     return null; // unreachable, too slow, or not a snapshot
   } finally {
-    if (!o.db) (await db).close();
+    if (!o.db) connection?.close();
   }
 }
 

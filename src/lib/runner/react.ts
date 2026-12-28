@@ -1,4 +1,4 @@
-// React runner (React track). The page transforms JSX/TSX with sucrase (src/lib/runner/reactCompile.js, lazy-loaded with
+// React runner (React track). The page transforms JSX/TSX with sucrase (shared/runner/reactCompile.js, lazy-loaded with
 // the runtime) and mounts the result in a visible sandboxed frame, exactly like the Svelte runner (src/lib/runner/svelte.ts):
 // opaque origin (sandbox="allow-scripts allow-forms", no allow-same-origin), a CSP without network, every module passed as
 // source text and linked with an import map. The React runtime is React's DEVELOPMENT build (generated/react-runtime.json,
@@ -8,7 +8,7 @@
 // StrictMode unless the code wraps itself in <StrictMode>); a module without one runs as a script (it may call createRoot on
 // document.getElementById('root') itself, like a Vite main.jsx, or only log). The content tools run the same contract in Node
 // (content/tools/react-client.mjs), which is what every answer key is checked against.
-import inspectSrc from './inspect.js?raw';
+import inspectSrc from '../../../shared/runner/inspect.js?raw';
 import type { RunLine, RunResult } from './sandbox';
 import { locate, type ErrorSite, type Frame } from './stack';
 
@@ -47,11 +47,11 @@ export class ReactCompileError extends Error {
 }
 
 const REPO = '@repo/';
-type Compiler = typeof import('./reactCompile.js');
+type Compiler = typeof import('../../../shared/runner/reactCompile.js');
 type Runtime = { version: string; versions: Record<string, string>; modules: Record<string, string> };
 let compilerPromise: Promise<Compiler> | null = null;
 let runtimePromise: Promise<Runtime> | null = null;
-const compiler = () => (compilerPromise ??= import('./reactCompile.js'));
+const compiler = () => (compilerPromise ??= import('../../../shared/runner/reactCompile.js'));
 export const reactRuntime = () => (runtimePromise ??= import('./generated/react-runtime.json').then((m) => (m.default ?? m) as Runtime));
 
 /** Specifiers the runtime bundle provides (react, react-dom/client, @testing-library/react, …). */
@@ -221,12 +221,17 @@ export function mountReactApp(
       settle('timeout');
     }
   }, 500);
+  let booted = false;
   function onMessage(ev: MessageEvent) {
     if (ev.source !== frame.contentWindow) return;
-    const m = ev.data as { type: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean; where?: ErrorSite };
+    const m = ev.data as { type?: string; level?: RunLine['level']; text?: string; height?: number; failed?: boolean; where?: ErrorSite } | null;
+    if (!m || typeof m !== 'object') return;
     last = Date.now();
-    if (m.type === 'ready') frame.contentWindow!.postMessage({ type: 'run', modules: { ...runtime, ...vendor, ...app.modules }, entry: app.entry }, '*');
-    else if (m.type === 'line') {
+    if (m.type === 'ready') {
+      if (booted) return;
+      booted = true;
+      frame.contentWindow!.postMessage({ type: 'run', modules: { ...runtime, ...vendor, ...app.modules }, entry: app.entry }, '*');
+    } else if (m.type === 'line') {
       lastLine = Date.now();
       const stub = /'(@missing\/[^']+)'/.exec(String(m.text))?.[1];
       const frames = m.where ? reactFrames(app, m.where) : [];

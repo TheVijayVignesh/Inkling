@@ -38,6 +38,7 @@ export class BackupState {
   private started = false;
   private dirty = false;
   private running = false;
+  private inflight: Promise<boolean> | null = null;
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -74,25 +75,30 @@ export class BackupState {
     }
     this.running = true;
     this.dirty = false;
-    try {
-      const snap = await this.deps.snapshot();
-      if (!force && isEmptySnapshot(snap)) return false;
-      await this.send(snap);
-      this.failures = 0;
-      this.state = 'ok';
-      this.lastBackupAt = this.deps.now();
-      this.lastError = null;
-      return true;
-    } catch (e) {
-      this.dirty = true;
-      this.failures++;
-      this.state = e instanceof Unreachable ? 'offline' : 'error';
-      this.lastError = e instanceof Error ? e.message : String(e);
-      return false;
-    } finally {
-      this.running = false;
-      if (this.dirty) this.schedule(this.failures ? Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** (this.failures - 1)) : DEBOUNCE_MS);
-    }
+    const p: Promise<boolean> = (async () => {
+      try {
+        const snap = await this.deps.snapshot();
+        if (!force && isEmptySnapshot(snap)) return false;
+        await this.send(snap);
+        this.failures = 0;
+        this.state = 'ok';
+        this.lastBackupAt = this.deps.now();
+        this.lastError = null;
+        return true;
+      } catch (e) {
+        this.dirty = true;
+        this.failures++;
+        this.state = e instanceof Unreachable ? 'offline' : 'error';
+        this.lastError = e instanceof Error ? e.message : String(e);
+        return false;
+      } finally {
+        this.running = false;
+        this.inflight = null;
+        if (this.dirty) this.schedule(this.failures ? Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** (this.failures - 1)) : DEBOUNCE_MS);
+      }
+    })();
+    this.inflight = p;
+    return p;
   }
 
   private async request(path: string, init?: RequestInit): Promise<Response> {
@@ -137,6 +143,8 @@ export class BackupState {
    * that fails). The caller reloads the page afterwards so the theme, track and every screen start from it.
    */
   async restore(snap: Snapshot) {
+    clearTimeout(this.timer);
+    if (this.inflight) await this.inflight;
     clearTimeout(this.timer);
     const current = await this.deps.snapshot();
     if (PROXY && !isEmptySnapshot(current) && !(await this.run())) throw new Error(`${this.lastError ?? 'Could not back up the current progress first'}. Nothing was changed`);

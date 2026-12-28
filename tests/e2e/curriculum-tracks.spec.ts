@@ -4,6 +4,7 @@
 // (app on 4174, proxy on 8789).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { shot } from './shot';
 import { openIsland } from './map';
 import type { ContentPack, Language, Question } from '../../src/lib/types';
 
@@ -12,8 +13,6 @@ test.use({ viewport: { width: 1280, height: 900 } });
 const packs = Object.fromEntries(
   (['js', 'svelte', 'sql'] as Language[]).map((t) => [t, JSON.parse(readFileSync(`public/content/${t}/pack.json`, 'utf8')) as ContentPack]),
 ) as Record<Language, ContentPack>;
-const shot = (name: string) =>
-  test.info().project.name === 'curriculum-chromium' ? `test-results/screenshots-${test.info().project.name}/${name}` : `test-results/screenshots-${test.info().project.name}/${name}`;
 const card = (page: Page, id: string) => page.getByTestId(`check-${id}`);
 const task = (page: Page) => page.locator('#ide-right');
 const gutterLine = (page: Page, n: number) => page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: new RegExp(`^${n}$`) });

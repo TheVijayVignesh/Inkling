@@ -79,7 +79,7 @@ interface LearningDB extends DBSchema {
 
 export type ProgressDB = IDBPDatabase<LearningDB>;
 
-export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
+export function openProgressDB(name = DB_NAME, onBlocking?: () => void): Promise<ProgressDB> {
   return openDB<LearningDB>(name, DB_VERSION, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
@@ -106,6 +106,7 @@ export function openProgressDB(name = DB_NAME): Promise<ProgressDB> {
     // Another tab wants a newer schema: let it upgrade instead of being blocked by this connection.
     blocking(_current, _blocked, event) {
       (event.target as IDBDatabase).close();
+      onBlocking?.();
     },
   });
 }
@@ -146,11 +147,13 @@ function assertEvent(e: ProgressEvent) {
   if (!(e.ts >= 0)) throw new Error('event.ts must be >= 0');
 }
 
-export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgressDB()) {
+export function createProgressStore(dbPromise?: Promise<ProgressDB>) {
+  let current: Promise<ProgressDB> | null = dbPromise ?? null;
+  const getDB = () => (current ??= openProgressDB(DB_NAME, () => (current = null)));
   return {
     async recordAttempt(attempt: Attempt): Promise<StoredAttempt> {
       assertAttempt(attempt);
-      const db = await dbPromise;
+      const db = await getDB();
       // structuredClone strips Svelte proxies and catches non-cloneable answers early.
       const value = structuredClone(attempt) as StoredAttempt;
       const id = await db.add('attempts', value);
@@ -162,7 +165,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
      * grading record change; the answer and time stay.
      */
     async updateAttempt(id: number, patch: Pick<Attempt, 'score' | 'feedback' | 'llm'>): Promise<StoredAttempt> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction('attempts', 'readwrite');
       const cur = await tx.store.get(id);
       if (!cur) throw new Error(`attempt ${id} not found`);
@@ -175,11 +178,11 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Every attempt, oldest first (the progress engine replays them). */
     async allAttempts(): Promise<StoredAttempt[]> {
-      return (await dbPromise).getAllFromIndex('attempts', 'byTs');
+      return (await getDB()).getAllFromIndex('attempts', 'byTs');
     },
     async recordEvent(event: ProgressEvent): Promise<StoredEvent> {
       assertEvent(event);
-      const db = await dbPromise;
+      const db = await getDB();
       const value = structuredClone(event) as StoredEvent;
       const id = await db.add('events', value);
       notify();
@@ -187,22 +190,22 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Delivered AI clarifications for one question, oldest first. */
     async clarificationsFor(questionId: string): Promise<(Extract<ProgressEvent, { kind: 'clarify' }> & { id: number })[]> {
-      const all = await (await dbPromise).getAllFromIndex('events', 'byTs');
+      const all = await (await getDB()).getAllFromIndex('events', 'byTs');
       return all.filter((e): e is Extract<StoredEvent, { kind: 'clarify' }> => e.kind === 'clarify' && e.questionId === questionId);
     },
     /** Every event, oldest first. */
     async allEvents(): Promise<StoredEvent[]> {
-      return (await dbPromise).getAllFromIndex('events', 'byTs');
+      return (await getDB()).getAllFromIndex('events', 'byTs');
     },
     /** Attempts for one question, oldest first. */
     async attemptsFor(questionId: string): Promise<StoredAttempt[]> {
-      const db = await dbPromise;
+      const db = await getDB();
       const rows = await db.getAllFromIndex('attempts', 'byQuestion', questionId);
       return rows.sort((a, b) => a.ts - b.ts || a.id - b.id);
     },
     /** Most recent attempts first. */
     async recentAttempts(limit = 50): Promise<StoredAttempt[]> {
-      const db = await dbPromise;
+      const db = await getDB();
       const out: StoredAttempt[] = [];
       let cursor = await db.transaction('attempts').store.index('byTs').openCursor(null, 'prev');
       while (cursor && out.length < limit) {
@@ -213,7 +216,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Per question: the latest attempt, whether any attempt was fully correct, and how many there were. */
     async questionStatus(questionIds: string[]): Promise<Record<string, QuestionStatus>> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction('attempts');
       const out: Record<string, QuestionStatus> = {};
       await Promise.all(
@@ -231,7 +234,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
      * so do bought and earned items and outfits; only the Ink Drop balance restarts (the reset time is recorded).
      */
     async resetProgress(): Promise<void> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction(['attempts', 'events', 'bossRuns', 'wardrobe'], 'readwrite');
       const wardrobe = tx.objectStore('wardrobe');
       const state = (await wardrobe.get('state')) ?? emptyWardrobe();
@@ -246,17 +249,17 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** The shop's saved state and every purchase, oldest first. */
     async wardrobe(): Promise<{ state: WardrobeState; purchases: StoredPurchase[] }> {
-      const db = await dbPromise;
+      const db = await getDB();
       const [state, purchases] = await Promise.all([db.get('wardrobe', 'state'), db.getAll('purchases')]);
       return { state: { ...emptyWardrobe(), ...state }, purchases: purchases.sort((a, b) => a.ts - b.ts || a.id - b.id) };
     },
     async saveWardrobe(state: WardrobeState): Promise<void> {
-      await (await dbPromise).put('wardrobe', structuredClone(state), 'state');
+      await (await getDB()).put('wardrobe', structuredClone(state), 'state');
       markChanged();
     },
     /** Records a purchase and the state change that goes with it (nothing is worn or owned by half). */
     async recordPurchase(purchase: Purchase, state: WardrobeState): Promise<StoredPurchase> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
       const value = structuredClone(purchase) as StoredPurchase;
       const id = await tx.objectStore('purchases').add(value);
@@ -267,7 +270,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Reset wardrobe: deletes every purchase and earned item and takes everything off, for both characters. */
     async resetWardrobe(): Promise<WardrobeState> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
       const state = clearedWardrobe((await tx.objectStore('wardrobe').get('state')) ?? emptyWardrobe());
       await Promise.all([tx.objectStore('purchases').clear(), tx.objectStore('wardrobe').put(state, 'state'), tx.done]);
@@ -276,7 +279,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Creates or updates a boss run (plain data only). */
     async saveBossRun(run: BossRun): Promise<StoredBossRun> {
-      const db = await dbPromise;
+      const db = await getDB();
       const value = structuredClone(run) as StoredBossRun;
       if (value.id === undefined) delete (value as Partial<StoredBossRun>).id;
       const id = await db.put('bossRuns', value);
@@ -285,31 +288,31 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
     },
     /** Runs for one boss, oldest first. */
     async bossRuns(issueId: string): Promise<StoredBossRun[]> {
-      const rows = await (await dbPromise).getAllFromIndex('bossRuns', 'byIssue', issueId);
+      const rows = await (await getDB()).getAllFromIndex('bossRuns', 'byIssue', issueId);
       return rows.sort((a, b) => a.startedAt - b.startedAt || a.id - b.id);
     },
     /** Every boss run (any boss). */
     async allBossRuns(): Promise<StoredBossRun[]> {
-      return (await dbPromise).getAll('bossRuns');
+      return (await getDB()).getAll('bossRuns');
     },
     async bossRun(id: number): Promise<StoredBossRun | undefined> {
-      return (await dbPromise).get('bossRuns', id);
+      return (await getDB()).get('bossRuns', id);
     },
     /** Removes every pin in a repo (a new boss fight starts with no suspects). */
     async clearPins(repoId: string): Promise<void> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction('pins', 'readwrite');
       for (const p of await tx.store.index('byRepo').getAll(repoId)) await tx.store.delete(p.id);
       await tx.done;
       markChanged();
     },
     async countAttempts(): Promise<number> {
-      return (await dbPromise).count('attempts');
+      return (await getDB()).count('attempts');
     },
     /** Rejects an exact duplicate (same repo, file and range); overlapping ranges are allowed. */
     async addPin(pin: Pin): Promise<StoredPin> {
       assertPin(pin);
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction('pins', 'readwrite');
       const same = (await tx.store.index('byRepo').getAll(pin.repoId)).find(
         (p) => p.file === pin.file && p.range[0] === pin.range[0] && p.range[1] === pin.range[1],
@@ -322,7 +325,7 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       return { ...value, id };
     },
     async updatePinNote(id: number, note: string): Promise<StoredPin> {
-      const db = await dbPromise;
+      const db = await getDB();
       const tx = db.transaction('pins', 'readwrite');
       const pin = await tx.store.get(id);
       if (!pin) throw new Error(`pin ${id} not found`);
@@ -334,16 +337,16 @@ export function createProgressStore(dbPromise: Promise<ProgressDB> = openProgres
       return next;
     },
     async removePin(id: number): Promise<void> {
-      await (await dbPromise).delete('pins', id);
+      await (await getDB()).delete('pins', id);
       markChanged();
     },
     /** Pins for one repo, oldest first. */
     async pinsFor(repoId: string): Promise<StoredPin[]> {
-      const rows = await (await dbPromise).getAllFromIndex('pins', 'byRepo', repoId);
+      const rows = await (await getDB()).getAllFromIndex('pins', 'byRepo', repoId);
       return rows.sort((a, b) => a.ts - b.ts || a.id - b.id);
     },
     async close() {
-      (await dbPromise).close();
+      (await getDB()).close();
     },
   };
 }

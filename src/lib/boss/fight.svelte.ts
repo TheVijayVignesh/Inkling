@@ -149,13 +149,20 @@ export class BossFight {
 
   /** Accept a held grade as it is. */
   async accept(objective: WrittenObjective, ts: number) {
+    if (this.busy[objective]) return;
     const s = this.find(objective, ts);
     if (s?.grading.status !== 'held') return;
-    await this.resolve(objective, ts, { ...s.grading, status: 'final', accepted: true });
+    this.busy = { ...this.busy, [objective]: 'grading' };
+    try {
+      await this.resolve(objective, ts, { ...s.grading, status: 'final', accepted: true });
+    } finally {
+      this.busy = { ...this.busy, [objective]: undefined };
+    }
   }
 
   /** One re-grade of a held grade on another provider (final if it agrees, otherwise unresolved and refunded). */
   async regrade(objective: WrittenObjective, ts: number) {
+    if (this.busy[objective]) return;
     const s = this.find(objective, ts);
     if (s?.grading.status !== 'held' || s.grading.previous) return;
     await this.call(s, 'regrading', { provider: s.grading.provider, score: s.grading.score, flags: s.grading.flags });
@@ -163,6 +170,7 @@ export class BossFight {
 
   /** Try a pending grade again now. */
   async gradeNow(objective: WrittenObjective, ts: number) {
+    if (this.busy[objective]) return;
     const s = this.find(objective, ts);
     if (s?.grading.status === 'pending') await this.call(s, 'grading');
   }

@@ -5,10 +5,14 @@
   "buildCommand": "pnpm build:subpath",
   "outputDirectory": "dist",
   "redirects": [{ "source": "/", "destination": "/inkling/", "permanent": false }],
-  "rewrites": [{ "source": "/inkling/:path((?!assets/|content/|sounds/).*)", "destination": "/inkling/index.html" }],
+  "rewrites": [{ "source": "/inkling/:path((?!assets/|content/|sounds/|pyodide/).*)", "destination": "/inkling/index.html" }],
   "headers": [
     {
       "source": "/inkling/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/inkling/pyodide/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]
