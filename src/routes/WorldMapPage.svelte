@@ -187,7 +187,7 @@
     const t = setTimeout(() => {
       const a = document.activeElement;
       const link = document.querySelector<HTMLElement>(`a[data-testid="island-${id}"]`);
-      if (link && (!a || a === document.body || a.tagName === 'H1')) link.focus({ preventScroll: true });
+      if (link && (!a || a === document.body || a.tagName === 'H1' || a.tagName === 'MAIN')) link.focus({ preventScroll: true });
     }, reduced || phone ? 0 : DOOR_MS.back + 60);
     return () => clearTimeout(t);
   });

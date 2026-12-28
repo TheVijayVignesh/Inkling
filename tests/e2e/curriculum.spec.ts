@@ -298,6 +298,7 @@ test('boss fight on real content: a right pin deals damage, a wrong one costs a 
   const tree = page.getByRole('tree', { name: 'Files' });
   const pin = async (file: string, line: number) => {
     await tree.getByRole('treeitem', { name: file }).first().click();
+    await expect(page.getByRole('tab', { name: file, selected: true })).toBeVisible();
     // Far lines are not rendered until scrolled to: scroll the editor until the line's gutter number exists.
     const scroller = page.locator('.cm-scroller').first();
     for (let i = 0; i < 40 && !(await gutterLine(page, line).count()); i++) await scroller.evaluate((el) => el.scrollBy(0, 250));

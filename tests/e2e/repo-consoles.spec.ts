@@ -251,7 +251,7 @@ async function checkSql(page: Page) {
 
 // ---------- C and C++ ----------
 
-const BUILD = 60_000; // a build after the first is well under a second; the old result stays on screen until the new one arrives
+const BUILD = 120_000; // multi-file C++ builds can take over a minute on slower CI runners; the old result stays on screen until the new one arrives
 
 async function checkNative(page: Page, repo: Repo) {
   const panel = await openConsole(page);

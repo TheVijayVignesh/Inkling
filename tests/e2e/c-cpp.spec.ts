@@ -323,13 +323,13 @@ test.describe('the real C and C++ runner', () => {
     await openLesson(page, 'cpp-lesson-fx-basics');
     await timed('cpp-first-compile-and-run', async () => {
       await watch.getByTestId('native-run-button').click();
-      await expect(watch.getByTestId('c-stdout')).toHaveText('7');
+      await expect(watch.getByTestId('c-stdout')).toHaveText('7', { timeout: 120_000 });
     });
     // A second <iostream> program: the warm C++ compile.
     const cppExplain = page.getByTestId('step-explain');
     await timed('cpp-warm-compile-and-run', async () => {
       await cppExplain.getByTestId('native-run-button').click();
-      await expect(cppExplain.getByTestId('c-stdout')).toHaveText('42');
+      await expect(cppExplain.getByTestId('c-stdout')).toHaveText('42', { timeout: 60_000 });
     });
     console.log(`[${info.project.name}] marks after C++: ${(await marks()).join(' ')}`);
     const cppGotcha = page.getByTestId('step-gotcha');

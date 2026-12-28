@@ -329,8 +329,7 @@ test('the animation stops when the tab is hidden and when the map is not the pag
   await page.getByTestId('island-js').waitFor();
   const cast = () => page.locator('.hm .cast').evaluate((el) => [...el.children].map((c) => (c as HTMLElement).style.transform).join('|'));
   const a = await cast();
-  await page.waitForTimeout(400);
-  expect(await cast()).not.toBe(a); // alive
+  await expect.poll(cast, { timeout: 5000 }).not.toBe(a); // alive
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));

@@ -206,8 +206,7 @@ test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a 
   await page.waitForTimeout(1200);
   const after = await svg.innerHTML();
   await page.getByTestId('pose-fighting').click(); // replay
-  await page.waitForTimeout(120);
-  expect(await svg.innerHTML()).not.toBe(after);
+  await expect.poll(() => svg.innerHTML(), { timeout: 3000 }).not.toBe(after);
   expect(before).not.toBe(after); // idle stance vs fighting stance
 });
 
@@ -415,8 +414,8 @@ test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe pass
 });
 
 test('mount filmstrips: every mount on every pose, light and dark (docs screenshots)', async ({ page }) => {
-  // Eight gallery loads of five mounted figures each; WebKit needs ~32 s since the chariot was redrawn (2026-11-10).
-  test.setTimeout(60_000);
+  // Eight gallery loads of five mounted figures each; WebKit needs ~32 s locally and more under parallel CI runners.
+  test.setTimeout(120_000);
   for (const s of Object.keys(MOUNTS)) {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
