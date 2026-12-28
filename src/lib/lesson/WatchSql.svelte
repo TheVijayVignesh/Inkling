@@ -6,7 +6,7 @@
   import SnippetView from './SnippetView.svelte';
   import SqlResults from '../ide/SqlResults.svelte';
   import { SqlSession, type SqlRun } from '../runner/sql';
-  import { sqlStatements } from '../runner/sqlSplit.js';
+  import { sqlStatements } from '../../../shared/runner/sqlSplit.js';
 
   let { code }: { code: string } = $props();
 

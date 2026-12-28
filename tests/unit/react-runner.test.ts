@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import runtime from '../../src/lib/runner/generated/react-runtime.json';
 import { compileReactApp, ReactCompileError, reactOutput } from '../../src/lib/runner/react';
-import { cleanReactMessage, findFile, REACT_SPECIFIERS, transformReact, transformsFor } from '../../src/lib/runner/reactCompile.js';
+import { cleanReactMessage, findFile, REACT_SPECIFIERS, transformReact, transformsFor } from '../../shared/runner/reactCompile.js';
 
 const version = (p: string) => (JSON.parse(readFileSync(`node_modules/${p}/package.json`, 'utf8')) as { version: string }).version;
 

@@ -1,4 +1,4 @@
-// The py pack of the engine tests' fixture content (tests/fixtures/content/py, written by scripts/build-py-fixtures.mjs from the real
+// The py pack of the engine tests' fixture content (tests/fixtures/content/py, written by scripts/fixtures/build-py-fixtures.mjs from the real
 // content tools): it validates like any pack, routes to its track, is listed, and carries what the Python paths read (recorded
 // predict output, repo.run, step stdin and runs, the symbol index from Python's ast).
 import { readFileSync } from 'node:fs';

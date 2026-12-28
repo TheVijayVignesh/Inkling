@@ -2,7 +2,7 @@
 // `window.__INKLING_C_RUNNER__` (the e2e hook of getCRunner) scripted by program text, so the tests cover the app's own work:
 // the lesson Run UI, the first-run download state, compile errors with clickable lines, stdin, the build-time run shown when
 // no runner exists, the predict-output states (graded run, recorded fallback, blocked), and the Study console build.
-// The pack under test is tests/fixtures/content/c|cpp (written by scripts/build-c-fixtures.mjs), deep-linked (they are also listed on Home).
+// The pack under test is tests/fixtures/content/c|cpp (written by scripts/fixtures/build-c-fixtures.mjs), deep-linked (they are also listed on Home).
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 900 } });

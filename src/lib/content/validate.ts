@@ -197,7 +197,7 @@ const isLine = (v: unknown) => Number.isInteger(v) && (v as number) >= 1;
 export const BLANK = /_{3,}/g;
 const codeOf = (prompt: string) => /```[a-z]*\n([\s\S]*?)```/.exec(prompt)?.[1];
 
-/** Per-type answerKey shape (docs/DECISIONS.md, M4). */
+/** Per-type answerKey shape. */
 function checkAnswerKey(q: Obj, at: string, out: string[]) {
   const k = q.answerKey;
   const bad = (shape: string) => out.push(`${at}.answerKey: ${q.type} needs ${shape}`);

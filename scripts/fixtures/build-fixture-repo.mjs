@@ -1,10 +1,10 @@
 // Builds a test-fixture repo bundle (files + precomputed SymbolIndex) from tests/fixtures/repos/<id>/ into the
 // engine tests' fixture pack (tests/fixtures/content/js). The real curriculum is published by publish-content.mjs.
 // Interim tool: uses the TypeScript compiler's JS parser. The M8 ingestion CLI (tree-sitter) replaces it.
-// Usage: node scripts/build-fixture-repo.mjs <id> <sizeTier>
+// Usage: node scripts/fixtures/build-fixture-repo.mjs <id> <sizeTier>
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { buildSymbolIndex } from './js-index.mjs';
+import { buildSymbolIndex } from '../indexing/js-index.mjs';
 
 const [id, sizeTier = 'small'] = process.argv.slice(2);
 if (!id) throw new Error('usage: build-fixture-repo.mjs <id> [sizeTier]');

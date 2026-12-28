@@ -1,0 +1,15 @@
+**/node_modules/
+**/dist*/
+**/.claude/
+**/.codex/
+**/.git/
+.e2e-fixture-public/
+test-results/
+playwright-report/
+pnpm-lock.yaml
+public/
+content/*
+!content/tools/
+content/tools/fixtures/
+tests/fixtures/
+src/lib/runner/generated/

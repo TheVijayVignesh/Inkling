@@ -1,0 +1,44 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: rustup toolchain install 1.97.1 --profile minimal --component clippy
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+        env:
+          RUSTUP_TOOLCHAIN: 1.97.1
+      - run: pnpm runtimes:build && pnpm content:publish
+      - run: git diff --exit-code -- public/content src/lib/runner/generated
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm e2e --project=${{ matrix.browser }} --project=curriculum-${{ matrix.browser }} --workers=2

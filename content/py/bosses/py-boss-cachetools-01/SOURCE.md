@@ -6,6 +6,6 @@ Snapshot: `py/repos/py-boss-cachetools/files` at the original paths. Kept byte-f
 
 `upstream.diff` is the whole fix commit (`_cached.py` plus tests in `tests/test_cached.py` and `tests/test_func.py`). `referenceDiff` is the `src/cachetools/_cached.py` part with one hunk dropped: the 4-line comment added at the top of the file ("Each wrapper calls functools.update_wrapper() before setting its own attributes ..."), which changes no code. The other 9 hunks are byte-identical to upstream (only the `+` line numbers in their headers and the post-image `index` hash differ, because the comment hunk is gone). `boss.json` holds the exact driver output before and after, observed on Pyodide 314.0.7 (CPython 3.14.2) in Node.
 
-Re-verify: `node content/tools/build-bosses.mjs py` once the engine supports `py` (it rewrites `verification/log.txt`). Until then `verification/log.txt` is the BOSSES-PY scratch verifier's output (see `docs/audit/fixes/BOSSES-PY.md`).
+Run `node content/tools/build-bosses.mjs py` to refresh `verification/log.txt`.
 
 Downloads: `git clone https://github.com/tkem/cachetools` into a scratchpad directory; only the files listed above were copied (with `git show <parent>:<path>`).

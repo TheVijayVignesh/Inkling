@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { buildModuleMap } from './module-map.mjs';
-import { REACT_SPECIFIERS } from '../src/lib/runner/reactCompile.js';
+import { REACT_SPECIFIERS } from '../shared/runner/reactCompile.js';
 
 const PACKAGES = ['react', 'react-dom', '@testing-library/react', '@testing-library/dom', '@testing-library/user-event'];
 const versionOf = (p) => JSON.parse(readFileSync(`node_modules/${p}/package.json`, 'utf8')).version;

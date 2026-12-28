@@ -1,7 +1,6 @@
 // Shared authoring helpers for the React track (steps, checks, primer). Not read by the build itself; imported by src/steps/*.mjs,
 // src/stage1/*.mjs and src/primer.mjs. Every code sample is rendered by build-stage1.mjs on React's development build in jsdom
-// (content/tools/reactrun.mjs), the same transform and React the learner's browser runs. Written with the worked example
-// (react-effects); writers reuse them. See docs/audit/react/BRIEF_REACT_COMMON.md.
+// (content/tools/reactrun.mjs), the same transform and React the learner's browser runs. See docs/authoring-content.md.
 export const L = (...lines) => lines.join('\n');
 /** A fenced block with the track's tag: ```jsx, or ```tsx for TypeScript (both run the same way). */
 export const F = (code, tag = 'jsx') => '```' + tag + '\n' + code + '\n```';

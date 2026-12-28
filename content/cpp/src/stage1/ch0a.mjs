@@ -1,5 +1,5 @@
 // C++ Chapter 0, part 1: the C-skip primer and the compile model (WP-CPP-01). Predict-output keys are filled by the build
-// (src/keys.json); mcq / multi_select keys were checked by hand with the probes listed in docs/audit/fixes/WP-CPP-01.md.
+// (src/keys.json); mcq / multi_select keys were checked by hand.
 import { cpp, po, mcq, multi, sa, fix, reason } from '../helpers.mjs';
 
 export default [

@@ -8,8 +8,8 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { formatArgs } from '../../src/lib/runner/inspect.js';
-import { cleanReactMessage, findFile, isStyleImport, placeholderSource, REACT_MODULE, REACT_SPECIFIERS, resolvePath, SPEC, transformReact } from '../../src/lib/runner/reactCompile.js';
+import { formatArgs } from '../../shared/runner/inspect.js';
+import { cleanReactMessage, findFile, isStyleImport, placeholderSource, REACT_MODULE, REACT_SPECIFIERS, resolvePath, SPEC, transformReact } from '../../shared/runner/reactCompile.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -77,9 +77,8 @@ export const cleanHtml = (html) => html.replace(/<!--[^>]*-->/g, '').replace(/\s
 let dom;
 function ensureDom() {
   if (dom) return dom;
-  // jsdom comes from content/tools/node_modules (npm ci in content/tools).
   return (async () => {
-    const { JSDOM, VirtualConsole } = await import('./node_modules/jsdom/lib/api.js');
+    const { JSDOM, VirtualConsole } = await import('jsdom');
     const virtualConsole = new VirtualConsole(); // jsdom's own reports (uncaught errors) are taken from the window's error event
     dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { pretendToBeVisual: true, virtualConsole, url: 'http://localhost/' });
     const w = dom.window;

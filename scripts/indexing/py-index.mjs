@@ -16,7 +16,7 @@
 //             next to the importer, in each parent directory up to the root, then by a unique path suffix (`src/pkg/mod.py`)
 //   refs      every `Name` in load context and every `Attribute` load whose name is an indexed symbol or an imported name, with the
 //             line and 1-based column (characters, not UTF-8 bytes) of the name; the declaring tokens are not references
-// Files with a syntax error get an empty entry. Hand-listed repo.json symbols still win (scripts/content-index.mjs).
+// Files with a syntax error get an empty entry. Hand-listed repo.json symbols still win (scripts/indexing/content-index.mjs).
 //
 // buildContentIndex() is synchronous, Pyodide is not: the index runs in a worker thread that is waited for with Atomics.wait
 // (the first call loads Pyodide, about 1.5 s; later calls reuse the worker). The worker never keeps the process alive.

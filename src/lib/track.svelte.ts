@@ -1,7 +1,7 @@
 // Tracks (M9): JavaScript, Svelte and SQL, each its own pack, stages, XP and level. The active track is the one the
 // home page, stage and skill pages show; pages about one item (lesson, question, repo, boss) use that item's track,
 // read from its id prefix (every curriculum id starts with its track: js-…, svelte-…, sql-…, c-…, cpp-…, py-…, react-…, rust-…).
-import { isLanguage, isListed, type Language } from './types';
+import { LANGUAGES, TRACK_META, isLanguage, isListed, type Language } from './types';
 
 /** Pages about one track: they honour `?track=<id>` (the world map's island links, and links into a track). */
 const TRACK_PAGES = new Set(['/track', '/stage', '/skills', '/review', '/checkpoint', '/primer']);
@@ -12,7 +12,7 @@ export function trackFromQuery(path: string, query: Record<string, string>): Lan
   return TRACK_PAGES.has(path) && isLanguage(t) && isListed(t) ? t : null;
 }
 
-export const TRACK_LABELS: Record<Language, string> = { js: 'JavaScript', svelte: 'Svelte', sql: 'SQL', c: 'C', cpp: 'C++', py: 'Python', react: 'React', rust: 'Rust' };
+export const TRACK_LABELS = Object.fromEntries(LANGUAGES.map((id) => [id, TRACK_META[id].name])) as Record<Language, string>;
 export const TRACK_BLURBS: Record<Language, string> = {
   js: 'Read and debug modern JavaScript: values, closures, async code and real repos.',
   svelte: 'Svelte 5 components and SvelteKit 3 apps. Builds on JavaScript.',

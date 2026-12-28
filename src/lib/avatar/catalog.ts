@@ -1,4 +1,4 @@
-// Inkling's catalogue (docs/DECISIONS.md "Mascot v3 and the Ink Drop shop", then "The Market"). All cosmetic: nothing
+// Inkling's catalogue. All cosmetic: nothing
 // here changes learning, grading, unlocks or XP. Items are sold for Ink Drops in five tiers; the top two tiers also need
 // a milestone (`needs`), some are earned from achievements, and four sets give a reward item when every piece is owned.
 // Art: hat/eyes/neck/gloves/shoes/held in `art/items/<id>.svelte` (registry `art/items/index.ts`); body colours,

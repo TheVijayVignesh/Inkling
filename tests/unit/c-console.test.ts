@@ -9,7 +9,7 @@ import { setCRunner } from '../../src/lib/runner/c';
 import { FakeRunner, errorResult, okResult } from '../../src/lib/runner/cFake';
 import { runRequestFlow } from '../../src/lib/lesson/nativeRunFlow';
 import { filterQuick, quickItems } from '../../src/lib/ide/quickopen';
-import { buildContentIndex } from '../../scripts/content-index.mjs';
+import { buildContentIndex } from '../../scripts/indexing/content-index.mjs';
 import { symbolKindLabel } from '../../src/lib/ide/symbols';
 import type { Repo } from '../../src/lib/types';
 

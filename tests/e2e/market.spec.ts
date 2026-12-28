@@ -1,4 +1,4 @@
-// The Market (docs/DECISIONS.md "The Market"): browse by category and filter, try on before buying, buy with clear
+// The Market: browse by category and filter, try on before buying, buy with clear
 // feedback, wear, can't afford, locked by a milestone, set rewards, saved outfits, and data from before the Market.
 import { expect, test, type Page } from '@playwright/test';
 import { seedDrops, seedLegacyWardrobe, seedSolved } from './seed';

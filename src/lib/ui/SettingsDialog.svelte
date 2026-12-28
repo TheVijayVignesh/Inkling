@@ -87,7 +87,7 @@
     const pad = (n: number) => String(n).padStart(2, '0');
     const a = Object.assign(document.createElement('a'), { href: url, download: `inkling-progress-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json` });
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function chooseFile(e: Event & { currentTarget: HTMLInputElement }) {
@@ -314,7 +314,7 @@
       {/each}
     </ul>
     <div class="row">
-      <InkButton variant="secondary" data-testid="clear-cache" disabled={clearingCache || !anyCached} aria-describedby="clear-cache-why" onclick={clearCache}>
+      <InkButton variant="secondary" data-testid="clear-cache" disabled={clearingCache || !anyCached} aria-describedby={runtimeCache && (!runtimeCache.available || (!anyCached && !clearingCache)) ? 'clear-cache-why' : undefined} onclick={clearCache}>
         {clearingCache ? 'Clearing…' : 'Clear cache'}
       </InkButton>
     </div>

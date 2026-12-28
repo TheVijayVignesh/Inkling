@@ -1,4 +1,4 @@
-// Worker thread behind scripts/py-index.mjs: Pyodide's own `ast` module indexes the Python files. Receives
+// Worker thread behind scripts/indexing/py-index.mjs: Pyodide's own `ast` module indexes the Python files. Receives
 // { files, port, sab } messages, answers on `port` with { result } | { error } and then wakes the caller (Atomics.notify on sab).
 import { parentPort } from 'node:worker_threads';
 import { loadPyodide } from 'pyodide';

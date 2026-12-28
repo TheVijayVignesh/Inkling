@@ -43,7 +43,7 @@ Checked against each package's `LICENSE` file on 2026-10-12.
 
 OFL permits bundling with the app; the fonts are not sold on their own and keep their names.
 
-Other assets: the settings gear icon is an inline SVG path drawn for this project. The mascot v3, its wardrobe items, Shadow, its gear, weapons, aura and props (`src/lib/avatar/`) are original inline SVG drawn for this project (2026-10-14); the avatar systems reviewed in `docs/AVATAR_RESEARCH.md` were used as references only, nothing copied or downloaded. No third-party images or icons yet.
+Other assets: the settings gear icon is an inline SVG path drawn for this project. The mascot v3, its wardrobe items, Shadow, its gear, weapons, aura and props (`src/lib/avatar/`) are original inline SVG drawn for this project (2026-10-14); the other avatar systems reviewed during design were used as references only, nothing copied or downloaded. No third-party images or icons yet.
 
 ## Sounds
 
@@ -62,9 +62,9 @@ Dev tool: Playwright WebKit build 2370 (Apache-2.0 / WebKit's BSD/LGPL component
 
 ## Notes on the in-browser toolchain
 
-`@yowasp/clang` bundles LLVM/Clang/LLD (Apache-2.0 with LLVM exception), wasi-libc (Apache-2.0 with LLVM exception, with MIT parts from musl and CC0 parts) and LLVM's libc++, libc++abi and compiler-rt (Apache-2.0 with LLVM exception) as `llvm.core.wasm` and `llvm-resources.tar`. The README says "Apache 2 license (LICENSE.txt)" but the published tarball contains no LICENSE file, and `package.json` says ISC; this project treats it as Apache-2.0 and ships the upstream LLVM license text with the toolchain when it is vendored. Checked 2026-10-23; spike notes in `docs/audit/c/spike/REPORT.md`.
+`@yowasp/clang` bundles LLVM/Clang/LLD (Apache-2.0 with LLVM exception), wasi-libc (Apache-2.0 with LLVM exception, with MIT parts from musl and CC0 parts) and LLVM's libc++, libc++abi and compiler-rt (Apache-2.0 with LLVM exception) as `llvm.core.wasm` and `llvm-resources.tar`. The README says "Apache 2 license (LICENSE.txt)" but the published tarball contains no LICENSE file, and `package.json` says ISC; this project treats it as Apache-2.0 and ships the upstream LLVM license text with the toolchain when it is vendored. Checked 2026-10-23.
 
-Pyodide (`pyodide` 314.0.7): the package declares MPL-2.0 in `package.json` (the project's own licence); the tarball ships no LICENSE file, so the text is not bundled here. MPL-2.0 is a file-level licence: the Pyodide files are served unmodified from `node_modules` (Vite plugin, nothing copied or committed), which needs no source offer; if a Pyodide file is ever patched, that modified file's source must be published under MPL-2.0. `pyodide.asm.wasm` contains CPython 3.14.2 (PSF License 2.0) and the C libraries Pyodide links into the module (each under its own licence), and `python_stdlib.zip` is the CPython standard library (PSF License 2.0). Those component licences are the upstream projects' published ones; none of their text is shipped in the npm package, so they were not verified from files on disk. Checked 2026-10-27; decisions in `docs/DECISIONS.md` "Python track (2026-10-27)".
+Pyodide (`pyodide` 314.0.7): the package declares MPL-2.0 in `package.json` (the project's own licence); the tarball ships no LICENSE file, so the text is not bundled here. MPL-2.0 is a file-level licence: the Pyodide files are served unmodified from `node_modules` (Vite plugin, nothing copied or committed), which needs no source offer; if a Pyodide file is ever patched, that modified file's source must be published under MPL-2.0. `pyodide.asm.wasm` contains CPython 3.14.2 (PSF License 2.0) and the C libraries Pyodide links into the module (each under its own licence), and `python_stdlib.zip` is the CPython standard library (PSF License 2.0). Those component licences are the upstream projects' published ones; none of their text is shipped in the npm package, so they were not verified from files on disk. Checked 2026-10-27.
 
 ## Boss repositories (C and C++)
 

@@ -1,7 +1,7 @@
-// The symbol index for Python files (scripts/py-index.mjs: Python's own `ast` on Pyodide), merged by scripts/content-index.mjs.
+// The symbol index for Python files (scripts/indexing/py-index.mjs: Python's own `ast` on Pyodide), merged by scripts/indexing/content-index.mjs.
 import { describe, expect, it } from 'vitest';
-import { buildContentIndex, innermostAt } from '../../scripts/content-index.mjs';
-import { indexPythonFiles, isPythonFile } from '../../scripts/py-index.mjs';
+import { buildContentIndex, innermostAt } from '../../scripts/indexing/content-index.mjs';
+import { indexPythonFiles, isPythonFile } from '../../scripts/indexing/py-index.mjs';
 import { enclosingSymbols, findDefinition, findReferences } from '../../src/lib/ide/symbols';
 import type { Repo, SymbolIndex } from '../../src/lib/types';
 

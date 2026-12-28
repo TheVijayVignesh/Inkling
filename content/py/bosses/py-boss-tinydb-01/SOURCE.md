@@ -6,6 +6,6 @@ Snapshot: `py/repos/py-boss-tinydb/files` at the original paths. Kept byte-for-b
 
 `upstream.diff` is the whole fix commit (queries plus the new tests in `tests/test_queries.py`). `referenceDiff` is the `tinydb/queries.py` part (3 hunks: `flags` added to the hash tuples of `matches` and `search`, plus upstream's docstring correction in `search`), byte-identical to upstream. `boss.json` holds the exact driver output before and after, observed on Pyodide 314.0.7 (CPython 3.14.2) in Node.
 
-Re-verify: `node content/tools/build-bosses.mjs py` once the engine supports `py` (it rewrites `verification/log.txt`). Until then `verification/log.txt` is the BOSSES-PY scratch verifier's output (see `docs/audit/fixes/BOSSES-PY.md`).
+Run `node content/tools/build-bosses.mjs py` to refresh `verification/log.txt`.
 
 Downloads: `git clone https://github.com/msiemens/tinydb` into a scratchpad directory; only the files listed above were copied (with `git show <parent>:<path>`).

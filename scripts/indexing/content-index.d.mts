@@ -1,4 +1,4 @@
-import type { SymbolIndex } from '../src/lib/types';
+import type { SymbolIndex } from '../../src/lib/types';
 export interface HandSymbol {
   file: string;
   name: string;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The start page: the mainland map (src/lib/home/world, direction A of docs/home-drafts/map-directions.html) under an
+  // The start page: the mainland map (src/lib/home/world) under an
   // 80 px strip, fed by the learner's real progress through the adapter (src/lib/home/world/adapter.ts). Phones get
   // the scrolling portrait map. An island's plate is a real link to its track page; a click or Enter flies into the
   // landmark's own door (the door layer above the router, App.svelte), which opens onto the page.

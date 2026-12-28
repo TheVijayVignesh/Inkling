@@ -6,7 +6,7 @@ import { openIsland } from './map';
 // per listed track. The engine build has JavaScript, C, C++, Python, React and Rust; Svelte and SQL are listed but
 // their packs are missing, so their plates say "Not in this build" and are not links.
 test.use({ viewport: { width: 1280, height: 800 } });
-// Screenshots for review go to test-results (never docs/screenshots).
+// Screenshots for review go to test-results.
 const shot = (name: string) => `test-results/world-map-${test.info().project.name}/${name}`;
 
 const ORDER = ['island-js', 'island-svelte', 'island-react', 'island-sql', 'island-c', 'island-cpp', 'island-rust', 'island-py'];

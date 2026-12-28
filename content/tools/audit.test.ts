@@ -6,7 +6,7 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validatePack } from '../../src/lib/content/validate';
 import { hasRuntime, isListed, isNative } from '../../src/lib/types';
-import { buildContentIndex } from '../../scripts/content-index.mjs';
+import { buildContentIndex } from '../../scripts/indexing/content-index.mjs';
 import { briefingProblems } from './briefing.mjs';
 import { CHECK_KEYS, MAX_CHECKS, MIN_CHECKS } from './checkcap.mjs';
 

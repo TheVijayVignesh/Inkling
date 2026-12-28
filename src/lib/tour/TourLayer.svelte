@@ -15,6 +15,7 @@
   import type { Language } from '../types';
   import { GESTURES } from '../avatar/art/gesture';
   import { CHAPTERS, EXTRAS_OFFER, type TourStep } from './chapters';
+  import { findAnchor, visible, rectOf, settled, wait } from './anchors';
   import Doorway from './Doorway.svelte';
   import Guide, { walkMs as stride, type GuideGesture } from './Guide.svelte';
   import { chooseMove, WALK_MAX } from './moves';
@@ -70,38 +71,7 @@
   const startY = scrollY;
   const startTrack = track.current;
 
-  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   const here = () => location.hash.replace(/^#/, '') || '/';
-  const visible = (el: Element) => {
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
-  };
-  const rectOf = (el: Element): Box => {
-    const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: r.width, h: r.height };
-  };
-
-  /** The stop's thing, once it is on the page (lazy pages and their content take a moment); null if it never shows. */
-  async function find(anchor: string, mine: number): Promise<Element | null> {
-    for (const t0 = performance.now(); mine === seq && performance.now() - t0 < 4000; await wait(80)) {
-      const sel = anchor.startsWith('testid:') ? `[data-testid="${CSS.escape(anchor.slice(7))}"]` : `[data-tour="${CSS.escape(anchor)}"]`;
-      const el = [...document.querySelectorAll(sel)].find(visible);
-      if (el) return el;
-    }
-    return null;
-  }
-
-  /** Wait until the page has stopped scrolling (the thing's box holds still). */
-  async function settled(el: Element) {
-    let last = NaN;
-    let calm = 0;
-    for (let i = 0; i < 30 && calm < 3; i++) {
-      const top = el.getBoundingClientRect().top;
-      calm = Math.abs(top - last) < 0.5 ? calm + 1 : 0;
-      last = top;
-      await wait(50);
-    }
-  }
 
   /** Where everything goes for the thing as it lies now; the lit box and the bubble take their places at once. */
   function arrange(): Placement {
@@ -152,8 +122,19 @@
     return Promise.race([a.finished.then(() => {}, () => {}), wait(ms + 250)]);
   }
   /** Stop whatever is playing and take its effects off the screen. */
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  function scheduleTimer(ms: number, fn: () => void) {
+    const t = setTimeout(() => {
+      timers.delete(t);
+      fn();
+    }, ms);
+    timers.add(t);
+    return t;
+  }
   function halt() {
     for (const a of anims.splice(0)) a.cancel();
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
     lines = false;
     airborne = false;
     fx = [];
@@ -161,9 +142,9 @@
   function mark(kind: 'puff' | 'puddle', x: number, y: number) {
     const id = ++fxId;
     fx = [...fx, { id, kind, x: x + guideBox.w / 2, y: y + guideBox.h }];
-    setTimeout(() => (fx = fx.filter((f) => f.id !== id)), 560);
+    scheduleTimer(560, () => (fx = fx.filter((f) => f.id !== id)));
   }
-  const later = (ms: number, mine: number, f: () => void) => setTimeout(() => mine === seq && f(), ms);
+  const later = (ms: number, mine: number, f: () => void) => scheduleTimer(ms, () => mine === seq && f());
   /** Take the place (x, y) at once; the animation played over it shows the way there. */
   async function jumpTo(x: number, y: number) {
     moveMs = 0;
@@ -427,7 +408,7 @@
     }
     await settings(!!step.settings);
     if (mine !== seq) return;
-    anchorEl = step.anchor ? await find(step.anchor, mine) : null;
+    anchorEl = step.anchor ? await findAnchor(step.anchor, () => mine === seq) : null;
     if (mine !== seq) return;
     // On the same page Inky sets off as the page starts to scroll, not after it has stopped: the places are taken
     // with the page already where it will end up (a jump there and back, never painted), then it scrolls and Inky
@@ -458,7 +439,7 @@
     }
     if (mine !== seq) return;
     await tick();
-    if (anchorEl && !anchorEl.isConnected && step.anchor) anchorEl = await find(step.anchor, mine);
+    if (anchorEl && !anchorEl.isConnected && step.anchor) anchorEl = await findAnchor(step.anchor, () => mine === seq);
     if (mine !== seq) return;
     const p = early ?? arrange();
     if (still) stand(p.guide.x, p.guide.y);
@@ -586,7 +567,10 @@
     dialog.addEventListener('touchmove', hold, { passive: false });
     return () => {
       seq++;
+      halt();
       removeEventListener('resize', onSize);
+      dialog.removeEventListener('wheel', hold);
+      dialog.removeEventListener('touchmove', hold);
       if (dialog.open) dialog.close();
     };
   });

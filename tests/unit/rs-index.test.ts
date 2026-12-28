@@ -1,7 +1,7 @@
-// The symbol index for Rust files (scripts/rs-index.mjs: the Lezer Rust grammar), merged by scripts/content-index.mjs.
+// The symbol index for Rust files (scripts/indexing/rs-index.mjs: the Lezer Rust grammar), merged by scripts/indexing/content-index.mjs.
 import { describe, expect, it } from 'vitest';
-import { buildContentIndex, innermostAt } from '../../scripts/content-index.mjs';
-import { indexRustFiles, isRustFile } from '../../scripts/rs-index.mjs';
+import { buildContentIndex, innermostAt } from '../../scripts/indexing/content-index.mjs';
+import { indexRustFiles, isRustFile } from '../../scripts/indexing/rs-index.mjs';
 import { findDefinition } from '../../src/lib/ide/symbols';
 import { symbolDepths } from '../../src/lib/ide/outline';
 import type { Repo, SymbolIndex } from '../../src/lib/types';

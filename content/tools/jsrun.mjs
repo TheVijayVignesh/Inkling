@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { formatArgs } from '../../src/lib/runner/inspect.js';
+import { formatArgs } from '../../shared/runner/inspect.js';
 
 // Native timers, captured before any run swaps in the tracked ones.
 const nativeSetTimeout = globalThis.setTimeout;

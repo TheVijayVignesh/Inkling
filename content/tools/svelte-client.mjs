@@ -8,7 +8,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compile, compileModule } from 'svelte/compiler';
-import { formatArgs } from '../../src/lib/runner/inspect.js';
+import { formatArgs } from '../../shared/runner/inspect.js';
 import { normalizeOutput } from './jsrun.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,7 +52,7 @@ export async function ssr(files, entry, props = {}) {
 let dom;
 async function ensureDom() {
   if (dom) return dom;
-  const { JSDOM } = await import('./node_modules/jsdom/lib/api.js');
+  const { JSDOM } = await import('jsdom');
   dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
   const w = dom.window;
   for (const k of ['window', 'document', 'Node', 'Element', 'HTMLElement', 'Text', 'Comment', 'DocumentFragment', 'Event', 'KeyboardEvent', 'MouseEvent', 'InputEvent', 'CustomEvent', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'MutationObserver'])

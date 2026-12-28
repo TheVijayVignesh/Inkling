@@ -75,7 +75,7 @@ describe('tiers and prices', () => {
   });
 });
 
-describe('economy targets (docs/DECISIONS.md "The Market", eight-track repricing)', () => {
+describe('economy targets', () => {
   // A finished track pays ~1,500 Ink Drops (first-try ceiling 1,270-1,630 over the eight published packs).
   const TRACK = 1500;
   const sold = ALL_ITEMS.filter((i) => i.price !== null);

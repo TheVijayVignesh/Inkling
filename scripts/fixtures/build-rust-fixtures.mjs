@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Writes the rust pack of the engine tests' fixture content (tests/fixtures/content/rust) by running the real content tools (build-stage1,
-// build-stages, publish-content) on the tiny sources in content/tools/fixtures/rust-root, like scripts/build-c-fixtures.mjs does for c and
+// build-stages, publish-content) on the tiny sources in content/tools/fixtures/rust-root, like scripts/fixtures/build-c-fixtures.mjs does for c and
 // cpp. The e2e fixture app serves it (scripts/e2e-fixture-public.mjs copies tests/fixtures/content); the unit tests validate it.
 // Needs the pinned Rust toolchain (content/tools/rustrun.mjs PINNED).
-//   node scripts/build-rust-fixtures.mjs
+//   node scripts/fixtures/build-rust-fixtures.mjs
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
