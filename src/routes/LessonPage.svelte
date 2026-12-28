@@ -130,7 +130,7 @@
 
 {#snippet predictCard()}
   {#if predict && attempts[predict.id] && lesson}
-    <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} title="Check 1 of {questions.length}: predict, then watch" />
+    <QuestionCard attempt={attempts[predict.id]} lessonSnippet={lesson.snippet} showLessonSnippet title="Check 1 of {questions.length}: predict, then watch" />
   {/if}
 {/snippet}
 

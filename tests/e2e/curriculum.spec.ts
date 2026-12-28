@@ -95,6 +95,22 @@ test('the primer: reading pages, unscored self-checks, then lesson 1; listed fir
   await expect(page.getByTestId('primer-row')).toContainText(/\b([2-9]|1[0-3]) of 13 parts read/);
 });
 
+test('wide lessons show the program before asking for a prediction', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto('/#/lesson?id=js-lesson-run');
+  await page.getByTestId('next-part').click();
+  await page.getByRole('button', { name: '6, then 10 - 4' }).click();
+  await page.getByRole('navigation', { name: 'Lesson outline' }).getByRole('button', { name: 'Reading an error' }).click();
+  await page.getByTestId('next-part').click();
+
+  const predict = card(page, 'js-s1-run-a');
+  const code = predict.getByLabel('Code for this question');
+  await expect(code).toBeVisible();
+  await expect(code.locator('.cm-line')).toHaveText(pack.lessons.find((l) => l.id === 'js-lesson-run')!.snippet.split('\n'));
+  await expect(predict.getByLabel('Your prediction')).toBeVisible();
+  await expect(predict.getByTestId('run-output')).toHaveCount(0);
+});
+
 test('a step lesson: one page in phases with an outline; the warm-up gates the rest; parts count as read; resumes; checks at the end', async ({ page }) => {
   await page.goto('/#/track');
   await page.getByRole('link', { name: 'lesson 1: Running code and console.log' }).click();
@@ -127,6 +143,7 @@ test('a step lesson: one page in phases with an outline; the warm-up gates the r
 
   // The predict-then-run card comes right before "Watch it run".
   const predict = card(page, 'js-s1-run-a');
+  await expect(predict.getByLabel('Code for this question')).toBeVisible();
   await predict.getByLabel('Your prediction').fill('nothing');
   await predict.getByRole('button', { name: 'Lock in and run' }).click();
   await expect(predict.getByTestId('verdict')).toContainText('Not quite');
