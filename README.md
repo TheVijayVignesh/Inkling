@@ -1,48 +1,138 @@
-# Inkling
+[![Inkling: Read code. Hunt bugs.](docs/readme/hero.png)](https://vijayvignesh.me/inkling)
 
-A gamified app for learning programming languages by reading, predicting and running real code: JavaScript, Svelte, React, SQL, C, C++, Rust and Python. Each language is an island on a hand-drawn map, with short lessons, predict-then-run checks, spaced review, a daily challenge, small real codebases to explore in "The Study", and boss fights where you track down a bug in an open-source project.
+<div align="center">
 
-**Live:** https://vijayvignesh.me/inkling
+**[Open Inkling](https://vijayvignesh.me/inkling)** &nbsp; · &nbsp; [Example](#try-one-the-calendar-bug) &nbsp; · &nbsp; [Setup](#run-locally) &nbsp; · &nbsp; [Docs](#docs)
 
-Everything runs in the browser, with no account and no server:
+</div>
 
-- **JavaScript, Svelte and React** run in a sandboxed iframe (the Svelte compiler and React ship with the app).
-- **Python** runs on Pyodide (CPython 3.14 compiled to WebAssembly), downloaded on the first Python run.
-- **C and C++** compile with clang 22 compiled to WebAssembly (`@yowasp/clang`, about 105 MB, downloaded once on the first C or C++ run and kept in the browser cache) and run under a WASI shim.
-- **SQL** runs on PGlite (Postgres in WebAssembly).
-- **Rust** does not run in the browser: the content build compiled and ran every snippet with rustc and the lesson shows that recorded output.
+Traditional coding courses focus on writing syntax from scratch. When AI can already write the code, the harder and more useful skill is understanding how things actually work under the hood: reading an existing codebase, following what it does, and tracing errors yourself when something breaks.
 
-Progress (answers, XP, mastery, review schedule, wardrobe) is stored in the browser's IndexedDB. Locally, an optional Node proxy (`proxy/`) adds AI grading of written answers, an AI tutor and automatic progress backups; the hosted version has no proxy, so those features are hidden there and written answers are saved without a grade.
+**Inkling** is built for that. Across eight languages ([Python](https://vijayvignesh.me/inkling#/track?track=py), [JavaScript](https://vijayvignesh.me/inkling#/track?track=js), [Svelte](https://vijayvignesh.me/inkling#/track?track=svelte), [React](https://vijayvignesh.me/inkling#/track?track=react), [SQL](https://vijayvignesh.me/inkling#/track?track=sql), [C](https://vijayvignesh.me/inkling#/track?track=c), [C++](https://vijayvignesh.me/inkling#/track?track=cpp), and [Rust](https://vijayvignesh.me/inkling#/track?track=rust)), you start by predicting what small snippets will do, then move into multi-file codebases and real open-source bug reports to trace data flow and pinpoint root causes yourself.
 
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Run
+[![A JavaScript lesson on copies and shared objects, with the result of a run](docs/readme/lesson.png)](docs/readme/lesson.png)
 
-```sh
-pnpm install
-pnpm dev --port 5180 --strictPort   # proxy (127.0.0.1:8797) + app at http://localhost:5180
-pnpm test         # unit tests
-pnpm exec vitest run --config content/tools/vitest.config.ts   # content pipeline tests
-pnpm exec playwright install chromium webkit   # once, for e2e
-pnpm e2e          # builds, serves, runs browser tests (Chromium and WebKit)
-pnpm check        # type-check
+**Learn how a language works**<br>
+Read short explanations, predict what a snippet will print, and run it in the browser to test your mental model.
+
+</td>
+<td width="50%" valign="top">
+
+[![The Study showing a calendar function, a line selection and console output](docs/readme/study.png)](docs/readme/study.png)
+
+**Trace code and isolate bugs**<br>
+Open multi-file projects in The Study, follow references, run test cases, and pin the exact line that explains a failure.
+
+</td>
+</tr>
+</table>
+
+<details>
+<summary><strong>More screenshots: language map and real-world bug cases</strong></summary>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+[![Dark mode world map with eight programming tracks](docs/readme/map.png)](docs/readme/map.png)
+
+**Eight language tracks**<br>
+Start with any language. Each track remembers where you left off.
+
+</td>
+<td width="50%" valign="top">
+
+[![A debugging case in the qs query string parser](docs/readme/boss.png)](docs/readme/boss.png)
+
+**Real-world debugging cases**<br>
+Trace an open-source bug report across files, explain the root cause, and design a test that catches it.
+
+</td>
+</tr>
+</table>
+
+</details>
+
+**326 lessons**, **2,795 exercises**, and **24 real-world debugging cases**, with daily practice and spaced review to reinforce earlier concepts. Runs in the browser with no account required.
+
+## Try one: the calendar bug
+
+Two appointments, half an hour apart. The calendar puts **B** first. Is it right?
+
+```js
+const slots = [
+  { id: 'A', start: '2025-03-01T01:00:00+02:00' },
+  { id: 'B', start: '2025-02-28T23:30:00Z' },
+];
+
+const sorted = [...slots].sort((a, b) =>
+  a.start.localeCompare(b.start)
+);
+console.log(sorted.map(slot => slot.id)); // ['B', 'A']
 ```
 
-## Hosted build
+<details>
+<summary><strong>Reveal the bug and the fix</strong></summary>
 
-`pnpm build:subpath` builds the static site that is deployed on Vercel (`vercel.json`) and served at `vijayvignesh.me/inkling` through the portfolio's rewrite:
+**A starts first.** Subtract two hours from its local time and you cross midnight. In UTC, A starts at 23:00 on February 28 and B starts at 23:30.
 
-- `VITE_BASE=/inkling/`: the app lives under `/inkling/` (output in `dist/inkling/`; routing is hash-based, so `/inkling/index.html` is the only page).
-- `INKLING_RUNTIMES=cdn`: Pyodide comes from the official CDN (`cdn.jsdelivr.net/pyodide/v<version>/full/`) and clang from jsDelivr's copy of the same npm package version, instead of from `node_modules` (`scripts/vite-*-assets.mjs`). Both send CORS and `Cross-Origin-Resource-Policy: cross-origin`; nothing needs cross-origin isolation.
-- `VITE_INKLING_PROXY=off`: no `/api` calls at all (`src/lib/hosting.ts`).
+The comparator sees February before March because it sorts the text. Compare the instants instead.
 
-Port 5173 belongs to another local app; keep this one on 5180 with `--strictPort` so it never moves to another origin.
-`pnpm e2e -- <spec>` ignores the filter: run one spec with `pnpm exec playwright test <spec> --project=<project>`, and
+```js
+const sorted = [...slots].sort((a, b) =>
+  Date.parse(a.start) - Date.parse(b.start)
+);
+```
 
-## Your progress
+A useful regression test would pass these same appointments to [the original function](content/js/repos/js-s2-agenda/files/src/index.js#L20-L22) in both orders. Both runs should return A, then B.
 
-Answers, XP, boss runs, pins, purchases and the wardrobe live in this browser's IndexedDB (database `learning`), with a few preferences in localStorage. That is lost when the dev server lands on another port (without `--strictPort` Vite takes 5181 if 5180 is busy), when site data is cleared, or in another browser, so the proxy keeps a backup:
+</details>
 
-- **Where:** `~/.inkling/progress.sqlite`, outside the repo, so rebuilds, `git clean` and worktrees do not touch it. Set `INKLING_PROGRESS_DB` to use another file.
-- **Backup:** a few seconds after every change the app sends a snapshot to the proxy (`/api/progress`). The newest 50 are kept, plus the newest of each day for 60 days. This only works while `pnpm dev` (or `pnpm proxy`) is running; Settings → Backups says when it is not.
-- **Restore:** a browser with no progress restores the latest backup by itself when it starts, and says so in a toast. To go back to an older point, use Settings → Backups → Restore… (your current progress is backed up first). **Download a copy** saves `inkling-progress-YYYY-MM-DD.json`, and **Restore from a file…** loads one.
-- **Automated browsers** (Playwright) neither back up nor restore unless localStorage `inkling.backup.e2e` is `1`.
+## Run locally
+
+Run these commands from the repository root with Node.js 24+ and pnpm 10.28.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev --port 5180 --strictPort
+```
+
+Open **[localhost:5180](http://localhost:5180)**. This starts Vite and a [local proxy](proxy) on port 8797. All tracks and automatic checks work without API keys.
+
+<details>
+<summary><strong>Hosted mode, written answers and tutor setup</strong></summary>
+
+To match the public site, run the frontend alone.
+
+```sh
+VITE_INKLING_PROXY=off pnpm dev:web --port 5180 --strictPort
+```
+
+This mode makes no proxy requests. Automatic checks still work. Written answers are saved without a grade, and the tutor is hidden.
+
+For grading and hints, set a provider key such as `GEMINI_API_KEY` in the shell before starting `pnpm dev`. The [proxy configuration](proxy/config.json) lists supported providers and limits.
+
+</details>
+
+<details>
+<summary><strong>Save progress or move it to another browser</strong></summary>
+
+Inkling stores progress in IndexedDB. Changing the browser, hostname or port gives you a different save. That’s why the dev command uses `--strictPort`.
+
+Before clearing site data, go to **Settings → Backups → Download a copy**. Choose **Restore from a file** in the destination browser.
+
+The local proxy also saves snapshots in `~/.inkling/progress.sqlite`. It keeps the latest 50 snapshots and a daily copy for 60 days. An empty browser restores the latest backup automatically. To change the database path, set `INKLING_PROGRESS_DB`.
+
+</details>
+
+## Docs
+
+[Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Writing lessons](docs/authoring-content.md) · [Grading](docs/grading.md) · [Design system](docs/design-system.md) · [Third-party licenses](docs/LICENSES.md)
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE). Third-party dependencies and upstream bug snapshots keep their original licenses; see [docs/LICENSES.md](docs/LICENSES.md).
