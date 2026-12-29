@@ -1,17 +1,20 @@
-// Talks to the local grading proxy through Vite's /api path. The browser sends only ids and the answer; the proxy
-// holds the keys, builds the prompts and returns a checked grade. If the proxy can't be reached the answer is kept as
-// "pending grading" rather than lost.
-import { NO_PROXY_REASON, PROXY } from '../../hosting';
+// Talks to either the browser-direct BYOK engine (when configured in Settings) or the local grading proxy through
+// Vite's /api path. If neither is available or reachable, written answers are kept as "pending grading" rather than
+// lost, and tutor questions return "unavailable" without charging anything.
+import { NO_PROXY_REASON } from '../../hosting';
+import { BadRequest } from '../../../../shared/llm/content';
 import type { BossTask, ClarifyRequest, ClarifyResponse, GradeRequest, GradingTask, LlmGrading, QuotaReport, WrittenObjective } from './types';
+import { byok } from './byok.svelte';
+import { browserEngine } from './browserEngine';
 
 export const BOSS_TASK: Record<WrittenObjective, BossTask> = { rootCause: 'boss-root-cause', fix: 'boss-fix-plan', regressionTest: 'boss-regression-test' };
 
-/** Fewer words than this is graded 0 by the proxy without a call; the boss form asks for more instead. */
+/** Fewer words than this is graded 0 without a call; the boss form asks for more instead. */
 export const MIN_WORDS = 5;
 export const MAX_ANSWER_CHARS = 4000;
 export const wordCount = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
 
-export const PROXY_HINT = 'Start it with pnpm dev (or pnpm proxy in another terminal).';
+export const PROXY_HINT = 'Start it with pnpm dev (or add a browser API key in Settings → AI Tutor & Grading).';
 
 /** How long the app waits for a grade. The proxy keeps working after the app gives up and caches the result, so the
  *  background retry (pending.svelte.ts) usually picks it up without another provider call. */
@@ -37,7 +40,16 @@ export async function requestGrade(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = GRADE_TIMEOUT_MS,
 ): Promise<LlmGrading> {
-  if (!PROXY) return pendingGrade(task, NO_PROXY_REASON);
+  const mode = byok.activeMode;
+  if (mode === 'none') return pendingGrade(task, NO_PROXY_REASON);
+  if (mode === 'byok') {
+    try {
+      return await browserEngine().grade(req, fetchImpl);
+    } catch (e) {
+      if (e instanceof BadRequest) throw e;
+      return pendingGrade(task, `Could not reach your AI provider: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const timedOut = () => ctrl.signal.aborted;
@@ -63,9 +75,11 @@ export async function requestGrade(
   return pendingGrade(task, res.status === 500 ? 'The grading proxy hit an error; it will be retried.' : `The grading proxy isn't reachable. ${PROXY_HINT}`);
 }
 
-/** Usage per provider, or null when the proxy isn't running. */
+/** Usage per provider, or null when neither BYOK nor the local proxy is active. */
 export async function fetchQuota(fetchImpl: typeof fetch = fetch): Promise<QuotaReport | null> {
-  if (!PROXY) return null;
+  const mode = byok.activeMode;
+  if (mode === 'none') return null;
+  if (mode === 'byok') return browserEngine().quota();
   try {
     const res = await fetchImpl('/api/quota', { signal: AbortSignal.timeout(10_000) });
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
@@ -88,9 +102,18 @@ const post = (path: string, body: unknown, fetchImpl: typeof fetch, timeoutMs = 
     signal: AbortSignal.timeout(timeoutMs),
   });
 
-/** Asks the tutor. Never throws for outages: an unreachable proxy is "unavailable" (and costs nothing). */
+/** Asks the tutor. Never throws for outages: an unreachable provider is "unavailable" (and costs nothing). */
 export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
-  if (!PROXY) return { status: 'unavailable', reason: 'The AI tutor is not part of this hosted version, so nothing was charged.' };
+  const mode = byok.activeMode;
+  if (mode === 'none') return { status: 'unavailable', reason: 'Add an AI provider key in Settings → AI Tutor & Grading to use the AI tutor. Nothing was charged.' };
+  if (mode === 'byok') {
+    try {
+      return await browserEngine().clarify(req, fetchImpl);
+    } catch (e) {
+      if (e instanceof BadRequest) return { status: 'refused', reason: e.message };
+      return { status: 'unavailable', reason: "The AI tutor couldn't reach your provider right now, so nothing was charged." };
+    }
+  }
   try {
     const res = await post('/api/clarify', req, fetchImpl);
     if (res.ok) return (await res.json()) as ClarifyResponse;
@@ -105,7 +128,9 @@ export async function requestClarify(req: ClarifyRequest, fetchImpl: typeof fetc
 }
 
 export async function confirmClarify(id: string, fetchImpl: typeof fetch = fetch): Promise<ClarifyResponse> {
-  if (!PROXY) return { status: 'unavailable', reason: 'The AI tutor is not part of this hosted version, so nothing was charged.' };
+  const mode = byok.activeMode;
+  if (mode === 'none') return { status: 'unavailable', reason: 'Add an AI provider key in Settings → AI Tutor & Grading to use the AI tutor. Nothing was charged.' };
+  if (mode === 'byok') return browserEngine().confirmClarify(id);
   try {
     const res = await post('/api/clarify/confirm', { id }, fetchImpl);
     if (res.ok) return (await res.json()) as ClarifyResponse;
@@ -116,7 +141,12 @@ export async function confirmClarify(id: string, fetchImpl: typeof fetch = fetch
 }
 
 export function declineClarify(id: string, fetchImpl: typeof fetch = fetch) {
-  if (!PROXY) return;
+  const mode = byok.activeMode;
+  if (mode === 'none') return;
+  if (mode === 'byok') {
+    browserEngine().declineClarify(id);
+    return;
+  }
   void post('/api/clarify/decline', { id }, fetchImpl).catch(() => {});
 }
 

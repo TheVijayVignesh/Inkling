@@ -104,17 +104,24 @@ pnpm dev --port 5180 --strictPort
 Open **[localhost:5180](http://localhost:5180)**. This starts Vite and a [local proxy](proxy) on port 8797. All tracks and automatic checks work without API keys.
 
 <details>
-<summary><strong>Hosted mode, written answers and tutor setup</strong></summary>
+<summary><strong>Hosted mode, written answers and AI tutor setup (BYOK)</strong></summary>
 
-To match the public site, run the frontend alone.
+Automatic checks work everywhere without any API keys. To enable the **AI Tutor** and **written-answer rubric grading**—even on the hosted static site—open **Settings → AI Tutor & Grading**:
+
+- **1-click OpenRouter**: click **Connect with OpenRouter** (OAuth PKCE, no copy-paste; includes free models).
+- **Free-tier API keys**: paste a key from **Google Gemini** (AI Studio) or **Groq**.
+- **Other cloud providers**: **OpenAI**, **Anthropic (Claude)**, or any **Custom OpenAI-compatible** endpoint (Cerebras, Mistral, DeepSeek, Together, LiteLLM, etc.).
+- **Local / private models (no key)**: **Ollama** (`http://localhost:11434/v1`) or **LM Studio** (`http://localhost:1234/v1`).
+
+Browser keys are stored only in your browser (`localStorage`, or tab-only `sessionStorage`) and sent directly to your chosen provider—never to Inkling.
+
+If you run locally with `pnpm dev`, you can also configure keys in `proxy/.env` (or shell env vars like `GEMINI_API_KEY`) using the [local proxy config](proxy/config.json), which also supports CORS-restricted providers like NVIDIA NIM.
+
+To run the static frontend alone without the local proxy:
 
 ```sh
 VITE_INKLING_PROXY=off pnpm dev:web --port 5180 --strictPort
 ```
-
-This mode makes no proxy requests. Automatic checks still work. Written answers are saved without a grade, and the tutor is hidden.
-
-For grading and hints, set a provider key such as `GEMINI_API_KEY` in the shell before starting `pnpm dev`. The [proxy configuration](proxy/config.json) lists supported providers and limits.
 
 </details>
 

@@ -3,6 +3,7 @@
   // configured limits (RPM/RPD/TPM/TPD where set), key present or not, cool-downs and the last error; plus answers
   // pending grading. Compact on the homepage, the full table in Settings. Refreshes every 15 s while shown.
   import { fetchQuota, PROXY_HINT } from '../grading/llm/client';
+  import { byok } from '../grading/llm/byok.svelte';
   import type { ProviderQuota, QuotaReport } from '../grading/llm/types';
   import { pendingGrades } from '../grading/llm/pending.svelte';
   import InkButton from './InkButton.svelte';
@@ -16,6 +17,8 @@
     loaded = true;
   }
   $effect(() => {
+    void byok.activeMode;
+    void byok.entries;
     void load();
     void pendingGrades.recount();
     const id = setInterval(load, 15_000);
@@ -82,7 +85,13 @@
         </tbody>
       </table>
     </div>
-    <p class="note">Tried in this order; a provider without a key, at a limit or rate-limited is skipped. Limits are the providers' published free tiers (proxy/config.json).</p>
+    <p class="note">
+      {#if byok.activeMode === 'byok'}
+        Tried in this order; keys stay in this browser and go directly to each provider.
+      {:else}
+        Tried in this order; a provider without a key, at a limit or rate-limited is skipped. Limits are the providers' published free tiers (proxy/config.json).
+      {/if}
+    </p>
   {/if}
   <p class="pending" data-testid="pending-count">
     {pendingGrades.count === 0 ? 'No answers waiting for a grade.' : `${pendingGrades.count} answer${pendingGrades.count === 1 ? '' : 's'} pending grading.`}

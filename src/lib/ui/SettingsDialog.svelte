@@ -1,5 +1,6 @@
 <script lang="ts">
-  import QuotaPanel from './QuotaPanel.svelte';
+  import AiSetupPanel from './AiSetupPanel.svelte';
+  import { settingsDialog } from '../settings.svelte';
   import { currentOpener, returnFocus } from './opener';
   import InkButton from './InkButton.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -152,12 +153,17 @@
 
   let { open = $bindable(false) }: { open: boolean } = $props();
   let dialog: HTMLDialogElement;
+  let aiSection = $state<HTMLFieldSetElement>();
 
   let opener: HTMLElement | null = null;
   $effect(() => {
     if (open && !dialog.open) {
       opener = currentOpener();
       dialog.showModal();
+      if (settingsDialog.section === 'ai') {
+        requestAnimationFrame(() => aiSection?.scrollIntoView({ behavior: 'instant', block: 'start' }));
+        settingsDialog.clearSection();
+      }
     } else if (!open && dialog.open) dialog.close();
   });
 </script>
@@ -245,12 +251,10 @@
     </fieldset>
   {/if}
 
-  {#if PROXY}
-    <fieldset>
-      <legend>Grading providers</legend>
-      {#if open}<QuotaPanel />{/if}
-    </fieldset>
-  {/if}
+  <fieldset bind:this={aiSection} data-testid="settings-ai">
+    <legend>AI Tutor &amp; Grading</legend>
+    {#if open}<AiSetupPanel />{/if}
+  </fieldset>
 
   <fieldset>
     <legend>Character</legend>
@@ -407,6 +411,7 @@
     border-radius: var(--radius);
     margin: 0 0 12px;
     padding: 8px 12px 12px;
+    scroll-margin-top: 72px;
   }
   legend {
     padding: 0 6px;

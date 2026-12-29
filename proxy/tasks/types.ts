@@ -1,12 +1,12 @@
 // What a grading task module provides. Each lives in its own folder with its prompt (system.md) and is versioned
 // independently: changing one never touches the others.
-import type { Content } from '../content.ts';
+import type { ContentSource } from '../../shared/llm/content.ts';
 import type { Block } from '../context.ts';
 import type { Issue, Language, Question, Rubric } from '../../src/lib/types.ts';
 import type { GradingTask } from '../../src/lib/grading/llm/types.ts';
 
 export interface TaskSubject {
-  content: Content;
+  content: ContentSource;
   lang: Language;
   question?: Question;
   issue?: Issue;

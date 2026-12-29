@@ -242,7 +242,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
-  const ready = config.router.order.filter((id) => !!process.env[config.providers[id].keyEnv]?.trim());
+  const ready = config.router.order.filter((id) => {
+    const p = config.providers[id];
+    return p.auth === 'none' || !!(p.keyEnv && process.env[p.keyEnv]?.trim());
+  });
   // Names only, never key values.
   console.log(`[proxy] grading proxy on http://127.0.0.1:${port} · providers with keys: ${ready.join(', ') || 'none'}`);
 }

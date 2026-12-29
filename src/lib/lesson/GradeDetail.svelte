@@ -4,6 +4,9 @@
   // show only when `showMissed` is set (after Show answer, or in a boss debrief).
   import type { Rubric } from '../types';
   import type { GradeFlag, LlmGrading } from '../grading/llm/types';
+  import { PROVIDER_NAMES } from '../grading/llm/presets';
+  import { byok } from '../grading/llm/byok.svelte';
+  import { settingsDialog } from '../settings.svelte';
   import { ComicBadge, InkButton } from '../ui';
   import InlineText from './InlineText.svelte';
 
@@ -33,15 +36,20 @@
     'missing-evidence': 'a point was credited without a quote',
     injection: 'part of the answer was addressed to the grader',
   };
-  const PROVIDER: Record<string, string> = { groq: 'Groq', nvidia: 'NVIDIA NIM', gemini: 'Gemini', openrouter: 'OpenRouter' };
+  const PROVIDER = PROVIDER_NAMES;
+  const canRegradeOther = $derived(byok.activeMode !== 'byok' || byok.readyEntries.length > 1);
 </script>
 
 <div class="grade" data-testid="grade-detail" data-status={g.status}>
   {#if g.status === 'pending'}
     <p class="status" role="status"><ComicBadge tone="info">Pending grading</ComicBadge> <span>{g.reason ?? 'Saved; it will be graded when a provider is available.'}</span></p>
-    {#if ongradenow}
-      <div class="actions"><InkButton variant="secondary" size="sm" disabled={!!busy} onclick={ongradenow}>{busy === 'grading' ? 'Grading…' : 'Grade now'}</InkButton></div>
-    {/if}
+    <div class="actions">
+      {#if !byok.isAvailable}
+        <InkButton variant="secondary" size="sm" data-testid="grading-setup-cta" onclick={() => settingsDialog.openTo('ai')}>Set up AI grading…</InkButton>
+      {:else if ongradenow}
+        <InkButton variant="secondary" size="sm" disabled={!!busy} onclick={ongradenow}>{busy === 'grading' ? 'Grading…' : 'Grade now'}</InkButton>
+      {/if}
+    </div>
   {:else if g.status === 'held'}
     <p class="status" role="status">
       <ComicBadge tone="info">Low confidence</ComicBadge>
@@ -49,8 +57,10 @@
     </p>
     <div class="actions">
       {#if onaccept}<InkButton variant="secondary" size="sm" disabled={!!busy} onclick={onaccept}>Accept this grade</InkButton>{/if}
-      {#if onregrade && !g.previous}
+      {#if onregrade && !g.previous && canRegradeOther}
         <InkButton variant="secondary" size="sm" disabled={!!busy} onclick={onregrade}>{busy === 'regrading' ? 'Re-grading…' : 'Re-grade on another provider'}</InkButton>
+      {:else if onregrade && !g.previous && !canRegradeOther}
+        <InkButton variant="secondary" size="sm" onclick={() => settingsDialog.openTo('ai')}>Add a 2nd provider to re-grade…</InkButton>
       {/if}
     </div>
   {:else if g.status === 'unresolved'}

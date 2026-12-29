@@ -20,14 +20,25 @@
   import DoorTransition from './lib/home/world/DoorTransition.svelte';
   import { doorway } from './lib/home/world/doorway.svelte';
   import { pendingGrades } from './lib/grading/llm/pending.svelte';
+  import { byok } from './lib/grading/llm/byok.svelte';
   import TourLayer from './lib/tour/TourLayer.svelte';
   import { tour } from './lib/tour/tour.svelte';
-  import { PROXY } from './lib/hosting';
 
   // The Study and lessons pull in CodeMirror (~145 kB gzip); load them only when visited.
-  // Answers saved as "pending grading" are graded in the background once a provider is available.
-  // A build without the grading proxy (src/lib/hosting.ts) has nothing to retry against.
-  if (PROXY) pendingGrades.start();
+  // Answers saved as "pending grading" are graded in the background once a provider (local proxy or BYOK) is active.
+  if (byok.isAvailable) pendingGrades.start();
+  byok.onChange(() => {
+    if (byok.isAvailable) {
+      pendingGrades.start();
+      void pendingGrades.run();
+    }
+  });
+  // Complete OpenRouter OAuth PKCE callback if returning from openrouter.ai/auth.
+  if (typeof window !== 'undefined') {
+    void byok.completeOpenRouterCallback().then((res) => {
+      if (res.handled) settingsDialog.openTo('ai');
+    });
+  }
   const loadStudy = () => import('./routes/IdePage.svelte');
   const loadLesson = () => import('./routes/LessonPage.svelte');
   const loadPrimer = () => import('./routes/PrimerPage.svelte');

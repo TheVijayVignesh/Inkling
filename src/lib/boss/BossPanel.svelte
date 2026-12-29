@@ -8,7 +8,8 @@
   import { MAX_ANSWER_CHARS, wordCount } from '../grading/llm/client';
   import GradeDetail from '../lesson/GradeDetail.svelte';
   import AskClarify from '../lesson/AskClarify.svelte';
-  import { PROXY } from '../hosting';
+  import { byok } from '../grading/llm/byok.svelte';
+  import { settingsDialog } from '../settings.svelte';
   import { clarifyUnits } from './engine';
   import { enclosingSymbols } from '../ide/symbols';
   import { RULES } from '../progress/rules';
@@ -60,14 +61,17 @@
 
 {#snippet ask(objective: ObjectiveId)}
   <!-- Each objective has its own tutor box: scoped to that objective, with its own history and costs. -->
-  <!-- The tutor needs the grading proxy; a build without one (src/lib/hosting.ts) leaves it out. -->
-  {#if PROXY}<AskClarify
+  {#if byok.isAvailable}<AskClarify
     target={{ kind: 'boss', issueId: fight.issue.id, objective }}
     history={(fight.run.clarifications ?? []).filter((c) => c.objective === objective)}
     disabled={st.over}
     costEffect={(u) => `−${fmtPoints(u * B.rankHintPenalty)} rank points (clarifications so far: −${fmtPoints(clarifyUnits(fight.run) * B.rankHintPenalty)})`}
     ondelivered={(c) => fight.addClarification({ ...c, objective })}
-  />{/if}
+  />{:else if !byok.hideSetupPrompts && !st.over}
+    <div>
+      <InkButton variant="secondary" size="sm" data-testid="tutor-setup-cta" onclick={() => settingsDialog.openTo('ai')}>Set up AI tutor…</InkButton>
+    </div>
+  {/if}
 {/snippet}
 
 <div class="boss-panel">
