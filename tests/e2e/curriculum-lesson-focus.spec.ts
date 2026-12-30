@@ -3,6 +3,7 @@
 // coming up and the next lesson on the right. Narrower screens keep every part on one page. Real Python content.
 import { expect, test } from '@playwright/test';
 import { shot } from './shot';
+import { lowContrast } from './contrast';
 
 const LESSON = '/#/lesson?id=py-lesson-variables';
 
@@ -68,6 +69,25 @@ test.describe('16:10 MacBook', () => {
     expect(width).toBeLessThanOrEqual(1440);
     await page.screenshot({ path: shot('lesson-focus-16x10.png') });
   });
+});
+
+test.describe('inline code on the Next button', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  for (const colorScheme of ['dark', 'light'] as const) {
+    test(`is readable in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/#/lesson?id=js-lesson-variables');
+      const next = page.getByTestId('next-part');
+      await next.click();
+      await page.getByTestId('step-guess').getByRole('button', { name: '6', exact: true }).click();
+      await page.getByRole('navigation', { name: 'Lesson outline' }).getByRole('button', { name: 'let can change' }).click();
+      await expect(next).toHaveText("Next: const can't ▶");
+      await expect(next.locator('code')).toHaveText('const');
+      await next.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: shot(`lesson-next-code-${colorScheme}.png`) });
+      expect(await lowContrast(page)).toEqual([]);
+    });
+  }
 });
 
 test.describe('narrow', () => {
