@@ -10,6 +10,8 @@
   code {
     font-family: var(--font-code);
     font-size: 0.92em;
+    /* Set with the background: inherited text can be the always-dark --on-fill (buttons), unreadable on dark mode's code background. */
+    color: var(--code-text);
     background: var(--code-background);
     border: 1px solid var(--ink);
     border-radius: 3px;
