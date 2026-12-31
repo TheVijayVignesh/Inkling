@@ -6,7 +6,7 @@ vi.mock('../../src/lib/runner/sandbox', async (orig) => {
   return { ...real, runCode: vi.fn(async () => ({ lines: [{ level: 'log', text: '3' }], output: '3', status: 'ok', ms: 1 })) };
 });
 
-import { runCode } from '../../src/lib/runner/sandbox';
+import { runCode, type RunResult } from '../../src/lib/runner/sandbox';
 import { runForTrack, recordedResult } from '../../src/lib/runner/dispatch';
 import { setCRunner } from '../../src/lib/runner/c';
 import { setPyRunner } from '../../src/lib/runner/py';
@@ -29,7 +29,7 @@ afterEach(() => {
 
 const CODE = '#include <stdio.h>\nint main(void) { printf("3 1\\n"); }';
 
-describe('runForTrack: JavaScript is unchanged', () => {
+describe('runForTrack: JavaScript', () => {
   it('runs the sandbox (with the repo modules for a driver) and grades its output', async () => {
     const r = await runForTrack('js', 'console.log(3)', { modules: { 'a.js': 'x' }, expected: 'ignored' });
     expect(runCode).toHaveBeenCalledWith('console.log(3)', { modules: { 'a.js': 'x' } });
@@ -37,6 +37,21 @@ describe('runForTrack: JavaScript is unchanged', () => {
     expect(r.blocked).toBeUndefined();
     await runForTrack('svelte', 'x');
     expect(runCode).toHaveBeenLastCalledWith('x', {});
+  });
+  it.each<[string, RunResult['lines']]>([
+    ['no output', []],
+    ['partial output', [{ level: 'log', text: '1' }]],
+  ])('a timeout with %s blocks the answer (the learner is not marked wrong for the machine)', async (_, lines) => {
+    vi.mocked(runCode).mockResolvedValueOnce({ lines, output: lines.map((l) => l.text).join('\n'), status: 'timeout', ms: 3000 });
+    const r = await runForTrack('js', 'console.log(1); console.log(2)');
+    expect(r).toMatchObject({ actual: null, source: 'run', result: { status: 'timeout' } });
+    expect(r.blocked).toMatch(/ran out of time/);
+  });
+  it('an uncaught error is still graded on what it printed', async () => {
+    vi.mocked(runCode).mockResolvedValueOnce({ lines: [{ level: 'error', text: 'Uncaught Error: no' }], output: 'Uncaught Error: no', status: 'error', ms: 1 });
+    const r = await runForTrack('js', "throw new Error('no')");
+    expect(r).toMatchObject({ actual: 'Uncaught Error: no', source: 'run' });
+    expect(r.blocked).toBeUndefined();
   });
 });
 
