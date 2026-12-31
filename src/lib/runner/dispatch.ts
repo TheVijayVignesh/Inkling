@@ -56,6 +56,8 @@ export async function runForTrack(lang: Language, code: string, opts: PredictOpt
   if (isRust(lang)) return recordedRust(opts);
   if (!hasRuntime(lang)) {
     const result = await runCode(code, opts.modules ? { modules: opts.modules } : {});
+    // A stopped run may have printed nothing or only some lines, so it can't grade a prediction. An uncaught error still can: some questions predict it.
+    if (result.status === 'timeout') return { result, actual: null, source: 'run', blocked: 'The code ran out of time here, so your answer was not checked. Try again.' };
     return { result, actual: result.output, source: 'run' };
   }
   const runner = runnerFor(lang);
