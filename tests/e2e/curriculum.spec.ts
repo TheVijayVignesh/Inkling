@@ -261,6 +261,7 @@ test('a repo briefing opens before the first exercise, links its lessons and fil
   await page.getByRole('banner').getByRole('button', { name: 'Briefing' }).click();
   await dialog.getByRole('link', { name: 'Dates, time zones, and instants' }).click();
   await expect(page).toHaveURL(new RegExp(`#/lesson\\?id=${dates.id}$`));
+  await expect(dialog).toBeHidden();
 
   // Dark mode and phone width: readable, inside the screen.
   await page.emulateMedia({ colorScheme: 'dark' });

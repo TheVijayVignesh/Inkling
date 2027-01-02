@@ -61,7 +61,7 @@
   <section aria-labelledby="{id}-lessons">
     <h3 id="{id}-lessons">Lessons it builds on</h3>
     <ul class="lessons">
-      {#each lessons as l (l.id)}<li><a href="#/lesson?id={l.id}">{l.title}</a></li>{/each}
+      {#each lessons as l (l.id)}<li><a href="#/lesson?id={l.id}" onclick={() => (open = false)}>{l.title}</a></li>{/each}
     </ul>
   </section>
 
