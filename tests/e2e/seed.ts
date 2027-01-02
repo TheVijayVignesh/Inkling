@@ -1,8 +1,27 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import type { ContentPack, Question } from '../../src/lib/types';
 
 export const fixturePack = JSON.parse(readFileSync('tests/fixtures/content/js/pack.json', 'utf8')) as ContentPack;
+
+/**
+ * Unloads the live app onto a blank same-origin page before mutating IndexedDB so background app writes
+ * (such as `wardrobe.earn()` after `seedSolved`) cannot race with or overwrite the seeded records.
+ */
+async function seedDb(page: Page, write: () => Promise<void>) {
+  await page.goto('/#/track');
+  await expect(page.getByTestId('header-stats')).toContainText('LV'); // the app has opened (and upgraded) the DB
+  const handler = (route: Route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
+  await page.route('**/__seed__', handler);
+  try {
+    await page.goto('/__seed__');
+    await write();
+  } finally {
+    await page.unroute('**/__seed__', handler);
+  }
+  await page.goto('/#/track');
+  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}
 
 /**
  * Stores fully correct attempts for the chosen questions straight into IndexedDB (as if answered a minute ago),
@@ -10,23 +29,21 @@ export const fixturePack = JSON.parse(readFileSync('tests/fixtures/content/js/pa
  */
 export async function seedSolved(page: Page, pick: (q: Question) => boolean) {
   const ids = fixturePack.questions.filter(pick).map((q) => q.id);
-  await page.goto('/#/track');
-  await expect(page.getByTestId('header-stats')).toContainText('LV'); // the app has opened (and upgraded) the DB
-  await page.evaluate(async (ids) => {
-    const db = await new Promise<IDBDatabase>((res, rej) => {
-      const r = indexedDB.open('learning');
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('attempts', 'readwrite');
-    let ts = Date.now() - 60_000;
-    for (const questionId of ids)
-      tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  }, ids);
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
+  await seedDb(page, () =>
+    page.evaluate(async (ids) => {
+      const db = await new Promise<IDBDatabase>((res, rej) => {
+        const r = indexedDB.open('learning');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction('attempts', 'readwrite');
+      let ts = Date.now() - 60_000;
+      for (const questionId of ids)
+        tx.objectStore('attempts').add({ questionId, answer: null, score: 1, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    }, ids),
+  );
 }
 
 /** Stage 1 (all lesson checks) plus three Stage 2 questions of two kinds: Stages 2 and 3 unlock. */
@@ -38,26 +55,24 @@ export const unlockThroughStage3 = (page: Page) => seedSolved(page, (q) => q.sta
  * purchases at price 0, Shadow chosen and wearing `shadow`. Test data only.
  */
 export async function seedOwned(page: Page, ids: string[], shadow: Record<string, string>) {
-  await page.goto('/#/track');
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-  await page.evaluate(
-    async ([ids, shadow]) => {
-      const db = await new Promise<IDBDatabase>((res, rej) => {
-        const r = indexedDB.open('learning');
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      });
-      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
-      let ts = Date.now() - 60_000;
-      for (const itemId of ids as string[]) tx.objectStore('purchases').add({ itemId, character: 'shadow', price: 0, ts: ts++ });
-      tx.objectStore('wardrobe').put({ active: 'shadow', earned: [], equipped: { inkling: {}, shadow }, resetAt: 0 }, 'state');
-      await new Promise((r) => (tx.oncomplete = r));
-      db.close();
-    },
-    [ids, shadow] as const,
+  await seedDb(page, () =>
+    page.evaluate(
+      async ([ids, shadow]) => {
+        const db = await new Promise<IDBDatabase>((res, rej) => {
+          const r = indexedDB.open('learning');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+        const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+        let ts = Date.now() - 60_000;
+        for (const itemId of ids as string[]) tx.objectStore('purchases').add({ itemId, character: 'shadow', price: 0, ts: ts++ });
+        tx.objectStore('wardrobe').put({ active: 'shadow', earned: [], equipped: { inkling: {}, shadow }, resetAt: 0 }, 'state');
+        await new Promise((r) => (tx.oncomplete = r));
+        db.close();
+      },
+      [ids, shadow] as const,
+    ),
   );
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
 
 /**
@@ -65,45 +80,41 @@ export async function seedOwned(page: Page, ids: string[], shadow: Record<string
  * id with a negative price, which the derived balance adds back. Unknown ids are never shown or worn. Test data only.
  */
 export async function seedDrops(page: Page, drops: number) {
-  await page.goto('/#/track'); // the map shows only the streak: LV is on a track page
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-  await page.evaluate(async (drops) => {
-    const db = await new Promise<IDBDatabase>((res, rej) => {
-      const r = indexedDB.open('learning');
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('purchases', 'readwrite');
-    tx.objectStore('purchases').add({ itemId: 'test-only-drops', character: 'inkling', price: -drops, ts: Date.now() - 30_000 });
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  }, drops);
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-}
-
-/** A wardrobe state as written before the Market (v1): no saved outfits; may name ids the catalogue no longer has. */
-export async function seedLegacyWardrobe(page: Page, purchases: { itemId: string; character: string; price: number }[], equipped: Record<string, string>) {
-  await page.goto('/#/track'); // the map shows only the streak: LV is on a track page
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-  await page.evaluate(
-    async ([purchases, equipped]) => {
+  await seedDb(page, () =>
+    page.evaluate(async (drops) => {
       const db = await new Promise<IDBDatabase>((res, rej) => {
         const r = indexedDB.open('learning');
         r.onsuccess = () => res(r.result);
         r.onerror = () => rej(r.error);
       });
-      const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
-      let ts = Date.now() - 60_000;
-      for (const p of purchases as { itemId: string; character: string; price: number }[]) tx.objectStore('purchases').add({ ...p, ts: ts++ });
-      tx.objectStore('wardrobe').put({ active: 'inkling', earned: [], equipped: { inkling: equipped, shadow: {} }, resetAt: 0 }, 'state');
+      const tx = db.transaction('purchases', 'readwrite');
+      tx.objectStore('purchases').add({ itemId: 'test-only-drops', character: 'inkling', price: -drops, ts: Date.now() - 30_000 });
       await new Promise((r) => (tx.oncomplete = r));
       db.close();
-    },
-    [purchases, equipped] as const,
+    }, drops),
   );
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
+}
+
+/** A wardrobe state as written before the Market (v1): no saved outfits; may name ids the catalogue no longer has. */
+export async function seedLegacyWardrobe(page: Page, purchases: { itemId: string; character: string; price: number }[], equipped: Record<string, string>) {
+  await seedDb(page, () =>
+    page.evaluate(
+      async ([purchases, equipped]) => {
+        const db = await new Promise<IDBDatabase>((res, rej) => {
+          const r = indexedDB.open('learning');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+        const tx = db.transaction(['purchases', 'wardrobe'], 'readwrite');
+        let ts = Date.now() - 60_000;
+        for (const p of purchases as { itemId: string; character: string; price: number }[]) tx.objectStore('purchases').add({ ...p, ts: ts++ });
+        tx.objectStore('wardrobe').put({ active: 'inkling', earned: [], equipped: { inkling: equipped, shadow: {} }, resetAt: 0 }, 'state');
+        await new Promise((r) => (tx.oncomplete = r));
+        db.close();
+      },
+      [purchases, equipped] as const,
+    ),
+  );
 }
 
 /** The fixture pack of any track in the engine build (tests/fixtures/content/<track>/pack.json). */
@@ -114,43 +125,39 @@ export const fixturePackOf = (track: string) => JSON.parse(readFileSync(`tests/f
  * ago), then reloads: fully correct by default. The last one listed is the learner's most recent attempt.
  */
 export async function seedAttempts(page: Page, questionIds: string[], score = 1) {
-  await page.goto('/#/track');
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-  await page.evaluate(
-    async ([ids, score]) => {
+  await seedDb(page, () =>
+    page.evaluate(
+      async ([ids, score]) => {
+        const db = await new Promise<IDBDatabase>((res, rej) => {
+          const r = indexedDB.open('learning');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+        const tx = db.transaction('attempts', 'readwrite');
+        let ts = Date.now() - 60_000 - (ids as string[]).length;
+        for (const questionId of ids as string[]) tx.objectStore('attempts').add({ questionId, answer: null, score, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+        await new Promise((r) => (tx.oncomplete = r));
+        db.close();
+      },
+      [questionIds, score] as const,
+    ),
+  );
+}
+
+/** A finished boss run with no submissions (it ranks C), straight into IndexedDB, then reloads. Test data only. */
+export async function seedBossRun(page: Page, issueId: string) {
+  await seedDb(page, () =>
+    page.evaluate(async (issueId) => {
       const db = await new Promise<IDBDatabase>((res, rej) => {
         const r = indexedDB.open('learning');
         r.onsuccess = () => res(r.result);
         r.onerror = () => rej(r.error);
       });
-      const tx = db.transaction('attempts', 'readwrite');
-      let ts = Date.now() - 60_000 - (ids as string[]).length;
-      for (const questionId of ids as string[]) tx.objectStore('attempts').add({ questionId, answer: null, score, hintsUsed: 0, timeMs: 1, gradedBy: 'deterministic', ts: ts++ });
+      const tx = db.transaction('bossRuns', 'readwrite');
+      const t = Date.now() - 30_000;
+      tx.objectStore('bossRuns').add({ issueId, startedAt: t - 60_000, endedAt: t, endReason: 'done', hintsUsed: 0, submissions: [], telemetry: [] });
       await new Promise((r) => (tx.oncomplete = r));
       db.close();
-    },
-    [questionIds, score] as const,
+    }, issueId),
   );
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-}
-
-/** A finished boss run with no submissions (it ranks C), straight into IndexedDB, then reloads. Test data only. */
-export async function seedBossRun(page: Page, issueId: string) {
-  await page.goto('/#/track');
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
-  await page.evaluate(async (issueId) => {
-    const db = await new Promise<IDBDatabase>((res, rej) => {
-      const r = indexedDB.open('learning');
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('bossRuns', 'readwrite');
-    const t = Date.now() - 30_000;
-    tx.objectStore('bossRuns').add({ issueId, startedAt: t - 60_000, endedAt: t, endReason: 'done', hintsUsed: 0, submissions: [], telemetry: [] });
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  }, issueId);
-  await page.reload();
-  await expect(page.getByTestId('header-stats')).toContainText('LV');
 }
