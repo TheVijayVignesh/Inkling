@@ -97,9 +97,9 @@ class Wardrobe {
   lastEarned = $state.raw<string[]>([]);
 
   private async save(next: WardrobeState) {
-    this.state = next;
     this.store ??= createProgressStore();
     await this.store.saveWardrobe(next);
+    this.state = next;
   }
 
   async setActive(character: Character) {

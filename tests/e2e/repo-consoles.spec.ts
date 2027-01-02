@@ -251,7 +251,7 @@ async function checkSql(page: Page) {
 
 // ---------- C and C++ ----------
 
-const BUILD = 120_000; // multi-file C++ builds can take over a minute on slower CI runners; the old result stays on screen until the new one arrives
+const BUILD = 120_000;
 
 async function checkNative(page: Page, repo: Repo) {
   const panel = await openConsole(page);
@@ -271,9 +271,22 @@ async function checkNative(page: Page, repo: Repo) {
     await expect(resetButton).toBeDisabled(); // nothing is edited any more, and the box shows the repo's text
   };
 
-  await test.step('builds and exits 0', async () => {
+  // The previous result remains visible throughout compilation. Wait for the run
+  // to finish before checking its state, and retain the actual compiler diagnostic.
+  const runBuild = async (state: string, timeout = BUILD) => {
+    const start = Date.now();
     await build.click();
-    await expect(out).toHaveAttribute('data-state', 'ok', { timeout: 240_000 }); // the first build downloads the tools
+    try {
+      await expect(build).toBeEnabled({ timeout });
+      await expect(out).toHaveAttribute('data-state', state);
+    } catch (error) {
+      console.error(`Build expected ${state} after ${Date.now() - start} ms`, await con.innerText({ timeout: 1000 }).catch(() => 'console unavailable'));
+      throw error;
+    }
+  };
+
+  await test.step('builds and exits 0', async () => {
+    await runBuild('ok', 240_000); // the first build downloads the tools
     await expect(out.getByTestId('c-headline')).toContainText(/exited with code 0|It ran, with \d+ warning/);
     await expect(out.getByTestId('c-headline'), 'the result is on screen after a run').toBeInViewport({ ratio: 0.9 });
     await expect(code, 'the code box stays in view').toBeInViewport({ ratio: 0.9 });
@@ -289,8 +302,7 @@ async function checkNative(page: Page, repo: Repo) {
       const original = await code.inputValue();
       await code.fill(`${original}\nint broken_on_purpose = ;\n`);
       const line = original.split('\n').length + 1;
-      await build.click();
-      await expect(out).toHaveAttribute('data-state', 'compile-error', { timeout: BUILD });
+      await runBuild('compile-error');
       await expect(out.getByTestId('c-diagnostics')).toContainText(`${entry}:${line}:`, { timeout: BUILD });
       const go = out.getByRole('button', { name: new RegExp(`^Go to line ${line}:`) }).first();
       await expect(go, 'the compiler message is on screen').toBeInViewport({ ratio: 0.9 });
@@ -307,8 +319,7 @@ async function checkNative(page: Page, repo: Repo) {
     const trapped = original.replace(/(\bint\s+main\s*\([^)]*\)\s*\{)/, '$1 __builtin_trap();');
     expect(trapped, 'main was found and edited').not.toBe(original);
     await code.fill(trapped);
-    await build.click();
-    await expect(out).toHaveAttribute('data-state', 'trap', { timeout: BUILD });
+    await runBuild('trap');
     await expect(out.getByTestId('c-headline')).toHaveText(/^The program crashed/);
     await expect(out.getByTestId('c-trap')).not.toBeEmpty();
     await reset();

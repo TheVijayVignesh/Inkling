@@ -74,24 +74,11 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   // Inkling.
   await buy(page, 'hat-newsboy', 45);
   await wear(page, 'hat-newsboy');
-  await wear(page, 'hat-crown'); // one item per slot: the crown replaces the cap
-  await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'owned');
-  await wear(page, 'hat-newsboy');
-  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Newsboy cap');
-  await expect(page.getByTestId('wardrobe-preview').locator('svg')).toHaveAttribute('data-outfit', 'hat-newsboy');
-  await page.screenshot({ path: shot('wardrobe-inkling.png'), fullPage: true });
 
-  // Shadow: the cloud can be bought any time but needs the Monkey King mail.
   await choose(page, 'shadow');
   await expect(page.getByTestId('wardrobe-preview').locator('svg.shadow')).toBeVisible();
   await buy(page, 'sword', 45);
   await wear(page, 'sword');
-  await tile(page, 'sword').click();
-  await expect(page.getByTestId('item-card')).toContainText('Attack: slash');
-  await closeCard(page);
-  await page.getByRole('button', { name: 'Rest' }).click();
-  await expect(page.getByRole('button', { name: 'Rest' })).toHaveAttribute('aria-pressed', 'true');
-  await page.screenshot({ path: shot('wardrobe-shadow.png'), fullPage: true });
   const after = await balance(page);
   expect(after).toBe(start - 45 - 45);
 
@@ -122,6 +109,34 @@ test('earn, buy and wear for both characters; they show on home and in a boss fi
   await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'equipped');
   await choose(page, 'inkling');
   await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'equipped');
+});
+
+// Keep the full-page documentation renders out of the cross-screen purchase and persistence test.
+test('Inkling replaces the cap with the crown and can wear the cap again', async ({ page }) => {
+  await earn(page);
+  await page.goto(WARDROBE);
+  await buy(page, 'hat-newsboy', 45);
+  await wear(page, 'hat-newsboy');
+  await wear(page, 'hat-crown'); // one item per slot: the crown replaces the cap
+  await expect(page.getByTestId('item-hat-newsboy')).toHaveAttribute('data-state', 'owned');
+  await wear(page, 'hat-newsboy');
+  await expect(page.getByTestId('wearing').locator('[data-slot="hat"]')).toContainText('Newsboy cap');
+  await expect(page.getByTestId('wardrobe-preview').locator('svg')).toHaveAttribute('data-outfit', 'hat-newsboy');
+  await page.screenshot({ path: shot('wardrobe-inkling.png'), fullPage: true });
+});
+
+test('Shadow shows the equipped sword attack and the Rest pose', async ({ page }) => {
+  await earn(page);
+  await page.goto(WARDROBE);
+  await choose(page, 'shadow');
+  await buy(page, 'sword', 45);
+  await wear(page, 'sword');
+  await tile(page, 'sword').click();
+  await expect(page.getByTestId('item-card')).toContainText('Attack: slash');
+  await closeCard(page);
+  await page.getByRole('button', { name: 'Rest' }).click();
+  await expect(page.getByRole('button', { name: 'Rest' })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: shot('wardrobe-shadow.png'), fullPage: true });
 });
 
 test('the Somersault is sold once the whole Heavenbreaker set is owned', async ({ page }) => {
@@ -182,6 +197,8 @@ test('Try: one item or a whole set on the pedestal, without buying or wearing; S
 });
 
 test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a punch), not one frame', async ({ page }) => {
+  const start = new Date();
+  await page.clock.install({ time: start });
   await earn(page);
   await seedDrops(page, 200); // the hammer (115) costs more than the fixture pack pays
   await page.goto(WARDROBE);
@@ -194,19 +211,22 @@ test('Fight plays the whole attack animation (Shadow with its weapon, Inkling a 
   await expect(page.getByTestId('wardrobe-preview').locator('.punch')).toHaveCount(1);
   await choose(page, 'shadow');
   const svg = page.getByTestId('wardrobe-preview').locator('svg.shadow');
+  // Drive the real requestAnimationFrame callbacks independently of SVG paint and protocol latency.
+  await page.clock.pauseAt(new Date(start.getTime() + 60_000));
   const before = await svg.innerHTML();
   await page.getByTestId('pose-fighting').click();
   // Sample the figure while the attack plays: several different frames, then back to the stance.
   const seen = new Set<string>();
   for (let i = 0; i < 12; i++) {
     seen.add(await svg.innerHTML());
-    await page.waitForTimeout(60);
+    await page.clock.runFor(60);
   }
   expect(seen.size).toBeGreaterThan(3);
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(1200);
   const after = await svg.innerHTML();
   await page.getByTestId('pose-fighting').click(); // replay
-  await expect.poll(() => svg.innerHTML(), { timeout: 3000 }).not.toBe(after);
+  await page.clock.runFor(120);
+  expect(await svg.innerHTML()).not.toBe(after);
   expect(before).not.toBe(after); // idle stance vs fighting stance
 });
 
@@ -228,26 +248,36 @@ test('reduced motion: the strike frame shows without playback, then the stance',
   await expect(page.getByTestId('boss-bar').locator('svg.shadow')).toHaveCount(1);
 });
 
-test('Reset progress keeps items and zeroes the balance; Reset wardrobe clears them', async ({ page }) => {
+test('Reset progress keeps items and zeroes the balance', async ({ page }) => {
   await earn(page);
+  await seedOwned(page, ['sword'], { weapon: 'sword' });
   await page.goto(WARDROBE);
+  await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'equipped');
+  await choose(page, 'inkling');
   await buy(page, 'hat-beret', 40);
   await wear(page, 'hat-beret');
-  await choose(page, 'shadow');
-  await buy(page, 'sword', 45);
-  await wear(page, 'sword');
-  await choose(page, 'inkling');
+  expect(await balance(page)).toBeGreaterThan(0);
 
   await openSettings(page);
   await expect(page.getByRole('group', { name: 'Character' }).getByRole('radio', { name: 'Inkling' })).toBeChecked();
   await page.getByRole('button', { name: 'Reset progress…' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, reset progress' }).click();
+  // The old header can already show zero before resetProgress calls location.reload().
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('alertdialog').getByRole('button', { name: 'Yes, reset progress' }).click(),
+  ]);
   await expect(page.getByTestId('streak')).toHaveText('Streak 0 days'); // reset done, page reloaded (the Wardrobe header shows no track XP)
-  await page.goto(WARDROBE);
+  await expect(page.getByTestId('wardrobe-balance')).toBeVisible();
   expect(await balance(page)).toBe(0);
   await expect(page.getByTestId('item-hat-beret')).toHaveAttribute('data-state', 'equipped');
   await expect(page.getByTestId('item-hat-crown')).toHaveAttribute('data-state', 'owned'); // earned items stay
   await choose(page, 'shadow');
+  await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'equipped');
+});
+
+test('Reset wardrobe clears bought, worn, and earned items when progress has none', async ({ page }) => {
+  await seedOwned(page, ['sword', 'hat-beret', 'hat-crown'], { weapon: 'sword', hat: 'hat-beret' });
+  await page.goto(WARDROBE);
   await expect(page.getByTestId('item-sword')).toHaveAttribute('data-state', 'equipped');
 
   await openSettings(page);
@@ -294,11 +324,12 @@ test('keyboard: an item can be opened, bought and worn without a mouse', async (
   await expect(tile(page, 'eyes-spectacles')).toHaveAttribute('data-state', 'equipped');
 });
 
-test('the wardrobe passes the contrast scan in dark and light mode, both characters, and fits 375 px', async ({ page }) => {
+test('the wardrobe passes the contrast scan in dark and light mode, both characters', async ({ page }) => {
   await earn(page);
   for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(WARDROBE);
+    await expect(page.locator('html')).toHaveAttribute('data-mode', scheme);
     for (const who of ['inkling', 'shadow'] as const) {
       await choose(page, who);
       await page.evaluate(() => document.fonts.ready);
@@ -312,8 +343,14 @@ test('the wardrobe passes the contrast scan in dark and light mode, both charact
     expect(await lowContrast(page), `${scheme} settings`).toEqual([]);
     await page.keyboard.press('Escape');
   }
+});
+
+test('the wardrobe fits 375 px for both characters', async ({ page }) => {
+  await earn(page);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(WARDROBE);
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await expect(page.getByTestId('wardrobe')).toBeVisible();
   await page.screenshot({ path: shot('dark-wardrobe.png'), fullPage: true });
 
   await page.setViewportSize({ width: 375, height: 800 });
@@ -366,14 +403,19 @@ test('mounts: buy one, the card says what it needs, it shows only with its armou
       await page.getByTestId(`pose-${pose}`).click();
       await expect(figure(page)).toHaveAttribute('data-ride', s);
     }
-    await page.getByTestId(`tryset-${s}`).click(); // stop trying
+    await page.getByTestId('stop-trying').click();
+    await expect(figure(page)).not.toHaveAttribute('data-ride', /./);
   }
 });
 
-test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe passes the contrast scan with each mount; reduced motion stills them', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+async function equipMountedShadow(page: Page) {
   await earn(page); // unlocks the boss
   await seedOwned(page, [...setIds('ninja'), 'daggers', 'ninja-mount'], { head: 'ninja-helm', armour: 'ninja-armour', gauntlets: 'ninja-gauntlets', boots: 'ninja-boots', weapon: 'daggers', mount: 'ninja-mount' });
+}
+
+test('a mounted Shadow fights a boss (96 px and collapsed); reduced motion stills it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await equipMountedShadow(page);
   await page.goto(BOSS);
   await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
   const bar = page.getByTestId('boss-bar');
@@ -395,35 +437,46 @@ test('a mounted Shadow fights a boss (96 px and collapsed) and the wardrobe pass
   await expect.poll(async () => Math.round((await bar.locator('svg.shadow').boundingBox())!.width)).toBe(40);
   await page.screenshot({ path: shot('wardrobe-boss-mount-collapsed.png') });
   await bar.getByRole('button', { name: 'Show arena ▾' }).click();
+  await expect(bar.getByRole('button', { name: 'Hide arena ▴' })).toBeVisible();
+});
 
-  for (const scheme of ['dark', 'light'] as const) {
+for (const scheme of ['dark', 'light'] as const) {
+  test(`the wardrobe passes the contrast scan with each mount and fits a phone in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme === 'dark' ? 'light' : 'dark' });
+    await equipMountedShadow(page);
+    // Exercise the original boss-to-wardrobe transition while changing the system theme.
+    await page.goto(BOSS);
+    await page.getByRole('button', { name: /Start the fight|Fight again/ }).click();
+    await expect(page.getByTestId('boss-bar').locator('svg.shadow[data-ride="ninja"]')).toHaveCount(1);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.goto(WARDROBE);
+    await expect(page.locator('html')).toHaveAttribute('data-mode', scheme);
+    await expect(page.getByTestId('wardrobe')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const s of Object.keys(MOUNTS)) {
       await page.getByTestId(`tryset-${s}`).click();
       await expect(figure(page)).toHaveAttribute('data-ride', s);
       await expect.poll(() => lowContrast(page), { message: `${scheme} ${s}` }).toEqual([]);
-      await page.getByTestId(`tryset-${s}`).click();
+      await page.getByTestId('stop-trying').click();
+      await expect(page.getByTestId(`tryset-${s}`)).toHaveAttribute('aria-pressed', 'false');
     }
-  }
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.getByTestId('tryset-devil').click();
-  await expect(figure(page)).toHaveAttribute('data-ride', 'devil');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-});
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.getByTestId('tryset-devil').click();
+    await expect(figure(page)).toHaveAttribute('data-ride', 'devil');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+}
 
-test('mount filmstrips: every mount on every pose, light and dark (docs screenshots)', async ({ page }) => {
-  // Eight gallery loads of five mounted figures each; WebKit needs ~32 s locally and more under parallel CI runners.
-  test.setTimeout(120_000);
-  for (const s of Object.keys(MOUNTS)) {
-    for (const scheme of ['light', 'dark'] as const) {
+for (const s of Object.keys(MOUNTS)) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`mount filmstrips: ${s} on every pose, ${scheme} (docs screenshots)`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-      await page.goto(`/#/gallery/avatar?only=mounts&mount=${s}&size=160`);
+      await page.goto(`/#/gallery/avatar?only=mounts&row=poses&mount=${s}&size=160`);
+      await expect(page.locator('html')).toHaveAttribute('data-mode', scheme);
       const row = page.getByTestId(`mount-${s}`).locator('[data-row="poses"]');
       await expect(row.locator('svg.shadow')).toHaveCount(5);
       await expect(row.locator(`svg.shadow[data-ride="${s}"]`)).toHaveCount(5);
       await row.screenshot({ path: shot(`shadow-mounts-${s}-${scheme}.png`) });
-    }
+    });
   }
-});
+}

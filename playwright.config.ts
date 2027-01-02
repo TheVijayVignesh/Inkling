@@ -30,6 +30,11 @@ const CURRICULUM = /(curriculum.*|repo-consoles)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  reporter: process.env.CI ? 'list' : undefined,
+  use: {
+    screenshot: 'only-on-failure',
+    trace: process.env.CI ? { mode: 'retain-on-failure', screenshots: false, snapshots: false } : 'off',
+  },
   projects: [
     { name: 'chromium', testIgnore: CURRICULUM, use: { ...chromium, baseURL: 'http://localhost:4173' } },
     { name: 'webkit', testIgnore: CURRICULUM, use: { ...webkit, baseURL: 'http://localhost:4173' } },

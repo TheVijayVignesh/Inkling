@@ -132,8 +132,8 @@
       if (!(h1 && text) && !timedOut) continue;
       if (h1 && text && HEADING_TITLES.has(path) && !/^loading/i.test(text)) document.title = `${text} · Inkling`;
       const active = document.activeElement;
-      const inPage = active && active !== document.body && document.querySelector('main')?.contains(active);
-      if (moveFocus && !inPage) focusPageStart();
+      // A learner may already be using the header or a dialog while a lazy route loads.
+      if (moveFocus && (!active || active === document.body)) focusPageStart();
       return;
     }
   }

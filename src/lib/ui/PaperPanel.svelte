@@ -44,6 +44,7 @@
 <style>
   .paper-panel {
     background: var(--panel);
+    color: var(--ink);
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: var(--shadow);

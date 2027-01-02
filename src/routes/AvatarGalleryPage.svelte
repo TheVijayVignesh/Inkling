@@ -115,12 +115,15 @@
       <section class="mount" data-mount={s} data-testid="mount-{s}">
         <h2>{SET_NAMES[s]} · {SHADOW_CATALOG.find((i) => i.id === MOUNT_OF[s])?.name}</h2>
         <div class="row" data-row="poses">{#each POSES as pose}<figure><Shadow {pose} size={mountSize} outfit={mounted(s)} /><figcaption>{pose}</figcaption></figure>{/each}</div>
-        <div class="row" data-row="weapons">
-          {#each WEAPONS as w}<figure><Shadow pose="idle" size={96} outfit={mounted(s, w)} /><Shadow pose="fighting" size={96} outfit={mounted(s, w)} /><Shadow size={96} outfit={mounted(s, w)} frame={strike(mounted(s, w))} flare /><Shadow pose="thinking" size={96} outfit={mounted(s, w)} /><figcaption>{w || 'fists'}: idle, fighting, strike, thinking</figcaption></figure>{/each}
-        </div>
-        {#if router.query.variants}<div class="row" data-row="variants">{#each SHADOW_CATALOG.filter((i) => i.variantOf === MOUNT_OF[s]) as v (v.id)}<figure><Shadow pose="idle" size={mountSize} outfit={{ ...mounted(s), mount: v.id }} /><Shadow pose="fighting" size={96} outfit={{ ...mounted(s), mount: v.id }} /><figcaption>{v.name}</figcaption></figure>{/each}</div>{/if}
-        <div class="row" data-row="film">{#each film(mounted(s)) as f}<Shadow size={72} outfit={mounted(s)} frame={f} />{/each}</div>
-        <div class="row" data-row="sizes"><Shadow pose="idle" size={40} outfit={mounted(s)} /><Shadow pose="fighting" size={96} outfit={mounted(s)} /><Shadow pose="idle" size={280} outfit={mounted(s)} /></div>
+        <!-- The pose filmstrip does not need to build dozens of other filtered SVGs off screen. -->
+        {#if router.query.row !== 'poses'}
+          <div class="row" data-row="weapons">
+            {#each WEAPONS as w}<figure><Shadow pose="idle" size={96} outfit={mounted(s, w)} /><Shadow pose="fighting" size={96} outfit={mounted(s, w)} /><Shadow size={96} outfit={mounted(s, w)} frame={strike(mounted(s, w))} flare /><Shadow pose="thinking" size={96} outfit={mounted(s, w)} /><figcaption>{w || 'fists'}: idle, fighting, strike, thinking</figcaption></figure>{/each}
+          </div>
+          {#if router.query.variants}<div class="row" data-row="variants">{#each SHADOW_CATALOG.filter((i) => i.variantOf === MOUNT_OF[s]) as v (v.id)}<figure><Shadow pose="idle" size={mountSize} outfit={{ ...mounted(s), mount: v.id }} /><Shadow pose="fighting" size={96} outfit={{ ...mounted(s), mount: v.id }} /><figcaption>{v.name}</figcaption></figure>{/each}</div>{/if}
+          <div class="row" data-row="film">{#each film(mounted(s)) as f}<Shadow size={72} outfit={mounted(s)} frame={f} />{/each}</div>
+          <div class="row" data-row="sizes"><Shadow pose="idle" size={40} outfit={mounted(s)} /><Shadow pose="fighting" size={96} outfit={mounted(s)} /><Shadow pose="idle" size={280} outfit={mounted(s)} /></div>
+        {/if}
       </section>
     {/each}
   </PaperPanel>

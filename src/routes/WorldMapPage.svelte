@@ -15,7 +15,6 @@
   import NavStreak from '../lib/home/world/NavStreak.svelte';
   import AboutSection from '../lib/home/about/AboutSection.svelte';
   import { doorway } from '../lib/home/world/doorway.svelte';
-  import { DOOR_MS } from '../lib/home/world/doors';
   import { continueToFrom, currentTrackId, mapTrackFrom, summaryFrom } from '../lib/home/world/adapter';
   import { stripState, type ContinueTo, type LearnerSummary, type MapTrack } from '../lib/home/world/model';
   import type { Travel } from '../lib/home/world/travel';
@@ -178,18 +177,18 @@
   // Back from a track the learner entered from the keyboard: once the map has pulled back, focus returns to the island
   // they left from (unless they have already moved it), so they carry on where they were. After a click it stays on
   // the page heading, as on any route change (a focused plate would stay lifted under a mouse user).
-  let refocused = false;
-  $effect(() => {
-    if (!ready || refocused || !backFrom) return;
-    refocused = true;
+  async function restoreIslandFocus() {
+    if (!backFrom) return;
     const id = backFrom;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const t = setTimeout(() => {
-      const a = document.activeElement;
-      const link = document.querySelector<HTMLElement>(`a[data-testid="island-${id}"]`);
-      if (link && (!a || a === document.body || a.tagName === 'H1' || a.tagName === 'MAIN')) link.focus({ preventScroll: true });
-    }, reduced || phone ? 0 : DOOR_MS.back + 60);
-    return () => clearTimeout(t);
+    backFrom = null;
+    await tick(); // The final frame removes visibility:hidden from the labels.
+    if (gone) return;
+    const a = document.activeElement;
+    const link = document.querySelector<HTMLElement>(`a[data-testid="island-${id}"]`);
+    if (link && (!a || a === document.body || a.tagName === 'H1' || a.tagName === 'MAIN')) link.focus({ preventScroll: true });
+  }
+  $effect(() => {
+    if (ready && phone) void restoreIslandFocus();
   });
 </script>
 
@@ -213,7 +212,7 @@
         {#if phone}
           <PhoneMap {tracks} {currentId} {pose} onselect={select} />
         {:else}
-          <MainlandMap {tracks} {currentId} {pose} onselect={select} />
+          <MainlandMap onrest={restoreIslandFocus} {tracks} {currentId} {pose} onselect={select} />
         {/if}
       </div>
       <button type="button" class="what display" data-testid="about-hint" onclick={toAbout}>What is this place? <span aria-hidden="true">↓</span></button>

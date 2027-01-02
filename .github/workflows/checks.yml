@@ -31,7 +31,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        # Keep the animation-heavy fixtures and real compiler runs on separate VMs.
+        include:
+          - { browser: chromium, project: chromium }
+          - { browser: chromium, project: curriculum-chromium }
+          - { browser: webkit, project: webkit }
+          - { browser: webkit, project: curriculum-webkit }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -41,4 +46,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm e2e --project=${{ matrix.browser }} --project=curriculum-${{ matrix.browser }} --workers=2
+      - run: pnpm e2e --project=${{ matrix.project }} --workers=1
+        env:
+          # On GPU-less Linux, paint directly with Skia instead of emulating GL in Mesa.
+          WEBKIT_SKIA_ENABLE_CPU_RENDERING: '1'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.project }}
+          retention-days: 7
+          path: |
+            test-results/**/trace.zip
+            test-results/**/test-failed-*.png
+            test-results/**/error-context.md

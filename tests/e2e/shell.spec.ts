@@ -111,6 +111,30 @@ test('settings gear opens a dialog from every screen and returns focus', async (
   }
 });
 
+test('Settings returns focus to the new header when the Study finishes loading', async ({ page }) => {
+  let release!: () => void;
+  const loading = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/IdePage-.*\.js$/, async (route) => {
+    await loading;
+    await route.continue();
+  });
+  await page.goto('/#/');
+  await expect(page.getByTestId('world-map')).toBeVisible();
+  await page.goto('/#/ide');
+  const gear = page.getByRole('banner').getByRole('button', { name: 'Settings' });
+  try {
+    await expect(page.locator('.route-loading')).toBeVisible();
+    await gear.click();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator('header h1')).toHaveText('The Study');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cm-content').first()).toBeVisible();
+  await expect(gear).toBeFocused();
+});
+
 test('unknown routes show a not-found page', async ({ page }) => {
   await page.goto('/#/nope');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();

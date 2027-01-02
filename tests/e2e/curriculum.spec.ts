@@ -316,10 +316,16 @@ test('boss fight on real content: a right pin deals damage, a wrong one costs a 
   const pin = async (file: string, line: number) => {
     await tree.getByRole('treeitem', { name: file }).first().click();
     await expect(page.getByRole('tab', { name: file, selected: true })).toBeVisible();
-    // Far lines are not rendered until scrolled to: scroll the editor until the line's gutter number exists.
-    const scroller = page.locator('.cm-scroller').first();
-    for (let i = 0; i < 40 && !(await gutterLine(page, line).count()); i++) await scroller.evaluate((el) => el.scrollBy(0, 250));
-    await gutterLine(page, line).click();
+    // CodeMirror virtualizes its gutter. Centre the requested row before clicking so
+    // scrolling and a viewport redraw cannot move another line under the pointer.
+    await page.locator('.cm-scroller').first().evaluate((el, n) => {
+      const row = el.querySelector('.cm-line')!;
+      el.scrollTop = (n - 1) * row.getBoundingClientRect().height - el.clientHeight / 2;
+    }, line);
+    const number = gutterLine(page, line);
+    await expect(number).toBeInViewport();
+    await number.click();
+    await expect(number).toHaveClass(/cm-activeLineGutter/);
     await page.keyboard.press('Alt+KeyP');
     await task(page).getByRole('button', { name: 'Submit location' }).click();
   };

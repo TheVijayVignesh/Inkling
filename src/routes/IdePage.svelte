@@ -58,7 +58,9 @@
       if (saved) s.restore(saved);
       else {
         const entry = defaultEntry(Object.keys(s.repo.files), s.repo.build);
-        if (entry) s.goTo({ file: entry, line: 1 }, false);
+        // Loading can finish after the learner has already opened Settings or moved to the header.
+        const focus = !document.activeElement?.closest('header, dialog');
+        if (entry) s.goTo({ file: entry, line: 1, focus }, false);
       }
       study = s;
       // The briefing comes first on a repo's first visit, before any exercise (also when a question is linked).

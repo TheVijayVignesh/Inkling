@@ -33,6 +33,7 @@
     speed = 1,
     pace = 1,
     onselect,
+    onrest,
   }: {
     tracks: MapTrack[];
     /** The learner's track (the mascot stands there, its link has aria-current), or null for a fresh learner. */
@@ -46,6 +47,8 @@
     speed?: number;
     /** Playback rate of the way in and back (the preview's pace control: 0.75 is slower). */
     pace?: number;
+    /** The labels are visible again after mounting or pulling back. */
+    onrest?: () => void;
     /** Called as soon as an island is chosen: with the travel the camera is starting on (the door layer follows the
      *  same move and takes over from it), or `skipped` under reduced motion (go straight to the page). */
     onselect?: (id: string, how: { skipped: boolean; travel?: Travel }) => PlayEntrance | void;
@@ -167,7 +170,7 @@
     const onVis = () => (hidden = document.hidden);
     onVis();
     document.addEventListener('visibilitychange', onVis);
-    comeBack();
+    if (!comeBack()) onrest?.();
     return () => {
       mq.removeEventListener('change', onMq);
       document.removeEventListener('visibilitychange', onVis);
@@ -277,11 +280,10 @@
     const close = cameraAt(tr, e0);
     live = close;
     const sharp = sharpFor(tr, close);
-    let t0 = 0;
+    const t0 = performance.now();
     const step = (now: number) => {
       if (!live || going) return;
-      if (!t0) t0 = now;
-      const t = Math.min(1, (now - t0) / ms);
+      const t = Math.max(0, Math.min(1, (now - t0) / ms));
       const e = e0 * (1 - travelEase(t));
       const c = cameraAt(tr, e);
       live = c;
@@ -295,9 +297,11 @@
         labelsRide = false;
         labelsAlpha = 1;
         castAlpha = 1;
+        onrest?.();
       }
     };
     requestAnimationFrame(step);
+    return true;
   }
 
 </script>

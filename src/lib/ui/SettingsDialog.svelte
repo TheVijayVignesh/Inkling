@@ -170,7 +170,10 @@
 
 <dialog bind:this={dialog} aria-labelledby="settings-title" onclose={() => {
     open = false;
-    returnFocus(opener);
+    // A lazy route can replace the loading header while Settings is open.
+    returnFocus(opener?.matches('[data-tour="settings"]') && !opener.isConnected
+      ? document.querySelector<HTMLElement>('header [data-tour="settings"]')
+      : opener);
   }}>
   <!-- Sticky, so the dialog can be closed from anywhere in its long scroll. -->
   <div class="head">

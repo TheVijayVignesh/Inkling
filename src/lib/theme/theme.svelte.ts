@@ -65,8 +65,10 @@ export function applyPalette(p: Palette, mode: Mode = 'light', root: HTMLElement
   applyCodeColors(mode === 'dark' ? CODE_COLORS_DARK : CODE_COLORS, root);
   root.dataset.palette = p.id;
   root.dataset.mode = mode;
-  // WebKit can skip invalidating inherited `body { color: var(--ink) }` when only `:root[data-mode]` changes.
-  root.style.setProperty('--ink', mode === 'dark' ? '#f3ecd9' : '#111111');
+  // WebKit can skip invalidating inherited `body { color: var(--ink) }` when only `:root[data-mode]` or `--ink` changes.
+  const ink = mode === 'dark' ? '#f3ecd9' : '#111111';
+  root.style.setProperty('--ink', ink);
+  if (root.ownerDocument?.body) root.ownerDocument.body.style.color = ink;
 }
 
 let current = $state(DEFAULT_PALETTE_ID);
