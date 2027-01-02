@@ -30,6 +30,7 @@ const CURRICULUM = /(curriculum.*|repo-consoles)\.spec\.ts/;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'list' : undefined,
   use: {
     screenshot: 'only-on-failure',

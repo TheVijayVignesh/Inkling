@@ -235,18 +235,27 @@
     const tr = makeTravel(id, SPOTS[id], live ?? fitCamera(vw, vh), { x: r.left, y: r.top }, innerWidth, innerHeight, { lifted: true, t0: Infinity, ms, pace });
     arriveMs = ms;
     const sharp = sharpFor(tr, tr.from);
+    const resetShot = () => {
+      sharp.off();
+      going = null;
+      hot = null;
+      live = null;
+      labelsRide = false;
+      labelsAlpha = 1;
+      castAlpha = 1;
+    };
     // Load and lay out the real destination before beginning the moving shot.
     const play = onselect?.(id, { skipped: false, travel: tr });
     if (!play) {
-      sharp.off();
+      resetShot();
       return;
     }
     await play.ready;
-    if (!box?.isConnected || !play.active()) { sharp.off(); return; }
+    if (!box?.isConnected || !play.active()) { resetShot(); return; }
     const t0 = await frame();
     tr.t0 = t0;
     const step = (now: number) => {
-      if (!going || !box?.isConnected || !play.active()) { sharp.off(); return; }
+      if (!going || !box?.isConnected || !play.active()) { resetShot(); return; }
       const at = shotAt(tr, now);
       live = at.cam;
       if(at.move===0)sharp.at(at.cam);
